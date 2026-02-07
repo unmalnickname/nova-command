@@ -8,14 +8,16 @@ import { DailyStandup } from '@/pages/DailyStandup'
 import { MemoryBase } from '@/pages/MemoryBase'
 import { AgentFactory } from '@/pages/AgentFactory'
 import { Settings } from '@/pages/Settings'
+import { ChannelView } from '@/pages/ChannelView'
 import { CommandPalette } from '@/components/organisms/CommandPalette'
 import { cn } from '@/utils/cn'
-import { Radio, LayoutDashboard, Bot, LayoutGrid, X, Calendar, Database, Sparkles, Settings as SettingsIcon } from 'lucide-react'
+import { Radio, LayoutDashboard, Bot, LayoutGrid, X, Calendar, Database, Sparkles, Settings as SettingsIcon, MessageSquare } from 'lucide-react'
 
-type Page = 'mission' | 'codex' | 'kanban' | 'voice' | 'standup' | 'memory' | 'factory' | 'settings'
+type Page = 'mission' | 'codex' | 'kanban' | 'voice' | 'standup' | 'memory' | 'factory' | 'settings' | 'channels'
 
 const pages: { id: Page; label: string; icon: React.ReactNode }[] = [
   { id: 'mission', label: 'Mission Control', icon: <LayoutDashboard className="h-4 w-4" /> },
+  { id: 'channels', label: 'Channels', icon: <MessageSquare className="h-4 w-4" /> },
   { id: 'codex', label: 'Agent Codex', icon: <Bot className="h-4 w-4" /> },
   { id: 'kanban', label: 'Task Kanban', icon: <LayoutGrid className="h-4 w-4" /> },
   { id: 'voice', label: 'Voice Room', icon: <Radio className="h-4 w-4" /> },
@@ -44,6 +46,8 @@ function App() {
 
   const renderPage = () => {
     switch (currentPage) {
+      case 'channels':
+        return <ChannelView />
       case 'codex':
         return <AgentCodex />
       case 'kanban':
@@ -105,9 +109,10 @@ function App() {
         onOpenChange={setCommandPaletteOpen}
         items={[
           { id: 'mission', label: 'Go to Mission Control', icon: <LayoutDashboard className="h-4 w-4" />, group: 'Navigation', shortcut: ['⌘', '1'], onSelect: () => setCurrentPage('mission') },
-          { id: 'codex', label: 'Go to Agent Codex', icon: <Bot className="h-4 w-4" />, group: 'Navigation', shortcut: ['⌘', '2'], onSelect: () => setCurrentPage('codex') },
-          { id: 'kanban', label: 'Go to Task Kanban', icon: <LayoutGrid className="h-4 w-4" />, group: 'Navigation', shortcut: ['⌘', '3'], onSelect: () => setCurrentPage('kanban') },
-          { id: 'voice', label: 'Go to Voice Room', icon: <Radio className="h-4 w-4" />, group: 'Navigation', shortcut: ['⌘', '4'], onSelect: () => setCurrentPage('voice') },
+          { id: 'channels', label: 'Go to Channels', icon: <MessageSquare className="h-4 w-4" />, group: 'Navigation', shortcut: ['⌘', '2'], onSelect: () => setCurrentPage('channels') },
+          { id: 'codex', label: 'Go to Agent Codex', icon: <Bot className="h-4 w-4" />, group: 'Navigation', shortcut: ['⌘', '3'], onSelect: () => setCurrentPage('codex') },
+          { id: 'kanban', label: 'Go to Task Kanban', icon: <LayoutGrid className="h-4 w-4" />, group: 'Navigation', shortcut: ['⌘', '4'], onSelect: () => setCurrentPage('kanban') },
+          { id: 'voice', label: 'Go to Voice Room', icon: <Radio className="h-4 w-4" />, group: 'Navigation', onSelect: () => setCurrentPage('voice') },
           { id: 'standup', label: 'Go to Daily Standup', icon: <Calendar className="h-4 w-4" />, group: 'Navigation', onSelect: () => setCurrentPage('standup') },
           { id: 'memory', label: 'Go to Memory Base', icon: <Database className="h-4 w-4" />, group: 'Navigation', onSelect: () => setCurrentPage('memory') },
           { id: 'factory', label: 'Go to Agent Factory', icon: <Sparkles className="h-4 w-4" />, group: 'Navigation', onSelect: () => setCurrentPage('factory') },
