@@ -114,7 +114,15 @@ export const ChannelSidebar = ({
                       >
                         <ChannelIcon type={channel.type} />
                       </span>
-                      <span className="text-sm font-medium flex-1">{channel.name}</span>
+                      <span className={cn(
+                        'text-sm font-medium flex-1',
+                        channel.unread && 'text-white font-semibold'
+                      )}>{channel.name}</span>
+
+                      {/* Unread indicator */}
+                      {channel.unread && !channel.hasAlert && (
+                        <span className="w-2 h-2 rounded-full bg-white" />
+                      )}
 
                       {/* Alert indicator */}
                       {channel.hasAlert && (
@@ -123,7 +131,7 @@ export const ChannelSidebar = ({
 
                       {/* User count badge */}
                       {channel.userCount && channel.userCount > 0 && (
-                        <span className="text-[10px] bg-nova-bg text-text-muted px-1.5 rounded">
+                        <span className="text-[10px] bg-accent-primary/20 text-accent-primary px-1.5 py-0.5 rounded-full font-medium">
                           {channel.userCount}
                         </span>
                       )}

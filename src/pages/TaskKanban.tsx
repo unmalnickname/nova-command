@@ -3,7 +3,8 @@ import { cn } from '@/utils/cn'
 import {
   Plus, Search, Bell, Filter, LayoutGrid, List, GripVertical,
   Bot, CheckCircle, AlertTriangle, ChevronRight, Settings,
-  Database, LayoutDashboard, RefreshCw
+  Database, LayoutDashboard, RefreshCw, X, Clock, User,
+  MessageSquare, Paperclip, Tag, Calendar, MoreHorizontal
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
@@ -12,6 +13,7 @@ import { Badge } from '@/components/atoms/Badge'
 interface Task {
   id: string
   title: string
+  description?: string
   priority: 'low' | 'medium' | 'high'
   assignee?: { name: string; avatar?: string }
   agent?: { name: string; color: string }
@@ -19,6 +21,9 @@ interface Task {
   tags?: string[]
   needsApproval?: boolean
   done?: boolean
+  createdAt?: string
+  dueDate?: string
+  comments?: { id: string; author: string; avatar?: string; content: string; time: string }[]
 }
 
 interface Column {
@@ -35,8 +40,25 @@ const mockColumns: Column[] = [
     title: 'BACKLOG',
     color: 'bg-slate-500',
     tasks: [
-      { id: 'TSK-109', title: 'Define data schema for sector 7 logs', priority: 'low' },
-      { id: 'TSK-112', title: 'Update security protocols for Agent-09', priority: 'medium' },
+      {
+        id: 'TSK-109',
+        title: 'Define data schema for sector 7 logs',
+        description: 'Create a comprehensive data schema that supports the new logging format for sector 7 operations. Must be compatible with existing ETL pipelines.',
+        priority: 'low',
+        createdAt: 'Feb 5, 2026',
+        tags: ['Schema', 'Data'],
+        comments: [
+          { id: 'c1', author: 'Friday', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', content: 'I can help with the schema design once requirements are finalized.', time: '2h ago' }
+        ]
+      },
+      {
+        id: 'TSK-112',
+        title: 'Update security protocols for Agent-09',
+        description: 'Agent-09 requires updated security protocols following the latest compliance audit. Includes authentication and encryption updates.',
+        priority: 'medium',
+        createdAt: 'Feb 6, 2026',
+        dueDate: 'Feb 10, 2026',
+      },
     ],
   },
   {
@@ -47,9 +69,16 @@ const mockColumns: Column[] = [
       {
         id: 'TSK-105',
         title: 'Manual review of anomaly detection patterns',
+        description: 'Review the anomaly detection patterns identified by the ML pipeline. Validate findings and mark false positives for model retraining.',
         priority: 'high',
-        tags: ['Audit'],
+        tags: ['Audit', 'ML'],
         assignee: { name: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard' },
+        createdAt: 'Feb 4, 2026',
+        dueDate: 'Feb 8, 2026',
+        comments: [
+          { id: 'c2', author: 'Nova', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=nova', content: 'Found 3 potential false positives in batch 47. Marking for review.', time: '1h ago' },
+          { id: 'c3', author: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard', content: 'Good catch. Will verify manually.', time: '45m ago' }
+        ]
       },
     ],
   },
@@ -59,9 +88,9 @@ const mockColumns: Column[] = [
     color: 'bg-accent-primary',
     isAI: true,
     tasks: [
-      { id: 'TSK-102', title: 'Analyze Q3 Server Logs for intrusion attempts', priority: 'high', agent: { name: 'AGENT OMNI', color: 'text-accent-primary' }, progress: 70 },
-      { id: 'TSK-108', title: 'Generate predictive models for sector growth', priority: 'medium', agent: { name: 'DATA MINER', color: 'text-purple-400' }, progress: 45 },
-      { id: 'TSK-115', title: 'Cross-reference biometric data', priority: 'medium', agent: { name: 'AGENT OMNI', color: 'text-accent-primary' }, progress: 12 },
+      { id: 'TSK-102', title: 'Analyze Q3 Server Logs for intrusion attempts', description: 'Deep analysis of Q3 server logs to identify potential security breaches and intrusion patterns.', priority: 'high', agent: { name: 'AGENT OMNI', color: 'text-accent-primary' }, progress: 70, createdAt: 'Feb 7, 2026' },
+      { id: 'TSK-108', title: 'Generate predictive models for sector growth', description: 'Create ML models to predict sector growth based on historical data and market trends.', priority: 'medium', agent: { name: 'DATA MINER', color: 'text-purple-400' }, progress: 45, createdAt: 'Feb 6, 2026' },
+      { id: 'TSK-115', title: 'Cross-reference biometric data', description: 'Cross-reference biometric data across all nodes for identity verification audit.', priority: 'medium', agent: { name: 'AGENT OMNI', color: 'text-accent-primary' }, progress: 12, createdAt: 'Feb 7, 2026' },
     ],
   },
   {
@@ -72,9 +101,11 @@ const mockColumns: Column[] = [
       {
         id: 'TSK-098',
         title: 'Initial report on fleet efficiency',
+        description: 'Comprehensive report on fleet operational efficiency for Q1. Includes recommendations for optimization.',
         priority: 'high',
         needsApproval: true,
         assignee: { name: 'Review Bot' },
+        createdAt: 'Feb 3, 2026',
       },
     ],
   },
@@ -83,11 +114,173 @@ const mockColumns: Column[] = [
     title: 'DONE',
     color: 'bg-accent-success',
     tasks: [
-      { id: 'TSK-085', title: 'Update database schema v2.3', priority: 'low', done: true },
-      { id: 'TSK-084', title: 'Deploy agents to cluster 4', priority: 'medium', done: true },
+      { id: 'TSK-085', title: 'Update database schema v2.3', priority: 'low', done: true, createdAt: 'Feb 1, 2026' },
+      { id: 'TSK-084', title: 'Deploy agents to cluster 4', priority: 'medium', done: true, createdAt: 'Feb 2, 2026' },
     ],
   },
 ]
+
+// Task Detail Modal Component
+const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => void }) => {
+  const [newComment, setNewComment] = useState('')
+
+  if (!task) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-2xl max-h-[85vh] bg-nova-secondary border border-border-subtle rounded-xl shadow-2xl overflow-hidden flex flex-col">
+        {/* Modal Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono text-accent-primary">#{task.id}</span>
+            <Badge variant={task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'secondary'}>
+              {task.priority}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-2">
+            <button className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors">
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+            <button onClick={onClose} className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Modal Content */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <h2 className="text-xl font-bold text-white">{task.title}</h2>
+
+          {task.description && (
+            <p className="text-text-muted leading-relaxed">{task.description}</p>
+          )}
+
+          {/* Meta Info */}
+          <div className="grid grid-cols-2 gap-4">
+            {task.assignee && (
+              <div className="flex items-center gap-3">
+                <User className="h-4 w-4 text-text-muted" />
+                <div className="flex items-center gap-2">
+                  {task.assignee.avatar && <Avatar src={task.assignee.avatar} alt={task.assignee.name} size="xs" />}
+                  <span className="text-sm text-white">{task.assignee.name}</span>
+                </div>
+              </div>
+            )}
+            {task.agent && (
+              <div className="flex items-center gap-3">
+                <Bot className={cn('h-4 w-4', task.agent.color)} />
+                <span className={cn('text-sm font-mono', task.agent.color)}>{task.agent.name}</span>
+              </div>
+            )}
+            {task.createdAt && (
+              <div className="flex items-center gap-3">
+                <Calendar className="h-4 w-4 text-text-muted" />
+                <span className="text-sm text-text-muted">Created: {task.createdAt}</span>
+              </div>
+            )}
+            {task.dueDate && (
+              <div className="flex items-center gap-3">
+                <Clock className="h-4 w-4 text-accent-warning" />
+                <span className="text-sm text-accent-warning">Due: {task.dueDate}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Tags */}
+          {task.tags && task.tags.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Tag className="h-4 w-4 text-text-muted" />
+              <div className="flex gap-2 flex-wrap">
+                {task.tags.map(tag => (
+                  <span key={tag} className="px-2 py-1 bg-accent-primary/20 text-accent-primary text-xs rounded-full">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Progress */}
+          {task.progress !== undefined && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-text-muted">Progress</span>
+                <span className="text-accent-primary font-mono">{task.progress}%</span>
+              </div>
+              <div className="w-full bg-nova-input rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-accent-primary h-2 rounded-full shadow-[0_0_10px_rgba(88,101,242,0.8)] transition-all"
+                  style={{ width: `${task.progress}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Comments Section */}
+          <div className="border-t border-border-subtle pt-6">
+            <div className="flex items-center gap-2 mb-4">
+              <MessageSquare className="h-4 w-4 text-text-muted" />
+              <span className="text-sm font-medium text-white">Comments</span>
+              {task.comments && <span className="text-xs text-text-muted">({task.comments.length})</span>}
+            </div>
+
+            {task.comments && task.comments.length > 0 ? (
+              <div className="space-y-4">
+                {task.comments.map(comment => (
+                  <div key={comment.id} className="flex gap-3">
+                    <Avatar src={comment.avatar} alt={comment.author} size="sm" />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-sm font-medium text-white">{comment.author}</span>
+                        <span className="text-xs text-text-muted">{comment.time}</span>
+                      </div>
+                      <p className="text-sm text-text-muted">{comment.content}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-text-muted">No comments yet.</p>
+            )}
+
+            {/* Add Comment */}
+            <div className="mt-4 flex gap-3">
+              <Avatar src="https://api.dicebear.com/7.x/avataaars/svg?seed=shepard" alt="You" size="sm" />
+              <div className="flex-1 flex gap-2">
+                <input
+                  type="text"
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  placeholder="Add a comment..."
+                  className="flex-1 bg-nova-input border border-border-subtle rounded-lg px-3 py-2 text-sm text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none"
+                />
+                <Button size="sm" disabled={!newComment.trim()}>Send</Button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="flex items-center justify-between px-6 py-4 border-t border-border-subtle bg-nova-bg/50">
+          <div className="flex items-center gap-3">
+            <button className="flex items-center gap-2 text-sm text-text-muted hover:text-white transition-colors">
+              <Paperclip className="h-4 w-4" />
+              Attachments
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={onClose}>Close</Button>
+            <Button>
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Mark as Done
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const priorityColors = {
   low: 'bg-nova-input text-text-muted',
@@ -97,6 +290,7 @@ const priorityColors = {
 
 export const TaskKanban = () => {
   const [columns] = useState(mockColumns)
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
 
   return (
     <div className="relative flex h-screen w-full bg-nova-bg overflow-hidden">
@@ -282,8 +476,9 @@ export const TaskKanban = () => {
                   {column.tasks.map((task) => (
                     <div
                       key={task.id}
+                      onClick={() => setSelectedTask(task)}
                       className={cn(
-                        'group relative flex cursor-grab flex-col gap-3 rounded-lg border p-4 transition-all',
+                        'group relative flex cursor-pointer flex-col gap-3 rounded-lg border p-4 transition-all',
                         column.isAI
                           ? 'border-accent-primary/30 bg-nova-card shadow-[0_0_10px_rgba(88,101,242,0.1)] hover:border-accent-primary hover:shadow-[0_0_15px_rgba(88,101,242,0.2)]'
                           : 'border-border-subtle bg-nova-card hover:border-accent-primary/50 hover:shadow-[0_4px_20px_-5px_rgba(0,0,0,0.5)]',
@@ -373,6 +568,11 @@ export const TaskKanban = () => {
           </div>
         </main>
       </div>
+
+      {/* Task Detail Modal */}
+      {selectedTask && (
+        <TaskDetailModal task={selectedTask} onClose={() => setSelectedTask(null)} />
+      )}
     </div>
   )
 }
