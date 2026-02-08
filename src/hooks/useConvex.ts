@@ -80,5 +80,49 @@ export function useCreateChannel() {
   return useMutation(api.channels.create)
 }
 
+// OpenClaw Streaming
+export function useActiveStream(agentId: Id<"agents"> | undefined) {
+  return useQuery(
+    api.openclaw.getActiveStream,
+    agentId ? { agentId } : "skip"
+  )
+}
+
+export function useRecentStreams(agentId: Id<"agents"> | undefined, limit?: number) {
+  return useQuery(
+    api.openclaw.getRecentStreams,
+    agentId ? { agentId, limit } : "skip"
+  )
+}
+
+export function useStreamChunks(runId: string | undefined) {
+  return useQuery(
+    api.openclaw.getStreamChunks,
+    runId ? { runId } : "skip"
+  )
+}
+
+export function useAllActiveStreams() {
+  return useQuery(api.openclaw.getAllActiveStreams)
+}
+
+// Agent Heartbeats
+export function useAgentHeartbeats() {
+  return useQuery(api.agents.listWithHeartbeats)
+}
+
+// Servers
+export function useServers() {
+  return useQuery(api.servers.list)
+}
+
+export function useSetActiveServer() {
+  return useMutation(api.servers.setActive)
+}
+
+export function useCreateServer() {
+  return useMutation(api.servers.create)
+}
+
 // Re-export types
 export type { Id }

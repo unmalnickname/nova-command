@@ -67,12 +67,12 @@ const WaveAnimation = () => (
 export const VoiceRoom = () => {
   const [isMuted, setIsMuted] = useState(false)
   const [isDeafened, setIsDeafened] = useState(false)
-  const [activeChannel] = useState('1')
+  const [_activeChannel] = useState('1')
 
   return (
     <div className="h-screen flex bg-nova-bg overflow-hidden">
       {/* Sidebar Navigation */}
-      <aside className="hidden md:flex flex-col w-72 bg-nova-bg border-r border-border-subtle h-full flex-shrink-0">
+      <aside className="hidden md:flex flex-col w-72 bg-nova-secondary border-r border-border-subtle h-full flex-shrink-0">
         <div className="p-6 flex flex-col gap-6 h-full">
           {/* Header */}
           <div className="flex items-center gap-3">
@@ -155,7 +155,7 @@ export const VoiceRoom = () => {
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col h-full relative bg-gradient-to-br from-nova-bg to-[#0d0f14]">
         {/* Header Info Bar */}
-        <header className="h-16 border-b border-border-subtle flex items-center justify-between px-6 bg-nova-bg/90 backdrop-blur-sm z-10">
+        <header className="h-14 border-b border-border-subtle flex items-center justify-between px-6 bg-nova-bg/90 backdrop-blur-sm z-10">
           <div className="flex items-center gap-4">
             <Radio className="h-6 w-6 text-accent-primary" />
             <div>

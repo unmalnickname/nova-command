@@ -19,6 +19,8 @@ import {
   usePinnedChannelMessages,
   useLinkedChannelTasks,
   useCategoriesWithChannels,
+  useServersForRail,
+  useSetActiveServerMutation,
 } from '@/hooks/useMissionControl'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { Server } from '@/components/organisms/ServerRail'
@@ -28,8 +30,8 @@ import type { ActivityMessage } from '@/components/organisms/ActivityFeed'
 import type { ThreadReply } from '@/components/organisms/ThreadPanel'
 import type { PinnedMessage, LinkedTask } from '@/components/organisms/ContextPanel'
 
-// Mock data
-const mockServers: Server[] = [
+// Fallback servers (used while Convex is loading)
+const fallbackServers: Server[] = [
   { id: '1', name: 'Alpha-7', isActive: true },
   { id: '2', name: 'Beta-2' },
   { id: '3', name: 'Gamma-7' },
@@ -182,13 +184,18 @@ const processData = async (items: Item[]) => {
 ]
 
 export const MissionControl = () => {
-  const [activeServerId, setActiveServerId] = useState('1')
   const [activeChannelId, setActiveChannelId] = useState('mission')
   const [messages, setMessages] = useState(mockMessages)
   const [threadMessage, setThreadMessage] = useState<ActivityMessage | null>(null)
   const [showContextPanel, setShowContextPanel] = useState(false)
 
-  // Convex data
+  // Convex data - Servers
+  const servers = useServersForRail()
+  const setActiveServer = useSetActiveServerMutation()
+  const activeServer = servers?.find(s => s.isActive)
+  const activeServerId = activeServer?.id || servers?.[0]?.id || '1'
+
+  // Convex data - Agents
   const agents = useAgentsForTelemetry()
   const members = useAgentsAsMembers()
   const { activeAgents, totalAgents } = useAgentMetrics()
@@ -297,16 +304,28 @@ export const MissionControl = () => {
     }
   }
 
+  // Use Convex servers if available
+  const displayServers = servers || fallbackServers
+
+  // Handle server click - set active in Convex
+  const handleServerClick = async (server: Server) => {
+    try {
+      await setActiveServer({ id: server.id as Id<"servers"> })
+    } catch (e) {
+      console.error('Failed to set active server:', e)
+    }
+  }
+
   return (
     <div className="h-screen flex overflow-hidden">
       <ServerRail
-        servers={mockServers}
+        servers={displayServers}
         activeServerId={activeServerId}
-        onServerClick={(server) => setActiveServerId(server.id)}
+        onServerClick={handleServerClick}
       />
       <ChannelSidebar
         title="NOVA COMMAND"
-        tag="Alpha-7"
+        tag={activeServer?.name || "Alpha-7"}
         categories={displayCategories}
         activeChannelId={activeChannelId}
         onChannelClick={(channel) => setActiveChannelId(channel.id)}

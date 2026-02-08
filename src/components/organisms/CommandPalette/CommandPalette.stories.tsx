@@ -3,16 +3,12 @@ import { useState, useEffect } from 'react'
 import { CommandPalette } from './CommandPalette'
 import { Button } from '@/components/atoms/Button'
 import {
-  LayoutDashboard,
-  Settings,
-  Bot,
-  Plus,
-  Calendar,
   Rocket,
   FileText,
   Users,
   Bell,
   Shield,
+  Bot,
 } from 'lucide-react'
 
 const meta: Meta<typeof CommandPalette> = {

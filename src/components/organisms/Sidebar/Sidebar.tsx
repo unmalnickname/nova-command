@@ -4,7 +4,7 @@ import { Avatar } from '@/components/atoms/Avatar'
 import { SearchInput } from '@/components/atoms/Input'
 import { ChannelItem, ChannelCategory, VoiceParticipant } from '@/components/molecules/ChannelItem'
 import { AgentBadge } from '@/components/molecules/AgentBadge'
-import { Settings, Headphones, Mic, Bell } from 'lucide-react'
+import { Settings, Headphones, Mic } from 'lucide-react'
 
 export interface Channel {
   id: string
@@ -99,7 +99,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
       <div
         ref={ref}
         className={cn(
-          'flex flex-col h-full w-60 bg-nova-bg-secondary border-r border-border-subtle',
+          'flex flex-col h-full w-72 bg-nova-bg-secondary border-r border-border-subtle',
           className
         )}
         {...props}

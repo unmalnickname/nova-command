@@ -2,6 +2,16 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  // Servers - like Discord servers, container for channels/agents
+  servers: defineTable({
+    name: v.string(),
+    icon: v.optional(v.string()), // Lucide icon name or URL
+    color: v.optional(v.string()),
+    description: v.optional(v.string()),
+    isActive: v.optional(v.boolean()),
+    order: v.optional(v.number()),
+  }),
+
   // Categories - channel groupings (like Discord categories)
   categories: defineTable({
     name: v.string(),

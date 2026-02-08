@@ -91,7 +91,7 @@ export const MemoryBase = () => {
   return (
     <div className="h-screen flex flex-col bg-nova-bg overflow-hidden">
       {/* Header */}
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-border-subtle px-6 bg-nova-secondary">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border-subtle px-6 bg-nova-secondary">
         <div className="flex items-center gap-8">
           <div className="flex items-center gap-3">
             <div className="size-8 bg-accent-primary rounded flex items-center justify-center text-white">

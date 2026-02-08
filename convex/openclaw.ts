@@ -1,6 +1,5 @@
 import { v } from "convex/values";
-import { query, mutation, internalMutation } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import { query, mutation } from "./_generated/server";
 
 // Get agent by session key
 export const getAgentBySession = query({

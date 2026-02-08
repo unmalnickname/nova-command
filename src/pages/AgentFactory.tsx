@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { cn } from '@/utils/cn'
 import {
-  Bot, Plus, Cpu, Brain, Zap, Settings, ChevronRight,
+  Bot, Plus, Brain, ChevronRight,
   Code, MessageSquare, Search, FileText, Terminal, Sparkles,
   Upload, Copy, Check, AlertCircle, Rocket
 } from 'lucide-react'
@@ -125,7 +125,7 @@ export const AgentFactory = () => {
   return (
     <div className="h-screen flex flex-col bg-nova-bg overflow-hidden">
       {/* Header */}
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-border-subtle px-6 bg-nova-secondary">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border-subtle px-6 bg-nova-secondary">
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-3">
             <div className="size-10 bg-gradient-to-br from-accent-primary to-accent-cyan rounded-lg flex items-center justify-center text-white shadow-lg shadow-accent-primary/20">
@@ -148,7 +148,7 @@ export const AgentFactory = () => {
 
       <main className="flex flex-1 overflow-hidden">
         {/* Sidebar: Steps */}
-        <aside className="w-64 shrink-0 border-r border-border-subtle bg-nova-secondary p-6">
+        <aside className="w-72 shrink-0 border-r border-border-subtle bg-nova-secondary p-6">
           <div className="space-y-2">
             {[
               { id: 'templates', label: 'Choose Template', step: 1 },
@@ -232,7 +232,7 @@ export const AgentFactory = () => {
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <h3 className="font-bold text-white">{template.name}</h3>
-                          <Badge variant="secondary">{template.popularity}% match</Badge>
+                          <Badge variant="info">{template.popularity}% match</Badge>
                         </div>
                         <p className="text-sm text-text-muted mb-3">{template.description}</p>
                         <div className="flex flex-wrap gap-1">

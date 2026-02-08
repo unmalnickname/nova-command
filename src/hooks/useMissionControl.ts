@@ -2,12 +2,12 @@ import { useQuery, useMutation } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { Agent } from '@/components/organisms/TelemetryPanel'
-import type { ChannelMember, LinkedTask } from '@/components/organisms/ContextPanel'
+import type { ChannelMember } from '@/components/organisms/ContextPanel'
 import type { ActivityMessage } from '@/components/organisms/ActivityFeed'
 
-// Transform Convex agents to TelemetryPanel Agent format
+// Transform Convex agents to TelemetryPanel Agent format (with heartbeat data)
 export function useAgentsForTelemetry(): Agent[] | undefined {
-  const agents = useQuery(api.agents.list)
+  const agents = useQuery(api.agents.listWithHeartbeats)
 
   if (!agents) return undefined
 
@@ -19,6 +19,9 @@ export function useAgentsForTelemetry(): Agent[] | undefined {
     status: mapStatus(agent.status),
     statusText: agent.statusText,
     activity: generateRandomActivity(), // Placeholder - would come from real metrics
+    lastSeen: agent.lastSeen,
+    isHealthy: agent.isHealthy,
+    hasActiveStream: agent.hasActiveStream,
   }))
 }
 
@@ -329,4 +332,197 @@ export function useCategoriesWithChannels() {
     console.error('Error transforming categories:', e)
     return undefined
   }
+}
+
+// ============================================
+// Server Hooks
+// ============================================
+
+export interface ServerItem {
+  id: string
+  name: string
+  icon?: string
+  color?: string
+  isActive?: boolean
+}
+
+// Get servers for the ServerRail
+export function useServersForRail(): ServerItem[] | undefined {
+  const servers = useQuery(api.servers.list)
+
+  if (!servers) return undefined
+
+  return servers.map(server => ({
+    id: String(server._id),
+    name: server.name,
+    icon: server.icon,
+    color: server.color,
+    isActive: server.isActive,
+  }))
+}
+
+// Mutation to set active server
+export function useSetActiveServerMutation() {
+  return useMutation(api.servers.setActive)
+}
+
+// ============================================
+// Agent Codex Hooks
+// ============================================
+
+export interface CodexAgent {
+  id: string
+  name: string
+  role: string
+  avatar?: string
+  status: 'active' | 'idle' | 'offline'
+  statusText: string
+  lastSeen?: number
+  isHealthy: boolean
+  hasActiveStream: boolean
+  currentStreamProgress?: number
+  currentStreamPrompt?: string
+}
+
+export interface StreamLine {
+  id: string
+  timestamp: string
+  type: 'thinking' | 'tool_call' | 'output' | 'error' | 'system'
+  content: string
+  toolName?: string
+  toolArgs?: string
+}
+
+// Get agents for the codex sidebar with stream status
+export function useCodexAgents(): CodexAgent[] | undefined {
+  const agents = useQuery(api.agents.listWithHeartbeats)
+
+  if (!agents) return undefined
+
+  return agents.map(agent => ({
+    id: String(agent._id),
+    name: agent.name,
+    role: agent.role,
+    avatar: agent.avatar,
+    status: mapCodexStatus(agent.status, agent.hasActiveStream),
+    statusText: agent.hasActiveStream
+      ? agent.currentStreamPrompt?.slice(0, 50) || 'Processing...'
+      : agent.statusText || mapStatusText(agent.status),
+    lastSeen: agent.lastSeen,
+    isHealthy: agent.isHealthy,
+    hasActiveStream: agent.hasActiveStream,
+    currentStreamProgress: agent.currentStreamProgress,
+    currentStreamPrompt: agent.currentStreamPrompt,
+  }))
+}
+
+function mapCodexStatus(status: string, hasActiveStream: boolean): 'active' | 'idle' | 'offline' {
+  if (hasActiveStream) return 'active'
+  switch (status) {
+    case 'online':
+    case 'busy':
+    case 'active':
+      return 'active'
+    case 'idle':
+      return 'idle'
+    default:
+      return 'offline'
+  }
+}
+
+function mapStatusText(status: string): string {
+  switch (status) {
+    case 'online':
+    case 'active':
+      return 'Ready'
+    case 'busy':
+      return 'Busy'
+    case 'idle':
+      return 'Idle - Awaiting task'
+    default:
+      return 'Offline'
+  }
+}
+
+// Get active stream for a specific agent
+export function useAgentActiveStream(agentId: Id<"agents"> | undefined) {
+  const stream = useQuery(
+    api.openclaw.getActiveStream,
+    agentId ? { agentId } : "skip"
+  )
+
+  if (!stream) return undefined
+
+  // Transform chunks to StreamLine format
+  const lines: StreamLine[] = stream.chunks.map((chunk, index) => ({
+    id: String(index),
+    timestamp: formatChunkTimestamp(chunk.order, stream.startedAt),
+    type: chunk.type as StreamLine['type'],
+    content: chunk.content,
+    toolName: chunk.toolName,
+    toolArgs: chunk.toolArgs,
+  }))
+
+  return {
+    runId: stream.runId,
+    prompt: stream.prompt,
+    progress: stream.progress,
+    status: stream.status,
+    startedAt: stream.startedAt,
+    lines,
+  }
+}
+
+// Format timestamp for stream chunks (relative to stream start)
+function formatChunkTimestamp(order: number, startedAt: number): string {
+  // Approximate each chunk as ~500ms apart
+  const timestamp = startedAt + (order * 500)
+  const date = new Date(timestamp)
+  return date.toLocaleTimeString('en-US', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+// Get all active streams (for dashboard view)
+export function useAllAgentStreams() {
+  const streams = useQuery(api.openclaw.getAllActiveStreams)
+
+  if (!streams) return undefined
+
+  return streams.map(stream => ({
+    runId: stream.runId,
+    agentId: String(stream.agentId),
+    agentName: stream.agent?.name || 'Unknown',
+    agentAvatar: stream.agent?.avatar,
+    prompt: stream.prompt,
+    progress: stream.progress,
+    status: stream.status,
+    startedAt: stream.startedAt,
+    chunkCount: stream.chunks.length,
+  }))
+}
+
+// Get recent completed streams for an agent (history)
+export function useAgentStreamHistory(agentId: Id<"agents"> | undefined, limit: number = 10) {
+  const streams = useQuery(
+    api.openclaw.getRecentStreams,
+    agentId ? { agentId, limit } : "skip"
+  )
+
+  if (!streams) return undefined
+
+  return streams.map(stream => ({
+    runId: stream.runId,
+    prompt: stream.prompt,
+    status: stream.status,
+    progress: stream.progress,
+    startedAt: stream.startedAt,
+    completedAt: stream.completedAt,
+    duration: stream.completedAt && stream.startedAt
+      ? stream.completedAt - stream.startedAt
+      : undefined,
+  }))
 }

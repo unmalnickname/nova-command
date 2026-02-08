@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { cn } from '@/utils/cn'
 import {
   Settings as SettingsIcon, Key, Shield, Bell, Palette, Database,
-  Globe, Lock, Eye, EyeOff, Plus, Trash2, RefreshCw, Check, Copy,
+  Globe, Eye, EyeOff, Plus, Trash2, RefreshCw, Check, Copy,
   AlertTriangle, ExternalLink, Server, Zap, Sun, Moon, Monitor
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
@@ -63,7 +63,7 @@ export const Settings = () => {
   return (
     <div className="h-screen flex flex-col bg-nova-bg overflow-hidden">
       {/* Header */}
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-border-subtle px-6 bg-nova-secondary">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border-subtle px-6 bg-nova-secondary">
         <div className="flex items-center gap-4">
           <div className="size-10 bg-nova-input rounded-lg flex items-center justify-center">
             <SettingsIcon className="h-5 w-5 text-accent-primary" />
@@ -78,7 +78,7 @@ export const Settings = () => {
 
       <main className="flex flex-1 overflow-hidden">
         {/* Sidebar */}
-        <aside className="w-64 shrink-0 border-r border-border-subtle bg-nova-secondary p-4">
+        <aside className="w-72 shrink-0 border-r border-border-subtle bg-nova-secondary p-4">
           <div className="space-y-1">
             {sections.map((section) => (
               <button
@@ -178,7 +178,7 @@ export const Settings = () => {
                                 ? 'primary'
                                 : secret.source === 'local'
                                 ? 'warning'
-                                : 'secondary'
+                                : 'ghost'
                             }
                           >
                             {secret.source}

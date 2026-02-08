@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { MetricCard, MetricInline, MetricProgress } from './MetricCard'
-import { Activity, Cpu, DollarSign, Users, Zap, Clock } from 'lucide-react'
+import { Activity, DollarSign, Users, Zap, Clock } from 'lucide-react'
 
 const meta: Meta<typeof MetricCard> = {
   title: 'Molecules/MetricCard',

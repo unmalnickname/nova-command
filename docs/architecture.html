@@ -1,0 +1,3433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nova Command - System Architecture</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0a0b;
+      --bg-secondary: #111113;
+      --bg-card: #16161a;
+      --bg-hover: #1e1e24;
+      --accent-primary: #5865F2;
+      --accent-primary-hover: #4752c4;
+      --accent-cyan: #00e5ff;
+      --accent-success: #23a55a;
+      --accent-danger: #f23f42;
+      --accent-warning: #FEE75C;
+      --accent-purple: #9b59b6;
+      --accent-orange: #e67e22;
+      --text-primary: #ffffff;
+      --text-secondary: #dcddde;
+      --text-muted: #8b8d91;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --border-hover: rgba(255, 255, 255, 0.12);
+      --shadow-lg: 0 20px 60px rgba(0,0,0,0.5);
+      --gradient-primary: linear-gradient(135deg, #5865F2 0%, #00e5ff 100%);
+      --gradient-danger: linear-gradient(135deg, #f23f42 0%, #ff6b6b 100%);
+      --gradient-success: linear-gradient(135deg, #23a55a 0%, #2ecc71 100%);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Navigation */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10, 10, 11, 0.85);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      z-index: 100;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .nav-logo {
+      width: 36px;
+      height: 36px;
+      background: var(--gradient-primary);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.25rem;
+      margin-right: 0.5rem;
+    }
+
+    .nav-title {
+      font-weight: 700;
+      font-size: 1.125rem;
+      margin-right: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .nav-title span {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 0.875rem;
+    }
+
+    .nav-group {
+      display: flex;
+      gap: 0.25rem;
+      background: var(--bg-secondary);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-primary);
+      color: white;
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-left: 1rem;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+    }
+
+    /* Main content */
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 5rem 2rem 3rem;
+    }
+
+    .section {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero section */
+    .hero {
+      text-align: center;
+      padding: 3rem 0;
+      margin-bottom: 2rem;
+    }
+
+    .hero h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: 1.125rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 3rem 0 1.5rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    h2::before {
+      content: '';
+      width: 4px;
+      height: 24px;
+      background: var(--gradient-primary);
+      border-radius: 2px;
+    }
+
+    h3 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin: 1.5rem 0 0.75rem;
+      color: var(--accent-cyan);
+    }
+
+    h4 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin: 1rem 0 0.5rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 1rem;
+      margin: 2rem 0;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent-primary);
+      box-shadow: 0 12px 40px rgba(88, 101, 242, 0.15);
+    }
+
+    .stat-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-top: 0.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 2rem;
+      padding: 1rem 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.green { background: var(--accent-success); box-shadow: 0 0 10px var(--accent-success); }
+    .legend-dot.yellow { background: var(--accent-warning); box-shadow: 0 0 10px rgba(254, 231, 92, 0.5); }
+    .legend-dot.red { background: var(--accent-danger); box-shadow: 0 0 10px var(--accent-danger); }
+    .legend-dot.blue { background: var(--accent-primary); box-shadow: 0 0 10px var(--accent-primary); }
+    .legend-dot.purple { background: var(--accent-purple); box-shadow: 0 0 10px var(--accent-purple); }
+
+    /* Cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .card-grid-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: all 0.3s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--gradient-primary);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .card:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-icon.green { background: rgba(35, 165, 90, 0.15); }
+    .card-icon.yellow { background: rgba(254, 231, 92, 0.15); }
+    .card-icon.red { background: rgba(242, 63, 66, 0.15); }
+    .card-icon.blue { background: rgba(88, 101, 242, 0.15); }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .card-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .card-status {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-working { background: rgba(35, 165, 90, 0.15); color: var(--accent-success); }
+    .status-partial { background: rgba(254, 231, 92, 0.15); color: var(--accent-warning); }
+    .status-broken { background: rgba(242, 63, 66, 0.15); color: var(--accent-danger); }
+    .status-info { background: rgba(88, 101, 242, 0.15); color: var(--accent-primary); }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--bg-secondary);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.6s ease;
+    }
+
+    .progress-fill.green { background: var(--gradient-success); }
+    .progress-fill.yellow { background: linear-gradient(90deg, #FEE75C 0%, #f39c12 100%); }
+    .progress-fill.red { background: var(--gradient-danger); }
+
+    .card-description {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    .card-details {
+      display: none;
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .card-details.expanded {
+      display: block;
+      animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; max-height: 0; }
+      to { opacity: 1; max-height: 500px; }
+    }
+
+    .detail-list {
+      list-style: none;
+      margin: 0.5rem 0;
+    }
+
+    .detail-list li {
+      padding: 0.375rem 0;
+      font-size: 0.8125rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .detail-list li::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .detail-list.success li::before { background: var(--accent-success); }
+    .detail-list.danger li::before { background: var(--accent-danger); }
+    .detail-list.info li::before { background: var(--accent-primary); }
+
+    .file-path {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6875rem;
+      color: var(--text-muted);
+      background: var(--bg-secondary);
+      padding: 0.125rem 0.375rem;
+      border-radius: 4px;
+    }
+
+    /* Diagram container */
+    .diagram-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2rem;
+      margin: 1.5rem 0;
+      overflow-x: auto;
+    }
+
+    .diagram-container:hover {
+      border-color: var(--border-hover);
+    }
+
+    .mermaid {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Tables */
+    .table-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 1rem 1.25rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    th {
+      background: var(--bg-secondary);
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    td {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: var(--bg-hover);
+    }
+
+    /* Code blocks */
+    .code-block {
+      background: #0d1117;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.25rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8125rem;
+      overflow-x: auto;
+      margin: 1rem 0;
+      position: relative;
+    }
+
+    .code-block::before {
+      content: attr(data-language);
+      position: absolute;
+      top: 0.5rem;
+      right: 0.75rem;
+      font-size: 0.625rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .code-block code {
+      color: #e6edf3;
+    }
+
+    .code-comment { color: #8b949e; }
+    .code-keyword { color: #ff7b72; }
+    .code-string { color: #a5d6ff; }
+    .code-function { color: #d2a8ff; }
+    .code-variable { color: #ffa657; }
+    .code-type { color: #79c0ff; }
+
+    /* Fix items */
+    .fix-list {
+      list-style: none;
+    }
+
+    .fix-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.25rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      margin-bottom: 0.75rem;
+      transition: all 0.2s;
+    }
+
+    .fix-item:hover {
+      border-color: var(--border-hover);
+      transform: translateX(4px);
+    }
+
+    .fix-priority {
+      padding: 0.375rem 0.625rem;
+      border-radius: 6px;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .priority-critical { background: rgba(242, 63, 66, 0.2); color: var(--accent-danger); border: 1px solid var(--accent-danger); }
+    .priority-high { background: rgba(230, 126, 34, 0.2); color: var(--accent-orange); }
+    .priority-medium { background: rgba(254, 231, 92, 0.2); color: var(--accent-warning); }
+    .priority-low { background: rgba(35, 165, 90, 0.2); color: var(--accent-success); }
+
+    .fix-content { flex: 1; }
+
+    .fix-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .fix-desc {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .fix-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    /* Tech stack */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .tech-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: all 0.2s;
+    }
+
+    .tech-item:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-2px);
+    }
+
+    .tech-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      background: var(--bg-secondary);
+    }
+
+    .tech-info {
+      flex: 1;
+    }
+
+    .tech-name {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+
+    .tech-version {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Agent profiles */
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .agent-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .agent-card:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .agent-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      margin: 0 auto 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      position: relative;
+    }
+
+    .agent-avatar::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 3px solid var(--bg-card);
+    }
+
+    .agent-avatar.online::after { background: var(--accent-success); }
+    .agent-avatar.offline::after { background: var(--text-muted); }
+
+    .agent-name {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .agent-role {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .agent-session {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.625rem;
+      color: var(--accent-cyan);
+      background: rgba(0, 229, 255, 0.1);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      background: var(--bg-secondary);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 1.5rem;
+      width: fit-content;
+    }
+
+    .tab {
+      padding: 0.5rem 1rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    .tab.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.active {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      max-width: 700px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 2rem;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .modal-close:hover {
+      background: var(--accent-danger);
+      color: white;
+    }
+
+    .modal h2 {
+      margin-top: 0;
+    }
+
+    /* Search */
+    .search-container {
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.875rem 1.25rem 0.875rem 3rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-size: 0.9375rem;
+      transition: all 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.2);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .stats-grid { grid-template-columns: repeat(3, 1fr); }
+      .agent-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .agent-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav { padding: 0.75rem 1rem; flex-wrap: wrap; }
+      .nav-title { width: 100%; margin-bottom: 0.5rem; }
+      .nav-actions { display: none; }
+      .hero h1 { font-size: 2rem; }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-hover);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* Pulse animation for status */
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Connection lines */
+    .connection-demo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 2rem;
+      background: var(--bg-card);
+      border-radius: 16px;
+      margin: 1.5rem 0;
+    }
+
+    .connection-node {
+      padding: 1rem 1.5rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      text-align: center;
+      min-width: 120px;
+    }
+
+    .connection-line {
+      flex: 1;
+      height: 2px;
+      background: var(--accent-primary);
+      position: relative;
+    }
+
+    .connection-line.broken {
+      background: var(--accent-danger);
+      border-style: dashed;
+    }
+
+    .connection-line::after {
+      content: '';
+      position: absolute;
+      right: -6px;
+      top: -4px;
+      border: 5px solid transparent;
+      border-left: 8px solid var(--accent-primary);
+    }
+
+    .connection-line.broken::after {
+      border-left-color: var(--accent-danger);
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="nav-logo">N</div>
+    <div class="nav-title">
+      Nova Command Architecture
+      <span>v2026.2.8</span>
+    </div>
+    <div class="nav-group" style="flex-wrap: wrap;">
+      <button class="nav-btn active" onclick="showSection('overview')">Overview</button>
+      <button class="nav-btn" onclick="showSection('screens')">Screens</button>
+      <button class="nav-btn" onclick="showSection('database')">Database</button>
+      <button class="nav-btn" onclick="showSection('components')">Components</button>
+      <button class="nav-btn" onclick="showSection('routes')">Routes</button>
+      <button class="nav-btn" onclick="showSection('hooks')">Hooks</button>
+      <button class="nav-btn" onclick="showSection('state')">State</button>
+      <button class="nav-btn" onclick="showSection('agents')">Agents</button>
+      <button class="nav-btn" onclick="showSection('dataflow')">Data Flow</button>
+      <button class="nav-btn" onclick="showSection('api')">API</button>
+      <button class="nav-btn" onclick="showSection('fixes')">Fixes</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- OVERVIEW SECTION -->
+    <section id="overview" class="section active">
+      <div class="hero">
+        <h1>Nova Command Architecture</h1>
+        <p>AI Fleet Management Platform - Interactive system visualization showing real-time status, data flows, and what needs to be fixed.</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">&#128200;</div>
+          <div class="stat-value">60%</div>
+          <div class="stat-label">Overall Complete</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">&#128187;</div>
+          <div class="stat-value">9</div>
+          <div class="stat-label">Screens Built</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">&#128451;</div>
+          <div class="stat-value">10</div>
+          <div class="stat-label">Convex Tables</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">&#129302;</div>
+          <div class="stat-value">5</div>
+          <div class="stat-label">AI Agents</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">&#128279;</div>
+          <div class="stat-value">2</div>
+          <div class="stat-label">HTTP Endpoints</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">&#10060;</div>
+          <div class="stat-value">3</div>
+          <div class="stat-label">Missing Services</div>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot green"></div><span>Working - Connected to real data</span></div>
+        <div class="legend-item"><div class="legend-dot yellow"></div><span>Partial - Some features missing</span></div>
+        <div class="legend-item"><div class="legend-dot red"></div><span>Broken - Mock data only</span></div>
+        <div class="legend-item"><div class="legend-dot blue"></div><span>Infrastructure - Backend services</span></div>
+        <div class="legend-item"><div class="legend-dot purple"></div><span>External - Third-party services</span></div>
+      </div>
+
+      <!-- Main Architecture Diagram -->
+      <h2>System Architecture</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart TB
+    subgraph Browser["USER'S BROWSER"]
+        subgraph React["Nova Command React App"]
+            direction TB
+            Pages["9 Screen Components"]
+            Hooks["Custom React Hooks"]
+            State["Local State + Context"]
+        end
+        SDK["Convex React SDK<br/>useQuery() / useMutation()"]
+    end
+
+    subgraph Convex["CONVEX CLOUD"]
+        direction TB
+        QM["Queries & Mutations<br/>convex/*.ts"]
+        HTTP["HTTP Actions<br/>/openclaw/event"]
+        subgraph Tables["10 Database Tables"]
+            T1["agents"]
+            T2["channels"]
+            T3["messages"]
+            T4["tasks"]
+            T5["categories"]
+            T6["reactions"]
+            T7["agentStreams"]
+            T8["streamChunks"]
+            T9["agentHeartbeats"]
+            T10["activities"]
+        end
+        Scheduler["Cron Scheduler"]
+    end
+
+    subgraph VPS["HOSTINGER VPS (8GB RAM)"]
+        direction TB
+        OC["OpenClaw Gateway<br/>~/openclaw/"]
+        Scripts["Bash Scripts<br/>~/scripts/"]
+        Cron["Crontab<br/>*/15 heartbeats"]
+    end
+
+    subgraph External["EXTERNAL SERVICES (NOT CONNECTED)"]
+        LK["LiveKit<br/>Voice/Video"]
+        Claude["Claude API<br/>AI Summaries"]
+        TTS["TTS Service<br/>Narration"]
+    end
+
+    Pages --> Hooks
+    Hooks --> SDK
+    SDK <-->|"WebSocket<br/>Real-time sync"| QM
+    QM --> Tables
+
+    OC -->|"Session events"| Scripts
+    Scripts -->|"POST /openclaw/event"| HTTP
+    Cron -->|"Every 15 min"| Scripts
+    HTTP --> QM
+
+    style React fill:#5865F2,color:#fff
+    style Convex fill:#23a55a,color:#fff
+    style VPS fill:#e67e22,color:#fff
+    style External fill:#f23f42,color:#fff
+        </div>
+      </div>
+
+      <!-- Tech Stack -->
+      <h2>Technology Stack</h2>
+      <div class="tech-grid">
+        <div class="tech-item">
+          <div class="tech-icon">&#9883;</div>
+          <div class="tech-info">
+            <div class="tech-name">React 18</div>
+            <div class="tech-version">v18.2.0 + TypeScript</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">&#9729;</div>
+          <div class="tech-info">
+            <div class="tech-name">Convex</div>
+            <div class="tech-version">Real-time Backend</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">&#127912;</div>
+          <div class="tech-info">
+            <div class="tech-name">Tailwind CSS</div>
+            <div class="tech-version">v3.4 + Custom Theme</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">&#128230;</div>
+          <div class="tech-info">
+            <div class="tech-name">Vite</div>
+            <div class="tech-version">Build Tool</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">&#129302;</div>
+          <div class="tech-info">
+            <div class="tech-name">OpenClaw</div>
+            <div class="tech-version">v2026.1.30 on VPS</div>
+          </div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-icon">&#128421;</div>
+          <div class="tech-info">
+            <div class="tech-name">Hostinger VPS</div>
+            <div class="tech-version">KVM 2 (8GB/96GB)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- File Structure -->
+      <h2>Project Structure</h2>
+      <div class="code-block" data-language="tree">
+        <code>
+nova-command/
+├── src/
+│   ├── pages/              <span class="code-comment"># 9 screen components</span>
+│   │   ├── MissionControl.tsx    <span class="code-string"># Main dashboard</span>
+│   │   ├── ChannelView.tsx       <span class="code-string"># Discord-style chat</span>
+│   │   ├── AgentCodex.tsx        <span class="code-string"># Real-time terminal</span>
+│   │   ├── TaskKanban.tsx        <span class="code-string"># Task board</span>
+│   │   ├── VoiceRoom.tsx         <span class="code-string"># Voice chat (blocked)</span>
+│   │   ├── DailyStandup.tsx      <span class="code-string"># AI summaries</span>
+│   │   ├── MemoryBase.tsx        <span class="code-string"># Knowledge editor</span>
+│   │   ├── AgentFactory.tsx      <span class="code-string"># Agent creator</span>
+│   │   └── Settings.tsx          <span class="code-string"># Configuration</span>
+│   ├── hooks/              <span class="code-comment"># Data fetching hooks</span>
+│   │   ├── useMissionControl.ts
+│   │   ├── useTaskKanban.ts
+│   │   └── useChannelView.ts
+│   └── components/         <span class="code-comment"># Shared UI components</span>
+├── convex/                 <span class="code-comment"># Backend functions</span>
+│   ├── schema.ts           <span class="code-string"># Database schema</span>
+│   ├── agents.ts           <span class="code-string"># Agent CRUD</span>
+│   ├── messages.ts         <span class="code-string"># Chat messages</span>
+│   ├── tasks.ts            <span class="code-string"># Task management</span>
+│   ├── openclaw.ts         <span class="code-string"># Streaming API</span>
+│   └── http.ts             <span class="code-string"># HTTP endpoints</span>
+└── docs/
+    └── architecture.html   <span class="code-string"># This file!</span>
+        </code>
+      </div>
+
+      <!-- Quick Status Table -->
+      <h2>Component Status</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Component</th>
+              <th>Status</th>
+              <th>File Location</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Frontend</td>
+              <td>React Components</td>
+              <td><span class="card-status status-working">90%</span></td>
+              <td><span class="file-path">src/pages/*.tsx</span></td>
+              <td>All 9 screens built with polished UI</td>
+            </tr>
+            <tr>
+              <td>Frontend</td>
+              <td>Data Hooks</td>
+              <td><span class="card-status status-partial">60%</span></td>
+              <td><span class="file-path">src/hooks/*.ts</span></td>
+              <td>Many created but not all wired to UI</td>
+            </tr>
+            <tr>
+              <td>Backend</td>
+              <td>Convex Schema</td>
+              <td><span class="card-status status-working">Working</span></td>
+              <td><span class="file-path">convex/schema.ts</span></td>
+              <td>10 tables active, 2 more needed</td>
+            </tr>
+            <tr>
+              <td>Backend</td>
+              <td>HTTP Endpoints</td>
+              <td><span class="card-status status-working">Working</span></td>
+              <td><span class="file-path">convex/http.ts</span></td>
+              <td>/openclaw/event receiving webhooks</td>
+            </tr>
+            <tr>
+              <td>VPS</td>
+              <td>OpenClaw Gateway</td>
+              <td><span class="card-status status-working">Running</span></td>
+              <td><span class="file-path">~/openclaw/</span></td>
+              <td>5 agents configured and online</td>
+            </tr>
+            <tr>
+              <td>VPS</td>
+              <td>Heartbeat Cron</td>
+              <td><span class="card-status status-working">Working</span></td>
+              <td><span class="file-path">crontab -e</span></td>
+              <td>*/15 * * * * for all agents</td>
+            </tr>
+            <tr>
+              <td>External</td>
+              <td>LiveKit</td>
+              <td><span class="card-status status-broken">Not Set Up</span></td>
+              <td>-</td>
+              <td>Blocks Voice Room functionality</td>
+            </tr>
+            <tr>
+              <td>External</td>
+              <td>Claude API</td>
+              <td><span class="card-status status-broken">Not Set Up</span></td>
+              <td>-</td>
+              <td>Blocks AI-generated summaries</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCREENS SECTION -->
+    <section id="screens" class="section">
+      <div class="hero">
+        <h1>9 Screens Analysis</h1>
+        <p>Click any screen card to see detailed breakdown of what's working and what's broken.</p>
+      </div>
+
+      <div class="card-grid">
+        <!-- Mission Control -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon green">&#128640;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Mission Control</div>
+              <div class="card-subtitle">src/pages/MissionControl.tsx</div>
+            </div>
+            <span class="card-status status-working">75%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill green" style="width: 75%"></div></div>
+          <div class="card-description">Main dashboard with real-time chat, agent telemetry grid, and channel navigation.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>Agent list from Convex <span class="file-path">api.agents.list</span></li>
+              <li>Messages from Convex <span class="file-path">api.messages.list</span></li>
+              <li>Categories with channels <span class="file-path">api.categories.listWithChannels</span></li>
+              <li>Send message mutation <span class="file-path">api.messages.send</span></li>
+              <li>Linked tasks per channel <span class="file-path">api.tasks.listByChannel</span></li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>Reaction buttons not wired to mutation</li>
+              <li>Pin message button has no handler</li>
+              <li>@mention autocomplete not implemented</li>
+              <li>Typing indicators are hardcoded mock</li>
+            </ul>
+            <h4>Key Files</h4>
+            <div class="fix-files">
+              <span class="file-path">src/pages/MissionControl.tsx</span>
+              <span class="file-path">src/hooks/useMissionControl.ts</span>
+              <span class="file-path">convex/messages.ts</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Channel View -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon yellow">&#128172;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Channel View</div>
+              <div class="card-subtitle">src/pages/ChannelView.tsx</div>
+            </div>
+            <span class="card-status status-partial">65%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill yellow" style="width: 65%"></div></div>
+          <div class="card-description">Discord-style channel interface with sidebar navigation and thread replies.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>Channel list from Convex</li>
+              <li>Messages display with embeds</li>
+              <li>Send message to channel</li>
+              <li>Channel categories grouping</li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>Voice channels blocked (no LiveKit)</li>
+              <li>Member presence uses mock data</li>
+              <li>Unread badges are static</li>
+              <li>Thread replies not wired</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Agent Codex -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon red">&#128187;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Agent Codex</div>
+              <div class="card-subtitle">src/pages/AgentCodex.tsx</div>
+            </div>
+            <span class="card-status status-broken">40%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill red" style="width: 40%"></div></div>
+          <div class="card-description">Real-time agent output terminal showing thinking, tool calls, and streaming output.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>Terminal UI layout complete</li>
+              <li>Agent selection dropdown</li>
+              <li>Stream data exists in Convex</li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>Uses mockStream[] instead of Convex query!</li>
+              <li>Agent selector doesn't update stream</li>
+              <li>Metrics panel is hardcoded</li>
+              <li>Force Stop button has no handler</li>
+              <li>Not connected to real OpenClaw output</li>
+            </ul>
+            <h4>Fix Required</h4>
+            <div class="code-block" data-language="tsx">
+              <code>
+<span class="code-comment">// CURRENT (broken)</span>
+<span class="code-keyword">const</span> stream = mockStream;
+
+<span class="code-comment">// FIXED</span>
+<span class="code-keyword">const</span> activeStream = <span class="code-function">useQuery</span>(
+  api.openclaw.getActiveStream,
+  selectedAgentId ? { agentId: selectedAgentId } : <span class="code-string">"skip"</span>
+);
+              </code>
+            </div>
+          </div>
+        </div>
+
+        <!-- Task Kanban -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon green">&#128203;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Task Kanban</div>
+              <div class="card-subtitle">src/pages/TaskKanban.tsx</div>
+            </div>
+            <span class="card-status status-working">90%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill green" style="width: 90%"></div></div>
+          <div class="card-description">Kanban board with drag-and-drop task management and agent assignment.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>Full Convex CRUD operations</li>
+              <li>Create task modal with form</li>
+              <li>Task detail modal with comments</li>
+              <li>Agent assignment dropdown</li>
+              <li>Real-time sync across clients</li>
+              <li>Priority and status updates</li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>Drag-drop not wired (@dnd-kit needed)</li>
+              <li>Comments form not saving to Convex</li>
+              <li>Filter dropdowns are decorative only</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Voice Room -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon red">&#127908;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Voice Room</div>
+              <div class="card-subtitle">src/pages/VoiceRoom.tsx</div>
+            </div>
+            <span class="card-status status-broken">20%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill red" style="width: 20%"></div></div>
+          <div class="card-description">Multi-agent voice chat room with real-time audio visualization.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>Beautiful UI layout (100%)</li>
+              <li>Button animations and hover states</li>
+              <li>Participant card design</li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>NO LiveKit SDK installed</li>
+              <li>NO audio stream connection</li>
+              <li>Mock participants only</li>
+              <li>Mute/Unmute only toggles local state</li>
+              <li>Screen share button is fake</li>
+              <li>Speaking indicators are random CSS</li>
+            </ul>
+            <h4>Required Steps</h4>
+            <ol style="color: var(--text-muted); margin-left: 1.5rem; font-size: 0.8125rem;">
+              <li>Create LiveKit Cloud account</li>
+              <li>npm install @livekit/components-react</li>
+              <li>Create Convex action for room tokens</li>
+              <li>Wrap component with LiveKitRoom provider</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Daily Standup -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon red">&#128197;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Daily Standup</div>
+              <div class="card-subtitle">src/pages/DailyStandup.tsx</div>
+            </div>
+            <span class="card-status status-broken">30%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill red" style="width: 30%"></div></div>
+          <div class="card-description">AI-generated daily standup summaries with text-to-speech narration.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>UI layout and timeline sidebar</li>
+              <li>Agent cards with status</li>
+              <li>Play/pause button UI</li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>All data is fully mocked</li>
+              <li>No Claude API for summary generation</li>
+              <li>No TTS for narration playback</li>
+              <li>No standup history in database</li>
+              <li>Generate button has no handler</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Memory Base -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon red">&#128218;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Memory Base</div>
+              <div class="card-subtitle">src/pages/MemoryBase.tsx</div>
+            </div>
+            <span class="card-status status-broken">40%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill red" style="width: 40%"></div></div>
+          <div class="card-description">Markdown knowledge base editor with file tree and search.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>Markdown preview rendering</li>
+              <li>Split-pane editor layout</li>
+              <li>File tree UI component</li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>Uses mockFiles[] array (static)</li>
+              <li>No documents table in Convex</li>
+              <li>Save button doesn't persist</li>
+              <li>Sync to agents button is fake</li>
+              <li>Search not implemented</li>
+            </ul>
+            <h4>Schema Needed</h4>
+            <div class="code-block" data-language="typescript">
+              <code>
+<span class="code-comment">// Add to convex/schema.ts</span>
+documents: <span class="code-function">defineTable</span>({
+  title: <span class="code-function">v.string</span>(),
+  content: <span class="code-function">v.string</span>(),
+  path: <span class="code-function">v.string</span>(),
+  parentId: <span class="code-function">v.optional</span>(<span class="code-function">v.id</span>(<span class="code-string">"documents"</span>)),
+  updatedAt: <span class="code-function">v.number</span>(),
+})
+              </code>
+            </div>
+          </div>
+        </div>
+
+        <!-- Agent Factory -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon yellow">&#129302;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Agent Factory</div>
+              <div class="card-subtitle">src/pages/AgentFactory.tsx</div>
+            </div>
+            <span class="card-status status-partial">75%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill yellow" style="width: 75%"></div></div>
+          <div class="card-description">Wizard for creating and deploying new AI agents with custom configurations.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>3-step wizard flow</li>
+              <li>Template selection cards</li>
+              <li>Configuration form</li>
+              <li>Review step with summary</li>
+              <li>Beautiful UI animations</li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>Deploy button has no onClick handler!</li>
+              <li>Add capability button broken</li>
+              <li>Config not saved to any state</li>
+              <li>No VPS deployment script</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="card" onclick="toggleCard(this)">
+          <div class="card-icon yellow">&#9881;</div>
+          <div class="card-header">
+            <div>
+              <div class="card-title">Settings</div>
+              <div class="card-subtitle">src/pages/Settings.tsx</div>
+            </div>
+            <span class="card-status status-partial">80%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill yellow" style="width: 80%"></div></div>
+          <div class="card-description">App configuration including secrets, integrations, and theming options.</div>
+          <div class="card-details">
+            <h4>Working Features</h4>
+            <ul class="detail-list success">
+              <li>Secrets table display</li>
+              <li>Database connection info</li>
+              <li>Theme switching (visual only)</li>
+              <li>Accent color picker</li>
+            </ul>
+            <h4>Missing Features</h4>
+            <ul class="detail-list danger">
+              <li>Add Secret button no form modal</li>
+              <li>Delete secret no mutation</li>
+              <li>Toggle states not persisted</li>
+              <li>No Doppler integration</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AGENTS SECTION -->
+    <section id="agents" class="section">
+      <div class="hero">
+        <h1>AI Agent Fleet</h1>
+        <p>5 specialized AI agents running on Hostinger VPS via OpenClaw, with real-time heartbeat monitoring.</p>
+      </div>
+
+      <div class="agent-grid">
+        <div class="agent-card">
+          <div class="agent-avatar online" style="background: linear-gradient(135deg, #5865F2, #00e5ff);">&#128142;</div>
+          <div class="agent-name">Nova</div>
+          <div class="agent-role">Lead Strategist</div>
+          <div class="agent-session">agent:lead:main</div>
+        </div>
+        <div class="agent-card">
+          <div class="agent-avatar online" style="background: linear-gradient(135deg, #23a55a, #2ecc71);">&#128187;</div>
+          <div class="agent-name">Friday</div>
+          <div class="agent-role">Developer</div>
+          <div class="agent-session">agent:developer:main</div>
+        </div>
+        <div class="agent-card">
+          <div class="agent-avatar online" style="background: linear-gradient(135deg, #9b59b6, #8e44ad);">&#128203;</div>
+          <div class="agent-name">Shuri</div>
+          <div class="agent-role">Product Manager</div>
+          <div class="agent-session">agent:product:main</div>
+        </div>
+        <div class="agent-card">
+          <div class="agent-avatar online" style="background: linear-gradient(135deg, #e67e22, #d35400);">&#9881;</div>
+          <div class="agent-name">Jarvis</div>
+          <div class="agent-role">Operations</div>
+          <div class="agent-session">agent:operations:main</div>
+        </div>
+        <div class="agent-card">
+          <div class="agent-avatar online" style="background: linear-gradient(135deg, #1abc9c, #16a085);">&#9997;</div>
+          <div class="agent-name">Loki</div>
+          <div class="agent-role">Content Writer</div>
+          <div class="agent-session">agent:content:main</div>
+        </div>
+      </div>
+
+      <h2>Agent Communication Flow</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+sequenceDiagram
+    participant VPS as Hostinger VPS
+    participant OC as OpenClaw Gateway
+    participant WH as nova-webhook.sh
+    participant HTTP as /openclaw/event
+    participant DB as Convex DB
+    participant UI as Nova Command UI
+
+    Note over VPS: Cron runs every 15 min
+    VPS->>WH: Execute heartbeat script
+
+    loop For each agent
+        WH->>HTTP: POST { action: "heartbeat", sessionKey }
+        HTTP->>DB: Update agentHeartbeats table
+        HTTP->>DB: Set agent status = "online"
+    end
+
+    DB-->>UI: Real-time WebSocket push
+    UI-->>UI: Agent cards show green status
+
+    Note over OC: When agent runs a task
+    OC->>WH: Start stream
+    WH->>HTTP: POST { action: "start", runId, prompt }
+    HTTP->>DB: Create agentStreams record
+
+    loop Streaming output
+        OC->>WH: Output chunk
+        WH->>HTTP: POST { action: "progress", chunk }
+        HTTP->>DB: Insert streamChunks
+        DB-->>UI: Real-time update
+    end
+
+    OC->>WH: Task complete
+    WH->>HTTP: POST { action: "end" }
+    HTTP->>DB: Update stream status
+        </div>
+      </div>
+
+      <h2>VPS Scripts</h2>
+      <div class="card-grid card-grid-3">
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#128221;</div>
+          <div class="card-title">nova-webhook.sh</div>
+          <div class="card-subtitle">~/scripts/nova-webhook.sh</div>
+          <div class="code-block" data-language="bash" style="margin-top: 1rem;">
+            <code>
+<span class="code-comment">#!/bin/bash</span>
+WEBHOOK_URL=<span class="code-string">"https://rare-bloodhound-226.convex.site/openclaw/event"</span>
+
+ACTION=<span class="code-variable">$1</span>
+SESSION_KEY=<span class="code-variable">$2</span>
+RUN_ID=<span class="code-variable">${3:-$(uuidgen)}</span>
+
+curl -s -X POST <span class="code-string">"$WEBHOOK_URL"</span> \
+  -H <span class="code-string">"Content-Type: application/json"</span> \
+  -d <span class="code-string">"$PAYLOAD"</span>
+            </code>
+          </div>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#128338;</div>
+          <div class="card-title">nova-heartbeats.sh</div>
+          <div class="card-subtitle">~/scripts/nova-heartbeats.sh</div>
+          <div class="code-block" data-language="bash" style="margin-top: 1rem;">
+            <code>
+<span class="code-comment">#!/bin/bash</span>
+<span class="code-comment"># Ping all agents every 15 min</span>
+
+./nova-webhook.sh heartbeat <span class="code-string">"agent:lead:main"</span>
+sleep 2
+./nova-webhook.sh heartbeat <span class="code-string">"agent:developer:main"</span>
+sleep 2
+./nova-webhook.sh heartbeat <span class="code-string">"agent:product:main"</span>
+<span class="code-comment"># ... etc</span>
+            </code>
+          </div>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#9200;</div>
+          <div class="card-title">Crontab Entry</div>
+          <div class="card-subtitle">crontab -e</div>
+          <div class="code-block" data-language="cron" style="margin-top: 1rem;">
+            <code>
+<span class="code-comment"># Every 15 minutes</span>
+*/15 * * * * /home/nova/scripts/nova-heartbeats.sh
+
+<span class="code-comment"># Log output</span>
+*/15 * * * * /home/nova/scripts/nova-heartbeats.sh >> /var/log/heartbeats.log 2>&1
+            </code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATABASE ERD SECTION -->
+    <section id="database" class="section">
+      <div class="hero">
+        <h1>Database Schema</h1>
+        <p>Entity Relationship Diagram showing all 10 Convex tables and how they connect.</p>
+      </div>
+
+      <h2>Entity Relationship Diagram</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+erDiagram
+    agents ||--o{ messages : "authors"
+    agents ||--o{ tasks : "assigned to"
+    agents ||--o{ agentStreams : "runs"
+    agents ||--o{ agentHeartbeats : "heartbeats"
+    agents ||--o{ activities : "generates"
+
+    channels ||--o{ messages : "contains"
+    channels }o--|| categories : "belongs to"
+    channels ||--o{ tasks : "linked to"
+
+    messages ||--o{ reactions : "has"
+
+    agentStreams ||--o{ streamChunks : "contains"
+
+    agents {
+        id _id PK
+        string name
+        string role
+        string status
+        string avatar
+        string description
+        string systemPrompt
+        string sessionKey
+    }
+
+    channels {
+        id _id PK
+        string name
+        string type
+        id categoryId FK
+        string description
+        number unreadCount
+    }
+
+    messages {
+        id _id PK
+        id channelId FK
+        id authorId FK
+        string content
+        string embeds
+        boolean isPinned
+        number replyCount
+    }
+
+    tasks {
+        id _id PK
+        string title
+        string description
+        string status
+        string priority
+        id assignedTo FK
+        id channelId FK
+        string comments
+    }
+
+    categories {
+        id _id PK
+        string name
+        number order
+        boolean isCollapsed
+    }
+
+    reactions {
+        id _id PK
+        id messageId FK
+        string emoji
+        string userId
+    }
+
+    agentStreams {
+        id _id PK
+        id agentId FK
+        string sessionKey
+        string runId
+        string status
+        string prompt
+        number progress
+    }
+
+    streamChunks {
+        id _id PK
+        id streamId FK
+        string type
+        string content
+        string toolName
+        number order
+    }
+
+    agentHeartbeats {
+        id _id PK
+        id agentId FK
+        string sessionKey
+        number lastSeen
+        boolean isHealthy
+    }
+
+    activities {
+        id _id PK
+        string type
+        id agentId FK
+        string message
+    }
+        </div>
+      </div>
+
+      <h2>Table Relationships</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>From Table</th>
+              <th>Relationship</th>
+              <th>To Table</th>
+              <th>Foreign Key</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>messages</td>
+              <td>belongs to</td>
+              <td>channels</td>
+              <td><code>channelId</code></td>
+              <td>Each message is posted in one channel</td>
+            </tr>
+            <tr>
+              <td>messages</td>
+              <td>authored by</td>
+              <td>agents</td>
+              <td><code>authorId</code></td>
+              <td>Each message has one author (agent)</td>
+            </tr>
+            <tr>
+              <td>tasks</td>
+              <td>assigned to</td>
+              <td>agents</td>
+              <td><code>assignedTo</code></td>
+              <td>Tasks can be assigned to an agent</td>
+            </tr>
+            <tr>
+              <td>tasks</td>
+              <td>linked to</td>
+              <td>channels</td>
+              <td><code>channelId</code></td>
+              <td>Tasks can be linked to a channel discussion</td>
+            </tr>
+            <tr>
+              <td>channels</td>
+              <td>grouped by</td>
+              <td>categories</td>
+              <td><code>categoryId</code></td>
+              <td>Channels are organized into categories</td>
+            </tr>
+            <tr>
+              <td>reactions</td>
+              <td>on</td>
+              <td>messages</td>
+              <td><code>messageId</code></td>
+              <td>Emoji reactions on messages</td>
+            </tr>
+            <tr>
+              <td>agentStreams</td>
+              <td>run by</td>
+              <td>agents</td>
+              <td><code>agentId</code></td>
+              <td>Stream sessions belong to agents</td>
+            </tr>
+            <tr>
+              <td>streamChunks</td>
+              <td>part of</td>
+              <td>agentStreams</td>
+              <td><code>streamId</code></td>
+              <td>Output chunks belong to streams</td>
+            </tr>
+            <tr>
+              <td>agentHeartbeats</td>
+              <td>from</td>
+              <td>agents</td>
+              <td><code>agentId</code></td>
+              <td>Heartbeat records track agent health</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Indexes</h2>
+      <div class="card-grid card-grid-3">
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#128269;</div>
+          <div class="card-title">messages</div>
+          <ul class="detail-list info" style="margin-top: 1rem;">
+            <li><code>by_channel</code> - [channelId]</li>
+            <li><code>by_author</code> - [authorId]</li>
+          </ul>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#128269;</div>
+          <div class="card-title">tasks</div>
+          <ul class="detail-list info" style="margin-top: 1rem;">
+            <li><code>by_status</code> - [status]</li>
+            <li><code>by_assignee</code> - [assignedTo]</li>
+            <li><code>by_channel</code> - [channelId]</li>
+          </ul>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#128269;</div>
+          <div class="card-title">agentStreams</div>
+          <ul class="detail-list info" style="margin-top: 1rem;">
+            <li><code>by_agent</code> - [agentId]</li>
+            <li><code>by_session</code> - [sessionKey]</li>
+            <li><code>by_run</code> - [runId]</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Missing Tables (Need to Create)</h2>
+      <div class="card-grid">
+        <div class="card" style="cursor: default; border-color: var(--accent-danger);">
+          <div class="card-icon red">&#10060;</div>
+          <div class="card-title">documents</div>
+          <div class="card-subtitle">For Memory Base</div>
+          <div class="code-block" data-language="typescript" style="margin-top: 1rem;">
+            <code>
+documents: defineTable({
+  title: v.string(),
+  content: v.string(),
+  path: v.string(),
+  parentId: v.optional(v.id("documents")),
+  isFolder: v.boolean(),
+  updatedAt: v.number(),
+})
+            </code>
+          </div>
+        </div>
+        <div class="card" style="cursor: default; border-color: var(--accent-danger);">
+          <div class="card-icon red">&#10060;</div>
+          <div class="card-title">presence</div>
+          <div class="card-subtitle">For Typing Indicators</div>
+          <div class="code-block" data-language="typescript" style="margin-top: 1rem;">
+            <code>
+presence: defineTable({
+  oderId: v.string(),
+  channelId: v.id("channels"),
+  isTyping: v.boolean(),
+  lastSeen: v.number(),
+})
+            </code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPONENTS SECTION -->
+    <section id="components" class="section">
+      <div class="hero">
+        <h1>Component Tree</h1>
+        <p>React component hierarchy showing how UI elements are nested and composed.</p>
+      </div>
+
+      <h2>App Component Tree</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart TB
+    subgraph App["App.tsx"]
+        Router["BrowserRouter"]
+        subgraph Routes["Routes"]
+            R1["/ → MissionControl"]
+            R2["/channels → ChannelView"]
+            R3["/codex → AgentCodex"]
+            R4["/tasks → TaskKanban"]
+            R5["/voice → VoiceRoom"]
+            R6["/standup → DailyStandup"]
+            R7["/memory → MemoryBase"]
+            R8["/factory → AgentFactory"]
+            R9["/settings → Settings"]
+        end
+    end
+
+    subgraph Providers["Providers (wrap App)"]
+        CP["ConvexProvider"]
+        TP["ThemeProvider"]
+        Toast["Toaster"]
+    end
+
+    Providers --> App
+    Router --> Routes
+        </div>
+      </div>
+
+      <h2>Mission Control Components</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart TB
+    subgraph MC["MissionControl.tsx"]
+        Layout["AppLayout"]
+
+        subgraph Left["Left Sidebar"]
+            CatList["CategoryList"]
+            CatItem["CategoryItem"]
+            ChanItem["ChannelItem"]
+        end
+
+        subgraph Center["Main Content"]
+            Header["ChannelHeader"]
+            MsgList["MessageList"]
+            MsgItem["MessageItem"]
+            MsgInput["MessageInput"]
+        end
+
+        subgraph Right["Right Sidebar"]
+            AgentGrid["AgentTelemetryGrid"]
+            AgentCard["AgentCard"]
+            TaskPanel["LinkedTasksPanel"]
+            TaskItem["TaskItem"]
+        end
+    end
+
+    Layout --> Left
+    Layout --> Center
+    Layout --> Right
+    CatList --> CatItem
+    CatItem --> ChanItem
+    MsgList --> MsgItem
+    AgentGrid --> AgentCard
+
+    style MsgList fill:#23a55a,color:#fff
+    style AgentGrid fill:#23a55a,color:#fff
+    style MsgInput fill:#23a55a,color:#fff
+    style TaskPanel fill:#FEE75C,color:#000
+        </div>
+      </div>
+
+      <h2>Task Kanban Components</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart TB
+    subgraph TK["TaskKanban.tsx"]
+        Layout2["AppLayout"]
+
+        subgraph Header2["Header"]
+            Title["Page Title"]
+            Filters["FilterBar"]
+            AddBtn["AddTaskButton"]
+        end
+
+        subgraph Board["Kanban Board"]
+            Col1["Column: Backlog"]
+            Col2["Column: In Progress"]
+            Col3["Column: Review"]
+            Col4["Column: Done"]
+        end
+
+        subgraph Cards["Task Cards"]
+            TC["TaskCard"]
+            Priority["PriorityBadge"]
+            Assignee["AssigneeAvatar"]
+        end
+
+        subgraph Modals["Modals"]
+            Create["CreateTaskModal"]
+            Detail["TaskDetailModal"]
+            Comments["CommentsSection"]
+        end
+    end
+
+    Layout2 --> Header2
+    Layout2 --> Board
+    Board --> Col1
+    Board --> Col2
+    Board --> Col3
+    Board --> Col4
+    Col1 --> TC
+    TC --> Priority
+    TC --> Assignee
+
+    style Board fill:#23a55a,color:#fff
+    style Create fill:#23a55a,color:#fff
+    style Detail fill:#23a55a,color:#fff
+    style Filters fill:#f23f42,color:#fff
+        </div>
+      </div>
+
+      <h2>Shared Components</h2>
+      <div class="card-grid">
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#128230;</div>
+          <div class="card-title">AppLayout</div>
+          <div class="card-subtitle">src/components/AppLayout.tsx</div>
+          <p style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.8125rem;">
+            Main layout wrapper with sidebar navigation, header, and content area.
+          </p>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#128172;</div>
+          <div class="card-title">MessageItem</div>
+          <div class="card-subtitle">src/components/MessageItem.tsx</div>
+          <p style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.8125rem;">
+            Chat message bubble with avatar, content, embeds, and action buttons.
+          </p>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#129302;</div>
+          <div class="card-title">AgentCard</div>
+          <div class="card-subtitle">src/components/AgentCard.tsx</div>
+          <p style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.8125rem;">
+            Agent status card with avatar, name, role, and status indicator.
+          </p>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#128203;</div>
+          <div class="card-title">TaskCard</div>
+          <div class="card-subtitle">src/components/TaskCard.tsx</div>
+          <p style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.8125rem;">
+            Kanban task card with title, priority badge, and assignee.
+          </p>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#9881;</div>
+          <div class="card-title">Modal</div>
+          <div class="card-subtitle">src/components/ui/Modal.tsx</div>
+          <p style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.8125rem;">
+            Reusable modal dialog with overlay, close button, and content slot.
+          </p>
+        </div>
+        <div class="card" style="cursor: default;">
+          <div class="card-icon blue">&#127912;</div>
+          <div class="card-title">Button</div>
+          <div class="card-subtitle">src/components/ui/Button.tsx</div>
+          <p style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.8125rem;">
+            Styled button with variants: primary, secondary, danger, ghost.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROUTES SECTION -->
+    <section id="routes" class="section">
+      <div class="hero">
+        <h1>Route Map</h1>
+        <p>All application routes, their components, and URL parameters.</p>
+      </div>
+
+      <h2>Route Diagram</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart LR
+    subgraph Public["Public Routes"]
+        Root["/"]
+    end
+
+    subgraph Main["Main App Routes"]
+        Channels["/channels"]
+        ChannelID["/channels/:id"]
+        Codex["/codex"]
+        Tasks["/tasks"]
+        TaskID["/tasks/:id"]
+        Voice["/voice"]
+        VoiceRoom["/voice/:roomId"]
+        Standup["/standup"]
+        Memory["/memory"]
+        MemoryDoc["/memory/:docId"]
+        Factory["/factory"]
+        Settings["/settings"]
+    end
+
+    Root --> MC["MissionControl"]
+    Channels --> CV["ChannelView"]
+    ChannelID --> CV
+    Codex --> AC["AgentCodex"]
+    Tasks --> TK["TaskKanban"]
+    TaskID --> TK
+    Voice --> VR["VoiceRoom"]
+    VoiceRoom --> VR
+    Standup --> DS["DailyStandup"]
+    Memory --> MB["MemoryBase"]
+    MemoryDoc --> MB
+    Factory --> AF["AgentFactory"]
+    Settings --> ST["Settings"]
+
+    style MC fill:#23a55a,color:#fff
+    style TK fill:#23a55a,color:#fff
+    style CV fill:#FEE75C,color:#000
+    style AC fill:#f23f42,color:#fff
+    style VR fill:#f23f42,color:#fff
+    style DS fill:#f23f42,color:#fff
+    style MB fill:#f23f42,color:#fff
+        </div>
+      </div>
+
+      <h2>Route Details</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Component</th>
+              <th>Params</th>
+              <th>Status</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/</code></td>
+              <td>MissionControl</td>
+              <td>-</td>
+              <td><span class="card-status status-working">Working</span></td>
+              <td>Main dashboard, default landing page</td>
+            </tr>
+            <tr>
+              <td><code>/channels</code></td>
+              <td>ChannelView</td>
+              <td>-</td>
+              <td><span class="card-status status-partial">Partial</span></td>
+              <td>Discord-style channel list</td>
+            </tr>
+            <tr>
+              <td><code>/channels/:id</code></td>
+              <td>ChannelView</td>
+              <td><code>id</code>: Channel ID</td>
+              <td><span class="card-status status-partial">Partial</span></td>
+              <td>Specific channel chat view</td>
+            </tr>
+            <tr>
+              <td><code>/codex</code></td>
+              <td>AgentCodex</td>
+              <td>-</td>
+              <td><span class="card-status status-broken">Broken</span></td>
+              <td>Agent terminal output viewer</td>
+            </tr>
+            <tr>
+              <td><code>/tasks</code></td>
+              <td>TaskKanban</td>
+              <td>-</td>
+              <td><span class="card-status status-working">Working</span></td>
+              <td>Kanban board for all tasks</td>
+            </tr>
+            <tr>
+              <td><code>/tasks/:id</code></td>
+              <td>TaskKanban</td>
+              <td><code>id</code>: Task ID</td>
+              <td><span class="card-status status-working">Working</span></td>
+              <td>Opens task detail modal</td>
+            </tr>
+            <tr>
+              <td><code>/voice</code></td>
+              <td>VoiceRoom</td>
+              <td>-</td>
+              <td><span class="card-status status-broken">Broken</span></td>
+              <td>Voice chat lobby</td>
+            </tr>
+            <tr>
+              <td><code>/voice/:roomId</code></td>
+              <td>VoiceRoom</td>
+              <td><code>roomId</code>: Room ID</td>
+              <td><span class="card-status status-broken">Broken</span></td>
+              <td>Specific voice room</td>
+            </tr>
+            <tr>
+              <td><code>/standup</code></td>
+              <td>DailyStandup</td>
+              <td>-</td>
+              <td><span class="card-status status-broken">Broken</span></td>
+              <td>AI standup summaries</td>
+            </tr>
+            <tr>
+              <td><code>/memory</code></td>
+              <td>MemoryBase</td>
+              <td>-</td>
+              <td><span class="card-status status-broken">Broken</span></td>
+              <td>Knowledge base editor</td>
+            </tr>
+            <tr>
+              <td><code>/factory</code></td>
+              <td>AgentFactory</td>
+              <td>-</td>
+              <td><span class="card-status status-partial">Partial</span></td>
+              <td>Create new agents</td>
+            </tr>
+            <tr>
+              <td><code>/settings</code></td>
+              <td>Settings</td>
+              <td>-</td>
+              <td><span class="card-status status-partial">Partial</span></td>
+              <td>App configuration</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Navigation Flow</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart TB
+    subgraph Sidebar["Sidebar Navigation"]
+        Nav1["Mission Control"]
+        Nav2["Channels"]
+        Nav3["Agent Codex"]
+        Nav4["Tasks"]
+        Nav5["Voice Room"]
+        Nav6["Daily Standup"]
+        Nav7["Memory Base"]
+        Nav8["Agent Factory"]
+        Nav9["Settings"]
+    end
+
+    subgraph Actions["In-Page Actions"]
+        A1["Click Channel → /channels/:id"]
+        A2["Click Task → Opens Modal"]
+        A3["Click Agent → /codex?agent=:id"]
+        A4["Create Agent → /factory"]
+    end
+
+    Nav1 --> A1
+    Nav4 --> A2
+    Nav1 --> A3
+    Nav9 --> A4
+        </div>
+      </div>
+    </section>
+
+    <!-- HOOKS SECTION -->
+    <section id="hooks" class="section">
+      <div class="hero">
+        <h1>Hook Dependency Graph</h1>
+        <p>How React hooks connect to Convex queries and mutations.</p>
+      </div>
+
+      <h2>Hook to Query Mapping</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart LR
+    subgraph Hooks["React Hooks"]
+        H1["useAgentsForTelemetry()"]
+        H2["useChannelMessages()"]
+        H3["useTasks()"]
+        H4["useCreateTask()"]
+        H5["useSendMessage()"]
+        H6["useLinkedChannelTasks()"]
+        H7["useCategoriesWithChannels()"]
+        H8["useAgentsForAssignment()"]
+    end
+
+    subgraph Queries["Convex Queries"]
+        Q1["api.agents.list"]
+        Q2["api.messages.list"]
+        Q3["api.tasks.list"]
+        Q4["api.tasks.listByChannel"]
+        Q5["api.categories.listWithChannels"]
+    end
+
+    subgraph Mutations["Convex Mutations"]
+        M1["api.tasks.create"]
+        M2["api.messages.send"]
+        M3["api.tasks.update"]
+    end
+
+    H1 --> Q1
+    H2 --> Q2
+    H3 --> Q3
+    H4 --> M1
+    H5 --> M2
+    H6 --> Q4
+    H6 --> Q1
+    H7 --> Q5
+    H8 --> Q1
+
+    style H1 fill:#23a55a,color:#fff
+    style H2 fill:#23a55a,color:#fff
+    style H3 fill:#23a55a,color:#fff
+    style H4 fill:#23a55a,color:#fff
+    style H5 fill:#23a55a,color:#fff
+    style H6 fill:#23a55a,color:#fff
+    style H7 fill:#23a55a,color:#fff
+    style H8 fill:#23a55a,color:#fff
+        </div>
+      </div>
+
+      <h2>Missing Hooks (Not Wired)</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart LR
+    subgraph Missing["Hooks Needed"]
+        MH1["useActiveStream()"]
+        MH2["useDocuments()"]
+        MH3["useStandups()"]
+        MH4["usePresence()"]
+    end
+
+    subgraph Exists["Queries Exist"]
+        EQ1["api.openclaw.getActiveStream"]
+        EQ2["api.openclaw.getStreamChunks"]
+    end
+
+    subgraph NotExists["Queries NOT Created"]
+        NQ1["api.documents.list"]
+        NQ2["api.standups.generate"]
+        NQ3["api.presence.list"]
+    end
+
+    MH1 -.->|"needs"| EQ1
+    MH1 -.->|"needs"| EQ2
+    MH2 -.->|"needs"| NQ1
+    MH3 -.->|"needs"| NQ2
+    MH4 -.->|"needs"| NQ3
+
+    style MH1 fill:#f23f42,color:#fff
+    style MH2 fill:#f23f42,color:#fff
+    style MH3 fill:#f23f42,color:#fff
+    style MH4 fill:#f23f42,color:#fff
+    style EQ1 fill:#23a55a,color:#fff
+    style EQ2 fill:#23a55a,color:#fff
+    style NQ1 fill:#f23f42,color:#fff
+    style NQ2 fill:#f23f42,color:#fff
+    style NQ3 fill:#f23f42,color:#fff
+        </div>
+      </div>
+
+      <h2>Hook Files</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Hooks Exported</th>
+              <th>Used By</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="file-path">src/hooks/useMissionControl.ts</span></td>
+              <td>
+                useAgentsForTelemetry, useChannelMessages, useSendMessage,
+                useLinkedChannelTasks, useCategoriesWithChannels
+              </td>
+              <td>MissionControl.tsx</td>
+            </tr>
+            <tr>
+              <td><span class="file-path">src/hooks/useTaskKanban.ts</span></td>
+              <td>
+                useTasks, useCreateTask, useUpdateTask, useAgentsForAssignment
+              </td>
+              <td>TaskKanban.tsx</td>
+            </tr>
+            <tr>
+              <td><span class="file-path">src/hooks/useChannelView.ts</span></td>
+              <td>
+                useChannels, useChannelById, useChannelMessages
+              </td>
+              <td>ChannelView.tsx</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Hook Pattern</h2>
+      <div class="code-block" data-language="typescript">
+        <code>
+<span class="code-comment">// Standard hook pattern used in Nova Command</span>
+
+<span class="code-keyword">export function</span> <span class="code-function">useAgentsForTelemetry</span>() {
+  <span class="code-comment">// 1. Query raw data from Convex</span>
+  <span class="code-keyword">const</span> rawAgents = <span class="code-function">useQuery</span>(api.agents.list);
+
+  <span class="code-comment">// 2. Transform to UI-friendly format</span>
+  <span class="code-keyword">const</span> agents = <span class="code-function">useMemo</span>(() => {
+    <span class="code-keyword">if</span> (!rawAgents) <span class="code-keyword">return</span> <span class="code-keyword">undefined</span>;
+
+    <span class="code-keyword">return</span> rawAgents.<span class="code-function">map</span>(agent => ({
+      id: agent._id,
+      name: agent.name,
+      role: agent.role,
+      status: agent.status <span class="code-keyword">as</span> <span class="code-type">AgentStatus</span>,
+      avatar: agent.avatar ?? <span class="code-string">"/default-avatar.png"</span>,
+      metrics: {
+        cpu: <span class="code-function">Math.random</span>() * 100,  <span class="code-comment">// TODO: Real metrics</span>
+        memory: <span class="code-function">Math.random</span>() * 100,
+      }
+    }));
+  }, [rawAgents]);
+
+  <span class="code-comment">// 3. Return transformed data</span>
+  <span class="code-keyword">return</span> agents;
+}
+        </code>
+      </div>
+    </section>
+
+    <!-- STATE SECTION -->
+    <section id="state" class="section">
+      <div class="hero">
+        <h1>State Management</h1>
+        <p>How data flows through the application - local state, Convex, and external sources.</p>
+      </div>
+
+      <h2>State Layers</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+flowchart TB
+    subgraph Local["Local State (useState)"]
+        L1["UI toggles (modals, dropdowns)"]
+        L2["Form input values"]
+        L3["Selected items"]
+        L4["Filter/sort preferences"]
+    end
+
+    subgraph Convex["Convex State (useQuery)"]
+        C1["agents"]
+        C2["messages"]
+        C3["tasks"]
+        C4["channels"]
+        C5["categories"]
+    end
+
+    subgraph Derived["Derived State (useMemo)"]
+        D1["Filtered lists"]
+        D2["Grouped data"]
+        D3["Computed metrics"]
+    end
+
+    subgraph URL["URL State (useParams)"]
+        U1["channelId"]
+        U2["taskId"]
+        U3["roomId"]
+    end
+
+    Local -->|"triggers"| Convex
+    Convex -->|"feeds"| Derived
+    URL -->|"selects"| Convex
+        </div>
+      </div>
+
+      <h2>Data Source by Feature</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Data Source</th>
+              <th>State Type</th>
+              <th>Real-time?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Agent List</td>
+              <td>Convex</td>
+              <td><code>useQuery(api.agents.list)</code></td>
+              <td><span class="card-status status-working">Yes</span></td>
+            </tr>
+            <tr>
+              <td>Messages</td>
+              <td>Convex</td>
+              <td><code>useQuery(api.messages.list)</code></td>
+              <td><span class="card-status status-working">Yes</span></td>
+            </tr>
+            <tr>
+              <td>Tasks</td>
+              <td>Convex</td>
+              <td><code>useQuery(api.tasks.list)</code></td>
+              <td><span class="card-status status-working">Yes</span></td>
+            </tr>
+            <tr>
+              <td>Selected Channel</td>
+              <td>URL + Local</td>
+              <td><code>useParams() + useState</code></td>
+              <td>N/A</td>
+            </tr>
+            <tr>
+              <td>Modal Open State</td>
+              <td>Local</td>
+              <td><code>useState(false)</code></td>
+              <td>N/A</td>
+            </tr>
+            <tr>
+              <td>Form Values</td>
+              <td>Local</td>
+              <td><code>useState("")</code></td>
+              <td>N/A</td>
+            </tr>
+            <tr>
+              <td>Agent Metrics</td>
+              <td>Mock</td>
+              <td><code>Math.random()</code></td>
+              <td><span class="card-status status-broken">Fake</span></td>
+            </tr>
+            <tr>
+              <td>Typing Indicators</td>
+              <td>Mock</td>
+              <td>Hardcoded array</td>
+              <td><span class="card-status status-broken">Fake</span></td>
+            </tr>
+            <tr>
+              <td>Voice Participants</td>
+              <td>Mock</td>
+              <td>Hardcoded array</td>
+              <td><span class="card-status status-broken">Fake</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Real-time Update Flow</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+sequenceDiagram
+    participant User as User Action
+    participant React as React Component
+    participant Hook as Custom Hook
+    participant SDK as Convex SDK
+    participant WS as WebSocket
+    participant DB as Convex DB
+    participant Other as Other Clients
+
+    User->>React: Click "Create Task"
+    React->>Hook: createTask(data)
+    Hook->>SDK: useMutation(api.tasks.create)
+    SDK->>DB: INSERT task
+    DB-->>WS: Broadcast change
+    WS-->>SDK: Push update
+    SDK-->>Hook: Invalidate query
+    Hook-->>React: New data
+    React-->>User: UI updates
+
+    Note over WS,Other: Same update sent to all clients
+    WS-->>Other: Push update
+    Other-->>Other: UI updates automatically
+        </div>
+      </div>
+
+      <h2>State Flow Example: Creating a Task</h2>
+      <div class="code-block" data-language="typescript">
+        <code>
+<span class="code-comment">// 1. Local state for modal and form</span>
+<span class="code-keyword">const</span> [isOpen, setIsOpen] = <span class="code-function">useState</span>(<span class="code-keyword">false</span>);
+<span class="code-keyword">const</span> [title, setTitle] = <span class="code-function">useState</span>(<span class="code-string">""</span>);
+
+<span class="code-comment">// 2. Convex mutation for creating</span>
+<span class="code-keyword">const</span> createTask = <span class="code-function">useMutation</span>(api.tasks.create);
+
+<span class="code-comment">// 3. Convex query auto-updates after mutation</span>
+<span class="code-keyword">const</span> tasks = <span class="code-function">useQuery</span>(api.tasks.list);  <span class="code-comment">// Re-renders with new task!</span>
+
+<span class="code-comment">// 4. Submit handler</span>
+<span class="code-keyword">const</span> <span class="code-function">handleSubmit</span> = <span class="code-keyword">async</span> () => {
+  <span class="code-keyword">await</span> <span class="code-function">createTask</span>({ title, status: <span class="code-string">"backlog"</span> });
+  <span class="code-function">setTitle</span>(<span class="code-string">""</span>);        <span class="code-comment">// Clear local state</span>
+  <span class="code-function">setIsOpen</span>(<span class="code-keyword">false</span>);    <span class="code-comment">// Close modal</span>
+  <span class="code-comment">// No need to refetch - Convex does it automatically!</span>
+};
+        </code>
+      </div>
+    </section>
+
+    <!-- DATA FLOW SECTION -->
+    <section id="dataflow" class="section">
+      <div class="hero">
+        <h1>Data Flow Diagrams</h1>
+        <p>Understand exactly how data moves through the system - what connections work and what's broken.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('flow-working')">Working Flows</button>
+        <button class="tab" onclick="showTab('flow-broken')">Broken Flows</button>
+        <button class="tab" onclick="showTab('flow-fix')">How to Fix</button>
+      </div>
+
+      <div id="flow-working" class="tab-content active">
+        <h2>Create Task (Working)</h2>
+        <div class="diagram-container">
+          <div class="mermaid">
+sequenceDiagram
+    participant U as User
+    participant UI as TaskKanban.tsx
+    participant H as useCreateTask()
+    participant SDK as Convex SDK
+    participant C as Convex Cloud
+    participant DB as tasks table
+
+    U->>UI: Click "Add Task" button
+    UI->>UI: Open CreateTaskModal
+    U->>UI: Fill form (title, desc, priority)
+    U->>UI: Click "Create"
+    UI->>H: createTask({ title, status, priority })
+    H->>SDK: useMutation(api.tasks.create)
+    SDK->>C: HTTPS POST /mutation
+    C->>DB: INSERT INTO tasks
+    DB-->>C: Return new taskId
+    C-->>SDK: Success response
+    SDK-->>H: Trigger re-render
+    Note over UI: useQuery auto-refetches!
+    H-->>UI: Updated task list
+    UI-->>U: New task appears in column
+          </div>
+        </div>
+
+        <h2>Send Message (Working)</h2>
+        <div class="diagram-container">
+          <div class="mermaid">
+sequenceDiagram
+    participant U as User
+    participant UI as MissionControl.tsx
+    participant H as useSendMessage()
+    participant C as Convex
+    participant DB as messages table
+    participant Other as Other Clients
+
+    U->>UI: Type message, press Enter
+    UI->>H: sendMessage({ channelId, content })
+    H->>C: useMutation(api.messages.send)
+    C->>DB: INSERT INTO messages
+    C-->>H: Message created
+
+    Note over DB,Other: WebSocket broadcast
+    DB-->>UI: Real-time update (your client)
+    DB-->>Other: Real-time update (other clients)
+
+    UI-->>U: Message appears instantly
+    Other-->>Other: Message appears for everyone
+          </div>
+        </div>
+      </div>
+
+      <div id="flow-broken" class="tab-content">
+        <h2>Voice Room (Blocked by LiveKit)</h2>
+        <div class="diagram-container">
+          <div class="mermaid">
+sequenceDiagram
+    participant U as User
+    participant UI as VoiceRoom.tsx
+    participant LK as LiveKit SDK
+    participant WR as WebRTC
+    participant Server as LiveKit Cloud
+
+    U->>UI: Click "Join Voice"
+    UI->>UI: Renders mockParticipants[]
+    Note over UI: Static array, not real!
+
+    UI--xLK: SDK NOT INSTALLED
+    Note over UI,LK: import error!
+
+    LK--xServer: Cannot connect
+    LK--xWR: No audio track
+
+    Note over UI: Mute button only<br/>toggles local boolean
+    UI-->>U: Looks functional but nothing works
+          </div>
+        </div>
+
+        <h2>Agent Codex (Data Exists but Not Queried)</h2>
+        <div class="diagram-container">
+          <div class="mermaid">
+sequenceDiagram
+    participant U as User
+    participant UI as AgentCodex.tsx
+    participant H as No Hook!
+    participant C as Convex
+    participant VPS as OpenClaw VPS
+
+    U->>UI: Select "Friday" agent
+    UI->>UI: Sets selectedAgent state
+    UI->>UI: Renders mockStream[]
+    Note over UI: Hardcoded array!<br/>const mockStream = [...]
+
+    Note over VPS,C: Meanwhile, real data flows...
+    VPS->>C: POST /openclaw/event
+    C->>C: Insert into streamChunks
+    Note over C: Data is THERE!
+
+    C--xUI: NOT QUERIED!
+    Note over UI,C: useQuery never called<br/>for api.openclaw.getActiveStream
+
+    UI-->>U: Shows fake terminal output
+          </div>
+        </div>
+
+        <h2>Daily Standup (No Backend)</h2>
+        <div class="diagram-container">
+          <div class="mermaid">
+sequenceDiagram
+    participant U as User
+    participant UI as DailyStandup.tsx
+    participant Claude as Claude API
+    participant TTS as TTS Service
+    participant DB as Convex
+
+    U->>UI: Click "Generate Standup"
+    UI->>UI: Shows mockStandupData
+    Note over UI: const mockData = {...}
+
+    UI--xClaude: NO API KEY
+    UI--xClaude: NO Convex action
+    Note over UI,Claude: Cannot call Claude!
+
+    UI--xTTS: NO TTS service
+    Note over UI,TTS: Cannot speak!
+
+    UI--xDB: NO standups table
+    Note over UI,DB: Cannot save history!
+
+    UI-->>U: Static mock data displayed
+          </div>
+        </div>
+      </div>
+
+      <div id="flow-fix" class="tab-content">
+        <h2>Fix: Connect Agent Codex to Real Data</h2>
+        <div class="code-block" data-language="typescript">
+          <code>
+<span class="code-comment">// File: src/pages/AgentCodex.tsx</span>
+
+<span class="code-comment">// STEP 1: Import the query</span>
+<span class="code-keyword">import</span> { useQuery } <span class="code-keyword">from</span> <span class="code-string">"convex/react"</span>;
+<span class="code-keyword">import</span> { api } <span class="code-keyword">from</span> <span class="code-string">"../../convex/_generated/api"</span>;
+
+<span class="code-comment">// STEP 2: Replace mock with real query</span>
+<span class="code-keyword">function</span> <span class="code-function">AgentCodex</span>() {
+  <span class="code-keyword">const</span> [selectedAgentId, setSelectedAgentId] = <span class="code-function">useState</span>&lt;Id&lt;<span class="code-string">"agents"</span>&gt; | <span class="code-keyword">null</span>&gt;(<span class="code-keyword">null</span>);
+
+  <span class="code-comment">// OLD: const stream = mockStream;</span>
+
+  <span class="code-comment">// NEW: Query real stream data</span>
+  <span class="code-keyword">const</span> activeStream = <span class="code-function">useQuery</span>(
+    api.openclaw.getActiveStream,
+    selectedAgentId ? { agentId: selectedAgentId } : <span class="code-string">"skip"</span>
+  );
+
+  <span class="code-comment">// STEP 3: Transform chunks to terminal lines</span>
+  <span class="code-keyword">const</span> terminalLines = activeStream?.chunks.<span class="code-function">map</span>(chunk => ({
+    type: chunk.type,
+    content: chunk.content,
+    time: <span class="code-function">formatTime</span>(chunk._creationTime),
+    toolName: chunk.toolName,
+  })) ?? [];
+
+  <span class="code-keyword">return</span> (
+    &lt;Terminal lines={terminalLines} /&gt;
+  );
+}
+          </code>
+        </div>
+
+        <h2>Fix: Wire Agent Factory Deploy</h2>
+        <div class="code-block" data-language="typescript">
+          <code>
+<span class="code-comment">// File: src/pages/AgentFactory.tsx</span>
+
+<span class="code-keyword">const</span> createAgent = <span class="code-function">useMutation</span>(api.agents.create);
+
+<span class="code-keyword">const</span> <span class="code-function">handleDeploy</span> = <span class="code-keyword">async</span> () => {
+  <span class="code-keyword">try</span> {
+    <span class="code-keyword">await</span> <span class="code-function">createAgent</span>({
+      name: config.name,
+      role: config.role,
+      description: config.description,
+      systemPrompt: config.systemPrompt,
+      capabilities: config.capabilities,
+      status: <span class="code-string">"offline"</span>,
+    });
+    <span class="code-function">toast.success</span>(<span class="code-string">"Agent deployed!"</span>);
+    <span class="code-function">navigate</span>(<span class="code-string">"/agents"</span>);
+  } <span class="code-keyword">catch</span> (err) {
+    <span class="code-function">toast.error</span>(<span class="code-string">"Deploy failed"</span>);
+  }
+};
+
+<span class="code-comment">// Wire to button</span>
+&lt;Button <span class="code-variable">onClick</span>={handleDeploy}&gt;Deploy Agent&lt;/Button&gt;
+          </code>
+        </div>
+
+        <h2>Fix: Add Documents Table for Memory Base</h2>
+        <div class="code-block" data-language="typescript">
+          <code>
+<span class="code-comment">// File: convex/schema.ts</span>
+
+documents: <span class="code-function">defineTable</span>({
+  title: <span class="code-function">v.string</span>(),
+  content: <span class="code-function">v.string</span>(),
+  path: <span class="code-function">v.string</span>(),           <span class="code-comment">// e.g., "/docs/getting-started.md"</span>
+  parentId: <span class="code-function">v.optional</span>(<span class="code-function">v.id</span>(<span class="code-string">"documents"</span>)),
+  isFolder: <span class="code-function">v.boolean</span>(),
+  updatedAt: <span class="code-function">v.number</span>(),
+  updatedBy: <span class="code-function">v.optional</span>(<span class="code-function">v.id</span>(<span class="code-string">"agents"</span>)),
+})
+  .<span class="code-function">index</span>(<span class="code-string">"by_path"</span>, [<span class="code-string">"path"</span>])
+  .<span class="code-function">index</span>(<span class="code-string">"by_parent"</span>, [<span class="code-string">"parentId"</span>])
+  .<span class="code-function">searchIndex</span>(<span class="code-string">"search_content"</span>, {
+    searchField: <span class="code-string">"content"</span>,
+    filterFields: [<span class="code-string">"path"</span>],
+  }),
+          </code>
+        </div>
+      </div>
+    </section>
+
+    <!-- API REFERENCE SECTION -->
+    <section id="api" class="section">
+      <div class="hero">
+        <h1>API Reference</h1>
+        <p>Complete reference for Convex queries, mutations, and HTTP endpoints.</p>
+      </div>
+
+      <h2>HTTP Endpoints</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+              <th>File</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="card-status status-info">POST</span></td>
+              <td><code>/openclaw/event</code></td>
+              <td>Receive agent events (start, progress, end, heartbeat)</td>
+              <td><span class="file-path">convex/http.ts:9</span></td>
+            </tr>
+            <tr>
+              <td><span class="card-status status-working">GET</span></td>
+              <td><code>/health</code></td>
+              <td>Health check endpoint</td>
+              <td><span class="file-path">convex/http.ts:112</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>OpenClaw Event Payload</h2>
+      <div class="code-block" data-language="typescript">
+        <code>
+<span class="code-comment">// POST /openclaw/event</span>
+<span class="code-keyword">interface</span> <span class="code-type">OpenClawEvent</span> {
+  action: <span class="code-string">"start"</span> | <span class="code-string">"progress"</span> | <span class="code-string">"end"</span> | <span class="code-string">"error"</span> | <span class="code-string">"heartbeat"</span>;
+  sessionKey: <span class="code-type">string</span>;        <span class="code-comment">// e.g., "agent:developer:main"</span>
+  runId?: <span class="code-type">string</span>;            <span class="code-comment">// UUID for this task run</span>
+  prompt?: <span class="code-type">string</span>;           <span class="code-comment">// Task description (for start)</span>
+  chunk?: {
+    type: <span class="code-string">"thinking"</span> | <span class="code-string">"tool_call"</span> | <span class="code-string">"output"</span> | <span class="code-string">"error"</span>;
+    content: <span class="code-type">string</span>;
+    toolName?: <span class="code-type">string</span>;       <span class="code-comment">// For tool_call type</span>
+    toolArgs?: <span class="code-type">string</span>;       <span class="code-comment">// JSON string</span>
+  };
+  progress?: <span class="code-type">number</span>;          <span class="code-comment">// 0-100</span>
+}
+        </code>
+      </div>
+
+      <h2>Convex Queries</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Query</th>
+              <th>Arguments</th>
+              <th>Returns</th>
+              <th>Used In</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>api.agents.list</code></td>
+              <td>none</td>
+              <td>Agent[]</td>
+              <td>MissionControl, ChannelView</td>
+            </tr>
+            <tr>
+              <td><code>api.messages.list</code></td>
+              <td>{ channelId }</td>
+              <td>Message[]</td>
+              <td>MissionControl, ChannelView</td>
+            </tr>
+            <tr>
+              <td><code>api.tasks.list</code></td>
+              <td>none</td>
+              <td>Task[]</td>
+              <td>TaskKanban</td>
+            </tr>
+            <tr>
+              <td><code>api.tasks.listByChannel</code></td>
+              <td>{ channelId }</td>
+              <td>Task[]</td>
+              <td>MissionControl linked tasks</td>
+            </tr>
+            <tr>
+              <td><code>api.categories.listWithChannels</code></td>
+              <td>none</td>
+              <td>Category[]</td>
+              <td>MissionControl sidebar</td>
+            </tr>
+            <tr>
+              <td><code>api.openclaw.getActiveStream</code></td>
+              <td>{ agentId }</td>
+              <td>Stream with chunks</td>
+              <td>AgentCodex (NOT WIRED)</td>
+            </tr>
+            <tr>
+              <td><code>api.openclaw.getAgentBySession</code></td>
+              <td>{ sessionKey }</td>
+              <td>Agent | null</td>
+              <td>HTTP endpoint internal</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Convex Mutations</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Mutation</th>
+              <th>Arguments</th>
+              <th>Effect</th>
+              <th>Used In</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>api.messages.send</code></td>
+              <td>{ channelId, content, authorId }</td>
+              <td>Insert message</td>
+              <td>MissionControl, ChannelView</td>
+            </tr>
+            <tr>
+              <td><code>api.tasks.create</code></td>
+              <td>{ title, status, priority, ... }</td>
+              <td>Insert task</td>
+              <td>TaskKanban</td>
+            </tr>
+            <tr>
+              <td><code>api.tasks.update</code></td>
+              <td>{ id, ...fields }</td>
+              <td>Update task</td>
+              <td>TaskKanban</td>
+            </tr>
+            <tr>
+              <td><code>api.openclaw.startStream</code></td>
+              <td>{ agentId, sessionKey, runId }</td>
+              <td>Create stream record</td>
+              <td>HTTP endpoint</td>
+            </tr>
+            <tr>
+              <td><code>api.openclaw.addChunk</code></td>
+              <td>{ runId, type, content }</td>
+              <td>Add output chunk</td>
+              <td>HTTP endpoint</td>
+            </tr>
+            <tr>
+              <td><code>api.openclaw.heartbeat</code></td>
+              <td>{ sessionKey }</td>
+              <td>Update agent status</td>
+              <td>HTTP endpoint, cron</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Database Schema</h2>
+      <div class="code-block" data-language="typescript">
+        <code>
+<span class="code-comment">// convex/schema.ts - Current tables</span>
+
+<span class="code-keyword">export default</span> <span class="code-function">defineSchema</span>({
+  <span class="code-comment">// Core entities</span>
+  agents: <span class="code-function">defineTable</span>({ name, role, status, avatar, ... }),
+  channels: <span class="code-function">defineTable</span>({ name, type, categoryId, ... }),
+  messages: <span class="code-function">defineTable</span>({ channelId, authorId, content, embeds, ... }),
+  tasks: <span class="code-function">defineTable</span>({ title, status, priority, assignedTo, ... }),
+  categories: <span class="code-function">defineTable</span>({ name, order, ... }),
+  reactions: <span class="code-function">defineTable</span>({ messageId, emoji, userId, ... }),
+
+  <span class="code-comment">// OpenClaw streaming</span>
+  agentStreams: <span class="code-function">defineTable</span>({ agentId, runId, status, prompt, ... }),
+  streamChunks: <span class="code-function">defineTable</span>({ streamId, type, content, order, ... }),
+  agentHeartbeats: <span class="code-function">defineTable</span>({ agentId, sessionKey, lastSeen, ... }),
+
+  <span class="code-comment">// Activity log</span>
+  activities: <span class="code-function">defineTable</span>({ type, agentId, message, ... }),
+
+  <span class="code-comment">// NOT YET CREATED:</span>
+  <span class="code-comment">// documents: defineTable({ ... }) - for Memory Base</span>
+  <span class="code-comment">// presence: defineTable({ ... }) - for typing indicators</span>
+});
+        </code>
+      </div>
+    </section>
+
+    <!-- FIXES SECTION -->
+    <section id="fixes" class="section">
+      <div class="hero">
+        <h1>Fixes Needed</h1>
+        <p>Prioritized list of fixes to complete Nova Command, organized by urgency and effort.</p>
+      </div>
+
+      <h2>Critical (Blocking Features)</h2>
+      <ul class="fix-list">
+        <li class="fix-item">
+          <span class="fix-priority priority-critical">P0</span>
+          <div class="fix-content">
+            <div class="fix-title">Connect Agent Codex to real stream data</div>
+            <div class="fix-desc">Replace mockStream[] with useQuery(api.openclaw.getActiveStream). Data already exists in Convex from VPS webhooks - just need to query it.</div>
+            <div class="fix-files">
+              <span class="file-path">src/pages/AgentCodex.tsx</span>
+              <span class="file-path">convex/openclaw.ts</span>
+            </div>
+          </div>
+        </li>
+        <li class="fix-item">
+          <span class="fix-priority priority-critical">P0</span>
+          <div class="fix-content">
+            <div class="fix-title">Wire Agent Factory Deploy button</div>
+            <div class="fix-desc">Add onClick handler that calls api.agents.create mutation with form data. Button currently does nothing.</div>
+            <div class="fix-files">
+              <span class="file-path">src/pages/AgentFactory.tsx:187</span>
+            </div>
+          </div>
+        </li>
+      </ul>
+
+      <h2>High Priority (Core Functionality)</h2>
+      <ul class="fix-list">
+        <li class="fix-item">
+          <span class="fix-priority priority-high">P1</span>
+          <div class="fix-content">
+            <div class="fix-title">Wire Task Kanban drag-and-drop</div>
+            <div class="fix-desc">Install @dnd-kit/core and @dnd-kit/sortable. Wrap columns with DndContext and call api.tasks.update on drop.</div>
+            <div class="fix-files">
+              <span class="file-path">src/pages/TaskKanban.tsx</span>
+            </div>
+          </div>
+        </li>
+        <li class="fix-item">
+          <span class="fix-priority priority-high">P1</span>
+          <div class="fix-content">
+            <div class="fix-title">Wire message reactions and pins</div>
+            <div class="fix-desc">Connect reaction buttons to api.reactions.add mutation. Connect pin button to api.messages.pin mutation.</div>
+            <div class="fix-files">
+              <span class="file-path">src/pages/MissionControl.tsx</span>
+              <span class="file-path">src/hooks/useMissionControl.ts</span>
+            </div>
+          </div>
+        </li>
+        <li class="fix-item">
+          <span class="fix-priority priority-high">P1</span>
+          <div class="fix-content">
+            <div class="fix-title">Add documents table and wire Memory Base</div>
+            <div class="fix-desc">Create documents table in schema. Create CRUD queries/mutations. Replace mockFiles[] with real data.</div>
+            <div class="fix-files">
+              <span class="file-path">convex/schema.ts</span>
+              <span class="file-path">convex/documents.ts (new)</span>
+              <span class="file-path">src/pages/MemoryBase.tsx</span>
+            </div>
+          </div>
+        </li>
+      </ul>
+
+      <h2>Medium Priority (External Services)</h2>
+      <ul class="fix-list">
+        <li class="fix-item">
+          <span class="fix-priority priority-medium">P2</span>
+          <div class="fix-content">
+            <div class="fix-title">Set up LiveKit for Voice Room</div>
+            <div class="fix-desc">
+              1. Create LiveKit Cloud account (free tier available)<br>
+              2. npm install @livekit/components-react @livekit/components-styles<br>
+              3. Create Convex action to generate room tokens<br>
+              4. Store LIVEKIT_API_KEY and LIVEKIT_API_SECRET in Convex env<br>
+              5. Wrap VoiceRoom component with LiveKitRoom provider
+            </div>
+            <div class="fix-files">
+              <span class="file-path">src/pages/VoiceRoom.tsx</span>
+              <span class="file-path">convex/livekit.ts (new)</span>
+            </div>
+          </div>
+        </li>
+        <li class="fix-item">
+          <span class="fix-priority priority-medium">P2</span>
+          <div class="fix-content">
+            <div class="fix-title">Add Claude API for Daily Standup generation</div>
+            <div class="fix-desc">
+              1. Store ANTHROPIC_API_KEY in Convex env<br>
+              2. Create Convex action that fetches recent messages/tasks<br>
+              3. Call Claude API to generate summary<br>
+              4. Store generated standup in new standups table
+            </div>
+            <div class="fix-files">
+              <span class="file-path">convex/standups.ts (new)</span>
+              <span class="file-path">src/pages/DailyStandup.tsx</span>
+            </div>
+          </div>
+        </li>
+      </ul>
+
+      <h2>Low Priority (Polish)</h2>
+      <ul class="fix-list">
+        <li class="fix-item">
+          <span class="fix-priority priority-low">P3</span>
+          <div class="fix-content">
+            <div class="fix-title">Add TTS for standup narration</div>
+            <div class="fix-desc">Use Web Speech API (window.speechSynthesis) for free option, or ElevenLabs API for better quality voices.</div>
+          </div>
+        </li>
+        <li class="fix-item">
+          <span class="fix-priority priority-low">P3</span>
+          <div class="fix-content">
+            <div class="fix-title">Implement presence/typing indicators</div>
+            <div class="fix-desc">Create presence table with TTL. Update on keypress, query for channel. Remove mock typing data.</div>
+          </div>
+        </li>
+        <li class="fix-item">
+          <span class="fix-priority priority-low">P3</span>
+          <div class="fix-content">
+            <div class="fix-title">Add @mention autocomplete</div>
+            <div class="fix-desc">Create command palette that triggers on @ in message input. Query agents list and filter as user types.</div>
+          </div>
+        </li>
+        <li class="fix-item">
+          <span class="fix-priority priority-low">P3</span>
+          <div class="fix-content">
+            <div class="fix-title">Wire Settings page forms</div>
+            <div class="fix-desc">Add Secret modal, delete confirmation, persist toggle states to localStorage or Convex settings table.</div>
+          </div>
+        </li>
+      </ul>
+
+      <h2>Completion Summary</h2>
+      <div class="diagram-container">
+        <div class="mermaid">
+pie showData
+    title Features by Status
+    "Working (Green)" : 4
+    "Partial (Yellow)" : 3
+    "Broken (Red)" : 4
+        </div>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--accent-danger);">2</div>
+          <div class="stat-label">Critical Fixes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--accent-orange);">3</div>
+          <div class="stat-label">High Priority</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--accent-warning);">2</div>
+          <div class="stat-label">Medium Priority</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--accent-success);">4</div>
+          <div class="stat-label">Low Priority</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Template -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    // Initialize Mermaid with dark theme
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      themeVariables: {
+        primaryColor: '#5865F2',
+        primaryTextColor: '#fff',
+        primaryBorderColor: '#5865F2',
+        lineColor: '#8b8d91',
+        secondaryColor: '#16161a',
+        tertiaryColor: '#111113',
+        background: '#0a0a0b',
+        mainBkg: '#16161a',
+        nodeBorder: '#5865F2',
+        clusterBkg: '#111113',
+        clusterBorder: 'rgba(255,255,255,0.06)',
+        titleColor: '#fff',
+        edgeLabelBackground: '#16161a',
+        actorBkg: '#16161a',
+        actorBorder: '#5865F2',
+        actorTextColor: '#fff',
+        actorLineColor: '#8b8d91',
+        signalColor: '#fff',
+        signalTextColor: '#fff',
+        labelBoxBkgColor: '#16161a',
+        labelBoxBorderColor: '#5865F2',
+        labelTextColor: '#fff',
+        loopTextColor: '#8b8d91',
+        noteBorderColor: '#5865F2',
+        noteBkgColor: '#16161a',
+        noteTextColor: '#dcddde',
+        activationBorderColor: '#5865F2',
+        activationBkgColor: '#5865F2',
+        sequenceNumberColor: '#fff',
+        pie1: '#23a55a',
+        pie2: '#FEE75C',
+        pie3: '#f23f42',
+        pieStrokeColor: '#0a0a0b',
+        pieOuterStrokeColor: '#0a0a0b',
+        pieTitleTextColor: '#fff',
+        pieLegendTextColor: '#dcddde',
+        pieTextColor: '#fff',
+      },
+      flowchart: {
+        curve: 'basis',
+        padding: 20,
+        htmlLabels: true,
+      },
+      sequence: {
+        actorMargin: 80,
+        mirrorActors: false,
+        messageMargin: 40,
+        boxMargin: 10,
+        boxTextMargin: 5,
+        noteMargin: 10,
+        useMaxWidth: true,
+      },
+      pie: {
+        textPosition: 0.75,
+      }
+    });
+
+    // Section navigation
+    function showSection(id) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      event.target.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Tab navigation
+    function showTab(id) {
+      const container = event.target.closest('.section');
+      container.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      container.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    // Toggle card details
+    function toggleCard(card) {
+      const details = card.querySelector('.card-details');
+      if (details) {
+        details.classList.toggle('expanded');
+      }
+    }
+
+    // Modal functions
+    function openModal(content) {
+      document.getElementById('modal-content').innerHTML = content;
+      document.getElementById('modal-overlay').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('active');
+    }
+
+    // Close modal on overlay click
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeModal();
+    });
+
+    // Close modal on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Add keyboard navigation (1-9, 0 for 10th, - for 11th)
+    document.addEventListener('keydown', (e) => {
+      const sections = ['overview', 'screens', 'database', 'components', 'routes', 'hooks', 'state', 'agents', 'dataflow', 'api', 'fixes'];
+      let index = -1;
+      if (e.key >= '1' && e.key <= '9') {
+        index = parseInt(e.key) - 1;
+      } else if (e.key === '0') {
+        index = 9;
+      } else if (e.key === '-') {
+        index = 10;
+      }
+      if (index >= 0 && sections[index]) {
+        document.querySelector(`[onclick="showSection('${sections[index]}')"]`).click();
+      }
+    });
+  </script>
+</body>
+</html>

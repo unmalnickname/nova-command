@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { cn } from '@/utils/cn'
 import {
   Rocket, Bot, CheckCircle, Circle, AlertTriangle, Clock,
-  ChevronRight, Play, Pause, Volume2, Calendar, ArrowRight
+  Play, Pause, Calendar, ArrowRight
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
@@ -64,7 +64,7 @@ export const DailyStandup = () => {
   return (
     <div className="h-screen flex flex-col bg-nova-bg overflow-hidden">
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-border-subtle px-6 py-3 shrink-0">
+      <header className="flex h-14 items-center justify-between border-b border-border-subtle px-6 shrink-0">
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-3">
             <div className="size-10 bg-accent-primary rounded-lg flex items-center justify-center text-white shadow-lg shadow-accent-primary/20">
@@ -87,7 +87,7 @@ export const DailyStandup = () => {
       {/* Main Content */}
       <main className="flex-1 flex overflow-hidden">
         {/* Sidebar: Timeline */}
-        <aside className="w-72 border-r border-border-subtle flex flex-col p-6 overflow-y-auto shrink-0">
+        <aside className="w-72 border-r border-border-subtle flex flex-col p-6 overflow-y-auto shrink-0 bg-nova-secondary">
           <h3 className="text-xs font-bold uppercase tracking-widest text-text-muted mb-8">Standup Pulse</h3>
 
           <div className="relative space-y-8">

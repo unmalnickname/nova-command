@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { Input, SearchInput, Textarea } from './Input'
-import { Mail, Lock, Eye, EyeOff, Send, Hash } from 'lucide-react'
+import { Mail, Eye, Send, Hash } from 'lucide-react'
 import { useState } from 'react'
 
 const meta: Meta<typeof Input> = {

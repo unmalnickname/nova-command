@@ -2,7 +2,6 @@ import * as React from 'react'
 import * as ScrollArea from '@radix-ui/react-scroll-area'
 import { cn } from '@/utils/cn'
 import { MessageBubble, SystemMessage, type MessageReaction } from '@/components/molecules/MessageBubble'
-import { Input } from '@/components/atoms/Input'
 import { Button } from '@/components/atoms/Button'
 import { Send, Smile, Paperclip, AtSign, PlusCircle } from 'lucide-react'
 

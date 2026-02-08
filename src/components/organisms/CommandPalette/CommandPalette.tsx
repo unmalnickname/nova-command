@@ -1,7 +1,6 @@
 import * as React from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { cn } from '@/utils/cn'
-import { SearchInput } from '@/components/atoms/Input'
 import {
   LayoutDashboard,
   Settings,
@@ -10,7 +9,6 @@ import {
   Calendar,
   Rocket,
   Search,
-  Command,
 } from 'lucide-react'
 
 export interface CommandItem {

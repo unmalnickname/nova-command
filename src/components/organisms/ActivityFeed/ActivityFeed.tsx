@@ -498,7 +498,7 @@ export const ActivityFeed = ({
   return (
     <main className={cn('flex-1 flex flex-col relative bg-nova-bg overflow-hidden', className)}>
       {/* Top Navigation Bar */}
-      <header className="h-16 border-b border-border-subtle flex items-center justify-between px-6 bg-nova-bg/80 backdrop-blur-md z-10">
+      <header className="h-14 border-b border-border-subtle flex items-center justify-between px-6 bg-nova-bg/80 backdrop-blur-md z-10">
         <div className="flex items-center gap-4">
           <Hash className="h-6 w-6 text-text-muted" />
           <div>

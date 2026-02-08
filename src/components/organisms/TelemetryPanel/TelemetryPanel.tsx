@@ -1,5 +1,4 @@
 import { cn } from '@/utils/cn'
-import { TrendingUp, AlertTriangle } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { MetricCard } from '@/components/molecules/MetricCard'
@@ -12,6 +11,9 @@ export interface Agent {
   status: 'online' | 'idle' | 'busy' | 'offline'
   statusText?: string
   activity?: number[] // sparkline data
+  lastSeen?: number // timestamp of last heartbeat
+  isHealthy?: boolean // health status from heartbeat
+  hasActiveStream?: boolean // currently processing
 }
 
 export interface TelemetryPanelProps {
@@ -29,14 +31,34 @@ export interface TelemetryPanelProps {
   className?: string
 }
 
-const StatusDot = ({ status }: { status: Agent['status'] }) => {
+const StatusDot = ({ status, hasActiveStream }: { status: Agent['status'], hasActiveStream?: boolean }) => {
   const colors = {
     online: 'bg-accent-success shadow-[0_0_5px_rgba(34,197,94,0.8)] animate-pulse',
     idle: 'bg-accent-success',
     busy: 'bg-accent-warning',
     offline: 'bg-text-muted/60 border border-text-muted/40',
   }
-  return <div className={cn('size-2 rounded-full', colors[status])} />
+  return (
+    <div className="relative">
+      <div className={cn('size-2 rounded-full', colors[status])} />
+      {hasActiveStream && (
+        <div className="absolute -top-1 -right-1 size-2 rounded-full bg-accent-primary animate-ping" />
+      )}
+    </div>
+  )
+}
+
+// Format relative time for last seen
+function formatLastSeen(timestamp?: number): string {
+  if (!timestamp) return 'Never'
+  const diff = Date.now() - timestamp
+  const seconds = Math.floor(diff / 1000)
+  if (seconds < 60) return 'Just now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.floor(hours / 24)}d ago`
 }
 
 const Sparkline = ({ data, status }: { data?: number[]; status: Agent['status'] }) => {
@@ -92,17 +114,17 @@ export const TelemetryPanel = ({
           <MetricCard
             label="Active Agents"
             value={activeAgents}
-            suffix={`/ ${totalAgents}`}
-            trend={activeAgents > 0 ? `+${activeAgents} Online` : undefined}
-            trendDirection="up"
+            unit={`/ ${totalAgents}`}
+            trend={activeAgents > 0 ? 'up' : 'neutral'}
+            trendValue={activeAgents > 0 ? `+${activeAgents} Online` : undefined}
           />
           <MetricCard
             label="Total Cost"
             value={costPerHour}
-            suffix="/hr"
-            trend={costWarning ? 'Limit nearing' : undefined}
-            trendDirection={costWarning ? 'down' : undefined}
-            variant={costWarning ? 'warning' : 'default'}
+            unit="/hr"
+            trend={costWarning ? 'down' : 'neutral'}
+            trendValue={costWarning ? 'Limit nearing' : undefined}
+            variant={costWarning ? 'glow' : 'default'}
           />
         </div>
       </div>
@@ -113,7 +135,7 @@ export const TelemetryPanel = ({
           <h3 className="text-xs font-bold text-text-muted uppercase tracking-wider">
             Swarm Roster
           </h3>
-          <Badge variant="secondary" size="sm">Status</Badge>
+          <Badge variant="ghost" size="sm">Status</Badge>
         </div>
 
         <div className="space-y-3">
@@ -131,28 +153,40 @@ export const TelemetryPanel = ({
               <div className={cn('relative', agent.status === 'offline' && 'grayscale')}>
                 <Avatar src={agent.avatar} alt={agent.name} size="md" />
                 <div className="absolute -bottom-0.5 -right-0.5 size-3 bg-[#111620] rounded-full flex items-center justify-center">
-                  <StatusDot status={agent.status} />
+                  <StatusDot status={agent.status} hasActiveStream={agent.hasActiveStream} />
                 </div>
               </div>
 
               <div className="flex-1 min-w-0">
-                <h4 className={cn(
-                  'text-sm font-medium truncate transition-colors',
-                  agent.status === 'offline'
-                    ? 'text-text-muted group-hover:text-text-primary'
-                    : 'text-white group-hover:text-accent-primary'
-                )}>
-                  {agent.name}
-                </h4>
-                <p className={cn(
-                  'text-[11px] truncate',
-                  agent.status === 'online' && 'text-accent-cyan',
-                  agent.status === 'busy' && 'text-accent-warning',
-                  agent.status === 'idle' && 'text-text-muted',
-                  agent.status === 'offline' && 'text-text-muted/60'
-                )}>
-                  {agent.statusText || agent.status.charAt(0).toUpperCase() + agent.status.slice(1)}
-                </p>
+                <div className="flex items-center gap-2">
+                  <h4 className={cn(
+                    'text-sm font-medium truncate transition-colors',
+                    agent.status === 'offline'
+                      ? 'text-text-muted group-hover:text-text-primary'
+                      : 'text-white group-hover:text-accent-primary'
+                  )}>
+                    {agent.name}
+                  </h4>
+                  {agent.isHealthy && (
+                    <span className="size-1.5 rounded-full bg-accent-success" title="Healthy" />
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <p className={cn(
+                    'text-[11px] truncate',
+                    agent.status === 'online' && 'text-accent-cyan',
+                    agent.status === 'busy' && 'text-accent-warning',
+                    agent.status === 'idle' && 'text-text-muted',
+                    agent.status === 'offline' && 'text-text-muted/60'
+                  )}>
+                    {agent.statusText || agent.status.charAt(0).toUpperCase() + agent.status.slice(1)}
+                  </p>
+                  {agent.lastSeen && (
+                    <span className="text-[10px] text-text-muted/50 font-mono">
+                      {formatLastSeen(agent.lastSeen)}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <Sparkline data={agent.activity} status={agent.status} />

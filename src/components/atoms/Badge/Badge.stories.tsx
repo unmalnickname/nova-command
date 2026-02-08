@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { Badge, StatusBadge, PriorityBadge, CountBadge } from './Badge'
-import { Zap, Bot, AlertTriangle } from 'lucide-react'
+import { Bot } from 'lucide-react'
 
 const meta: Meta<typeof Badge> = {
   title: 'Atoms/Badge',

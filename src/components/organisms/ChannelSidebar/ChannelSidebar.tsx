@@ -58,12 +58,12 @@ export const ChannelSidebar = ({
   return (
     <aside
       className={cn(
-        'w-64 bg-nova-secondary/95 border-r border-border-subtle flex flex-col shrink-0',
+        'w-72 bg-nova-secondary/95 border-r border-border-subtle flex flex-col shrink-0',
         className
       )}
     >
       {/* Header */}
-      <div className="h-16 border-b border-border-subtle flex items-center px-4 justify-between shadow-sm">
+      <div className="h-14 border-b border-border-subtle flex items-center px-4 justify-between shadow-sm">
         <h2 className="font-bold text-white tracking-wide text-sm">{title}</h2>
         <span className="text-[10px] text-accent-primary bg-accent-primary/10 border border-accent-primary/20 px-1.5 py-0.5 rounded uppercase font-mono tracking-wider">
           {tag}

@@ -17,6 +17,7 @@ import type * as init from "../init.js";
 import type * as messages from "../messages.js";
 import type * as openclaw from "../openclaw.js";
 import type * as seed from "../seed.js";
+import type * as servers from "../servers.js";
 import type * as tasks from "../tasks.js";
 
 import type {
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   messages: typeof messages;
   openclaw: typeof openclaw;
   seed: typeof seed;
+  servers: typeof servers;
   tasks: typeof tasks;
 }>;
 

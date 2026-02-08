@@ -98,3 +98,40 @@ export const assignToTask = mutation({
     });
   },
 });
+
+// List agents with their heartbeat data
+export const listWithHeartbeats = query({
+  args: {},
+  handler: async (ctx) => {
+    const agents = await ctx.db.query("agents").collect();
+
+    // Get heartbeats for all agents
+    const agentsWithHeartbeats = await Promise.all(
+      agents.map(async (agent) => {
+        const heartbeat = await ctx.db
+          .query("agentHeartbeats")
+          .withIndex("by_agent", (q) => q.eq("agentId", agent._id))
+          .order("desc")
+          .first();
+
+        // Get active stream if any
+        const activeStream = await ctx.db
+          .query("agentStreams")
+          .withIndex("by_agent", (q) => q.eq("agentId", agent._id))
+          .order("desc")
+          .first();
+
+        return {
+          ...agent,
+          lastSeen: heartbeat?.lastSeen,
+          isHealthy: heartbeat?.isHealthy ?? false,
+          hasActiveStream: activeStream?.status === "running",
+          currentStreamProgress: activeStream?.status === "running" ? activeStream.progress : undefined,
+          currentStreamPrompt: activeStream?.status === "running" ? activeStream.prompt : undefined,
+        };
+      })
+    );
+
+    return agentsWithHeartbeats;
+  },
+});

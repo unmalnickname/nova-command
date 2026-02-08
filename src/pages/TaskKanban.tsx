@@ -468,7 +468,7 @@ export const TaskKanban = () => {
   return (
     <div className="relative flex h-screen w-full bg-nova-bg overflow-hidden">
       {/* Sidebar */}
-      <div className="hidden lg:flex w-64 flex-col border-r border-border-subtle bg-nova-bg flex-shrink-0">
+      <div className="hidden lg:flex w-72 flex-col border-r border-border-subtle bg-nova-secondary flex-shrink-0">
         <div className="flex h-full flex-col justify-between p-4">
           <div className="flex flex-col gap-4">
             <div className="flex gap-3 items-center mb-4">
@@ -518,7 +518,7 @@ export const TaskKanban = () => {
       {/* Main Content */}
       <div className="flex flex-1 flex-col h-full overflow-hidden relative">
         {/* Header */}
-        <header className="flex items-center justify-between border-b border-border-subtle px-6 py-3 bg-nova-bg z-10">
+        <header className="flex h-14 items-center justify-between border-b border-border-subtle px-6 bg-nova-bg z-10">
           <div className="flex items-center gap-4">
             <div className="hidden md:flex items-center gap-2">
               <a className="text-text-muted text-sm font-medium hover:text-white" href="#">Nova Command</a>

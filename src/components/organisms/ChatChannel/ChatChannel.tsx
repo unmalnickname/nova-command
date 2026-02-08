@@ -154,7 +154,7 @@ const CodeEmbed = ({ embed }: { embed: MessageEmbed }) => (
         <Code className="h-4 w-4 text-accent-cyan" />
         <span className="text-xs font-medium text-white">{embed.title}</span>
         {embed.language && (
-          <Badge variant="secondary" size="sm">{embed.language}</Badge>
+          <Badge variant="ghost" size="sm">{embed.language}</Badge>
         )}
       </div>
       <button className="p-1 text-text-muted hover:text-white rounded">
@@ -174,7 +174,7 @@ const CardEmbed = ({ embed }: { embed: MessageEmbed }) => (
     {embed.actions && (
       <div className="flex gap-2">
         {embed.actions.map((action, i) => (
-          <Button key={i} size="sm" variant={action.primary ? 'default' : 'ghost'}>
+          <Button key={i} size="sm" variant={action.primary ? 'primary' : 'ghost'}>
             {action.label}
           </Button>
         ))}
@@ -198,7 +198,7 @@ const ActionEmbed = ({ embed }: { embed: MessageEmbed }) => (
     {embed.actions && (
       <div className="flex gap-2 mt-3 pt-3 border-t border-border-subtle">
         {embed.actions.map((action, i) => (
-          <Button key={i} size="sm" variant={action.primary ? 'default' : 'ghost'}>
+          <Button key={i} size="sm" variant={action.primary ? 'primary' : 'ghost'}>
             {action.label}
           </Button>
         ))}

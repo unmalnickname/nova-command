@@ -170,9 +170,9 @@ export const ChannelView = () => {
       </div>
 
       {/* Channel Sidebar */}
-      <div className="w-60 bg-nova-secondary flex flex-col shrink-0">
+      <div className="w-72 bg-nova-secondary flex flex-col shrink-0">
         {/* Server Header */}
-        <div className="h-12 border-b border-border-subtle flex items-center justify-between px-4 hover:bg-nova-input cursor-pointer">
+        <div className="h-14 border-b border-border-subtle flex items-center justify-between px-4 hover:bg-nova-input cursor-pointer">
           <h2 className="font-bold text-white text-sm">Nova Command</h2>
           <ChevronDown className="h-4 w-4 text-text-muted" />
         </div>
@@ -286,7 +286,7 @@ export const ChannelView = () => {
       </div>
 
       {/* Members Sidebar (optional) */}
-      <div className="w-60 bg-nova-secondary border-l border-border-subtle hidden xl:flex flex-col shrink-0">
+      <div className="w-80 bg-nova-secondary border-l border-border-subtle hidden xl:flex flex-col shrink-0">
         <div className="p-4">
           <h3 className="text-xs font-bold uppercase tracking-wide text-text-muted mb-3">
             Online — 4

@@ -8,9 +8,11 @@ export const reseed = mutation({
     const tables = ["messages", "reactions", "taskComments", "tasks", "channels", "categories", "agents", "voiceRooms", "pinnedMessages", "activities"];
 
     for (const table of tables) {
-      const docs = await ctx.db.query(table as never).collect();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const docs = await ctx.db.query(table as any).collect();
       for (const doc of docs) {
-        await ctx.db.delete(doc._id);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await ctx.db.delete((doc as any)._id);
       }
     }
 
@@ -32,6 +34,34 @@ export const run = mutation({
       console.log("Database already seeded");
       return { success: false, message: "Already seeded" };
     }
+
+    // Create servers
+    await ctx.db.insert("servers", {
+      name: "Alpha-7",
+      icon: "command",
+      color: "#5865F2",
+      description: "Primary operations server",
+      isActive: true,
+      order: 0,
+    });
+
+    await ctx.db.insert("servers", {
+      name: "Beta-2",
+      icon: "flask",
+      color: "#00e5ff",
+      description: "Research and development",
+      isActive: false,
+      order: 1,
+    });
+
+    await ctx.db.insert("servers", {
+      name: "Gamma-7",
+      icon: "shield",
+      color: "#23a55a",
+      description: "Security operations",
+      isActive: false,
+      order: 2,
+    });
 
     // Create agents
     const friday = await ctx.db.insert("agents", {
