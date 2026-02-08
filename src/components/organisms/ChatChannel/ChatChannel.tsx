@@ -371,10 +371,12 @@ export const ChatChannel = ({
 }: ChatChannelProps) => {
   const [inputValue, setInputValue] = useState('')
   const [isTyping] = useState(true)
+  const [isInputFocused, setIsInputFocused] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   return (
-    <div className={cn('flex flex-col h-full bg-nova-bg', className)}>
+    <div className={cn('flex flex-col h-full bg-nova-bg relative', className)}>
       {/* Channel Header */}
       <header className="h-14 border-b border-border-subtle flex items-center justify-between px-4 bg-nova-bg/90 backdrop-blur-md shrink-0">
         <div className="flex items-center gap-3">
@@ -408,7 +410,7 @@ export const ChatChannel = ({
       </header>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pb-20">
         {/* Date divider */}
         <div className="flex items-center gap-4 px-4 py-3">
           <div className="h-px bg-border-subtle flex-1" />
@@ -431,49 +433,80 @@ export const ChatChannel = ({
         <div ref={messagesEndRef} className="h-4" />
       </div>
 
-      {/* Input Area */}
-      <div className="p-4 border-t border-border-subtle shrink-0">
-        <div className="relative bg-nova-input rounded-xl border border-border-subtle focus-within:border-accent-primary focus-within:ring-1 focus-within:ring-accent-primary/50 transition-all">
-          <div className="flex items-center gap-2 px-3 py-2 border-b border-border-subtle/50">
-            <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
-              <PlusCircle className="h-5 w-5" />
-            </button>
-            <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
-              <ImageIcon className="h-5 w-5" />
-            </button>
-            <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
-              <Code className="h-5 w-5" />
-            </button>
-            <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
-              <Link className="h-5 w-5" />
-            </button>
-          </div>
-          <textarea
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder={`Message #${channelName}`}
-            rows={1}
-            className="w-full bg-transparent border-none text-white px-4 py-3 focus:ring-0 focus:outline-none placeholder-text-muted resize-none"
-          />
-          <div className="flex items-center justify-between px-3 py-2 border-t border-border-subtle/50">
-            <div className="flex items-center gap-2">
+      {/* Input Area - Floating */}
+      <div className={cn(
+        "absolute bottom-0 left-0 right-0 transition-all duration-200 z-20",
+        isInputFocused ? "pt-0 px-4 pb-4" : "pt-0 px-3 pb-3"
+      )}>
+        {/* Minimized input (when not focused) */}
+        {!isInputFocused && !inputValue && (
+          <button
+            onClick={() => {
+              setIsInputFocused(true)
+              setTimeout(() => inputRef.current?.focus(), 50)
+            }}
+            className="w-full flex items-center gap-3 px-4 py-2 bg-nova-secondary/95 backdrop-blur-md hover:bg-nova-secondary rounded-full border border-white/10 hover:border-white/20 text-text-muted hover:text-white transition-all group shadow-lg"
+          >
+            <PlusCircle className="h-4 w-4 text-text-muted group-hover:text-accent-primary transition-colors" />
+            <span className="text-sm font-medium">Message #{channelName}</span>
+            <div className="ml-auto flex items-center gap-1.5 opacity-60">
+              <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[10px]">@</kbd>
+            </div>
+          </button>
+        )}
+
+        {/* Expanded input (when focused or has value) */}
+        {(isInputFocused || inputValue) && (
+          <div className="bg-nova-secondary/90 backdrop-blur-md rounded-xl border border-white/10 shadow-lg focus-within:ring-2 focus-within:ring-accent-primary/50 focus-within:border-accent-primary transition-all">
+            {/* Attachment toolbar */}
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-white/5">
               <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
-                <Smile className="h-5 w-5" />
+                <PlusCircle className="h-5 w-5" />
               </button>
               <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
-                <Mic className="h-5 w-5" />
+                <ImageIcon className="h-5 w-5" />
+              </button>
+              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+                <Code className="h-5 w-5" />
+              </button>
+              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+                <Link className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-text-muted hidden sm:block">
-                Type <kbd className="px-1 py-0.5 bg-nova-bg rounded text-[10px]">@</kbd> to mention
-              </span>
-              <Button size="sm" disabled={!inputValue.trim()}>
-                <Send className="h-4 w-4" />
-              </Button>
+            <textarea
+              ref={inputRef}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onFocus={() => setIsInputFocused(true)}
+              onBlur={() => {
+                if (!inputValue) {
+                  setIsInputFocused(false)
+                }
+              }}
+              placeholder={`Message #${channelName}`}
+              rows={1}
+              className="w-full bg-transparent border-none text-white px-4 py-3 focus:ring-0 focus:outline-none placeholder-text-muted resize-none"
+            />
+            <div className="flex items-center justify-between px-3 py-2 border-t border-white/5">
+              <div className="flex items-center gap-2">
+                <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+                  <Smile className="h-5 w-5" />
+                </button>
+                <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+                  <Mic className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-text-muted hidden sm:block">
+                  Type <kbd className="px-1 py-0.5 bg-nova-bg rounded text-[10px]">@</kbd> to mention
+                </span>
+                <Button size="sm" disabled={!inputValue.trim()}>
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   )

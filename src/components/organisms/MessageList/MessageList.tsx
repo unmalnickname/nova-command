@@ -4,7 +4,7 @@ import { cn } from '@/utils/cn'
 import { MessageBubble, SystemMessage, type MessageReaction } from '@/components/molecules/MessageBubble'
 import { Input } from '@/components/atoms/Input'
 import { Button } from '@/components/atoms/Button'
-import { Send, Smile, Paperclip, AtSign } from 'lucide-react'
+import { Send, Smile, Paperclip, AtSign, PlusCircle } from 'lucide-react'
 
 export interface Message {
   id: string
@@ -60,8 +60,10 @@ const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
     ref
   ) => {
     const [inputValue, setInputValue] = React.useState('')
+    const [isInputFocused, setIsInputFocused] = React.useState(false)
     const scrollRef = React.useRef<HTMLDivElement>(null)
     const bottomRef = React.useRef<HTMLDivElement>(null)
+    const inputRef = React.useRef<HTMLInputElement>(null)
 
     // Auto-scroll to bottom
     React.useEffect(() => {
@@ -87,13 +89,13 @@ const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
     return (
       <div
         ref={ref}
-        className={cn('flex flex-col h-full bg-nova-bg', className)}
+        className={cn('flex flex-col h-full bg-nova-bg relative', className)}
         {...props}
       >
         {/* Messages area */}
         <ScrollArea.Root className="flex-1 overflow-hidden">
           <ScrollArea.Viewport className="h-full w-full" ref={scrollRef}>
-            <div className="p-4 space-y-4">
+            <div className="p-4 pb-20 space-y-4">
               {messages.length === 0 && !loading && (
                 <div className="flex items-center justify-center h-32 text-text-muted">
                   {emptyMessage}
@@ -148,40 +150,68 @@ const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
           </ScrollArea.Scrollbar>
         </ScrollArea.Root>
 
-        {/* Input bar */}
+        {/* Input bar - Floating */}
         {showInput && (
-          <div className="p-4 border-t border-border-subtle">
-            <div className="flex items-center gap-2 bg-nova-input rounded-lg px-3 py-2">
-              <button className="p-1 text-text-muted hover:text-text-primary transition-colors">
-                <Paperclip className="h-5 w-5" />
-              </button>
-              <input
-                type="text"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={`Message #${channelName}`}
-                className="flex-1 bg-transparent text-text-primary placeholder:text-text-muted focus:outline-none"
-              />
-              <button className="p-1 text-text-muted hover:text-text-primary transition-colors">
-                <AtSign className="h-5 w-5" />
-              </button>
-              <button className="p-1 text-text-muted hover:text-text-primary transition-colors">
-                <Smile className="h-5 w-5" />
-              </button>
-              <Button
-                size="icon-sm"
-                variant={inputValue.trim() ? 'primary' : 'ghost'}
-                onClick={handleSend}
-                disabled={!inputValue.trim()}
+          <div className={cn(
+            "absolute bottom-0 left-0 right-0 transition-all duration-200 z-20",
+            isInputFocused ? "pt-0 px-4 pb-4" : "pt-0 px-3 pb-3"
+          )}>
+            {/* Minimized input */}
+            {!isInputFocused && !inputValue && (
+              <button
+                onClick={() => {
+                  setIsInputFocused(true)
+                  setTimeout(() => inputRef.current?.focus(), 50)
+                }}
+                className="w-full flex items-center gap-3 px-4 py-2 bg-nova-secondary/95 backdrop-blur-md hover:bg-nova-secondary rounded-full border border-white/10 hover:border-white/20 text-text-muted hover:text-white transition-all group shadow-lg"
               >
-                <Send className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="text-xs text-text-muted mt-2">
-              Use <span className="text-text-secondary">@</span> to mention an agent • Use{' '}
-              <span className="text-text-secondary">/</span> for commands
-            </p>
+                <PlusCircle className="h-4 w-4 text-text-muted group-hover:text-accent-primary transition-colors" />
+                <span className="text-sm font-medium">Message #{channelName}</span>
+                <div className="ml-auto flex items-center gap-1.5 opacity-60">
+                  <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[10px]">@</kbd>
+                </div>
+              </button>
+            )}
+
+            {/* Expanded input */}
+            {(isInputFocused || inputValue) && (
+              <div className="bg-nova-secondary/90 backdrop-blur-md rounded-xl border border-white/10 shadow-lg">
+                <div className="flex items-center gap-2 px-3 py-2">
+                  <button className="p-1 text-text-muted hover:text-text-primary transition-colors">
+                    <Paperclip className="h-5 w-5" />
+                  </button>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    onFocus={() => setIsInputFocused(true)}
+                    onBlur={() => {
+                      if (!inputValue) {
+                        setIsInputFocused(false)
+                      }
+                    }}
+                    placeholder={`Message #${channelName}`}
+                    className="flex-1 bg-transparent text-text-primary placeholder:text-text-muted focus:outline-none"
+                  />
+                  <button className="p-1 text-text-muted hover:text-text-primary transition-colors">
+                    <AtSign className="h-5 w-5" />
+                  </button>
+                  <button className="p-1 text-text-muted hover:text-text-primary transition-colors">
+                    <Smile className="h-5 w-5" />
+                  </button>
+                  <Button
+                    size="icon-sm"
+                    variant={inputValue.trim() ? 'primary' : 'ghost'}
+                    onClick={handleSend}
+                    disabled={!inputValue.trim()}
+                  >
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

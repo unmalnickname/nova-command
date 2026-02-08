@@ -114,29 +114,69 @@ const mockMessages: ActivityMessage[] = [
   {
     id: 'm1',
     type: 'system',
-    author: { name: 'SYSTEM', role: 'Root', color: '#5865F2' },
-    content: '<span class="text-green-500">[SUCCESS]</span> Environment initialization complete. Connected to 15 distributed nodes.<br/>Allocating memory blocks... Done.',
-    timestamp: '13:45',
+    author: { id: 'system', name: 'NOVA COMMAND', role: 'Root', color: '#5865F2', isAgent: true },
+    content: 'Session initialized. All agents are online and ready.',
+    timestamp: '09:00 AM',
+    embeds: [{
+      type: 'card',
+      title: 'System Status',
+      description: 'All 4 agents connected. Latency: 12ms. Memory: 2.4GB/8GB.',
+      actions: [{ label: 'View Details' }, { label: 'Run Diagnostics', primary: true }]
+    }]
   },
   {
     id: 'm2',
     type: 'agent',
-    author: { name: 'Research-Bot-01', role: 'Analyst', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=research', color: '#00e5ff' },
-    content: 'Analyzed 450MB of new market data. Identified 3 key trends matching mission parameters.',
-    timestamp: '14:02',
-    embed: { type: 'chart', title: 'Trend Analysis Output' },
+    author: { id: 'friday', name: 'Friday', role: 'Developer', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', color: '#00e5ff', isAgent: true },
+    content: "I've analyzed the codebase. Found 3 areas that need optimization.",
+    timestamp: '09:15 AM',
+    embeds: [{
+      type: 'code',
+      title: 'Performance Analysis',
+      language: 'typescript',
+      code: `// Hot path identified in data processing
+const processData = async (items: Item[]) => {
+  // Current: O(n²) - needs optimization
+  return items.filter(i => items.some(j => j.id === i.ref));
+};`
+    }],
+    reactions: [{ emoji: '👍', count: 2, reacted: true }, { emoji: '🔥', count: 1, reacted: false }]
   },
   {
     id: 'm3',
-    type: 'agent',
-    author: { name: 'Coder-X', role: 'Dev', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=coder', color: '#a855f7' },
-    content: 'Refactoring the navigation module based on updated constraints.',
-    timestamp: '14:05',
-    embed: {
-      type: 'code',
-      content: `git commit -m "optimize: nav rail render cycles"\n-> [master 8f23a1] optimize: nav rail render cycles\n1 file changed, 12 insertions(+), 4 deletions(-)`,
-    },
+    type: 'user',
+    author: { id: 'user', name: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard', status: 'online' },
+    content: '@Friday Can you create a PR with the fix?',
+    timestamp: '09:18 AM',
   },
+  {
+    id: 'm4',
+    type: 'agent',
+    author: { id: 'friday', name: 'Friday', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', color: '#00e5ff', isAgent: true },
+    content: 'Creating the pull request now...',
+    timestamp: '09:19 AM',
+    isStreaming: true,
+    embeds: [{
+      type: 'action',
+      title: 'Pull Request #247',
+      description: 'fix: Optimize data processing with Set lookup',
+      actions: [{ label: 'View PR', primary: true }, { label: 'Approve' }]
+    }]
+  },
+  {
+    id: 'm5',
+    type: 'agent',
+    author: { id: 'nova', name: 'Nova', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=nova', color: '#a855f7', isAgent: true },
+    content: "I'll monitor the deployment once the PR is merged. Current pipeline status:",
+    timestamp: '09:20 AM',
+    replyTo: { author: 'Friday', content: 'Creating the pull request now...' },
+    embeds: [{
+      type: 'chart',
+      title: 'Deployment Pipeline',
+      data: { stages: ['Build', 'Test', 'Deploy'], current: 0 }
+    }],
+    reactions: [{ emoji: '🚀', count: 1, reacted: false }]
+  }
 ]
 
 export const MissionControl = () => {
@@ -178,6 +218,7 @@ export const MissionControl = () => {
         messages={messages}
         currentDate="Today, February 7"
         onSendMessage={handleSendMessage}
+        typingAgents={['Friday']}
       />
       <TelemetryPanel
         activeAgents={12}

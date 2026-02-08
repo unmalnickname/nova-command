@@ -11,7 +11,7 @@ import { Settings } from '@/pages/Settings'
 import { ChannelView } from '@/pages/ChannelView'
 import { CommandPalette } from '@/components/organisms/CommandPalette'
 import { cn } from '@/utils/cn'
-import { Radio, LayoutDashboard, Bot, LayoutGrid, X, Calendar, Database, Sparkles, Settings as SettingsIcon, MessageSquare } from 'lucide-react'
+import { Radio, LayoutDashboard, Bot, LayoutGrid, Calendar, Database, Sparkles, Settings as SettingsIcon, MessageSquare } from 'lucide-react'
 
 type Page = 'mission' | 'codex' | 'kanban' | 'voice' | 'standup' | 'memory' | 'factory' | 'settings' | 'channels'
 
