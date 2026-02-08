@@ -1,5 +1,27 @@
 import { mutation } from "./_generated/server";
 
+// Clear all data and reseed
+export const reseed = mutation({
+  args: {},
+  handler: async (ctx) => {
+    // Delete all existing data
+    const tables = ["messages", "reactions", "taskComments", "tasks", "channels", "categories", "agents", "voiceRooms", "pinnedMessages", "activities"];
+
+    for (const table of tables) {
+      const docs = await ctx.db.query(table as never).collect();
+      for (const doc of docs) {
+        await ctx.db.delete(doc._id);
+      }
+    }
+
+    console.log("Database cleared");
+
+    // Now run the seed
+    // (copy the seed logic here or just return and let user call seed:run after)
+    return { success: true, message: "Database cleared. Run seed:run to repopulate." };
+  },
+});
+
 // Seed the database with initial data
 export const run = mutation({
   args: {},
@@ -53,36 +75,108 @@ export const run = mutation({
       color: "#ef4444",
     });
 
+    // Create categories
+    const generalCategory = await ctx.db.insert("categories", {
+      name: "General",
+      order: 0,
+    });
+
+    const operationsCategory = await ctx.db.insert("categories", {
+      name: "Operations",
+      order: 1,
+    });
+
+    const developmentCategory = await ctx.db.insert("categories", {
+      name: "Development",
+      order: 2,
+    });
+
+    const agentSwarmsCategory = await ctx.db.insert("categories", {
+      name: "Agent Swarms",
+      order: 3,
+    });
+
+    const voiceCategory = await ctx.db.insert("categories", {
+      name: "Voice Uplink",
+      order: 4,
+    });
+
     // Create channels
     const missionControl = await ctx.db.insert("channels", {
       name: "mission-control",
       type: "text",
       description: "Primary command interface for fleet operations",
-      categoryId: "operations",
+      categoryId: operationsCategory,
       order: 1,
+      hasAlert: true,
     });
 
-    const general = await ctx.db.insert("channels", {
-      name: "general",
+    const alertsLog = await ctx.db.insert("channels", {
+      name: "alerts-log",
       type: "text",
-      description: "General discussion",
-      categoryId: "general",
-      order: 1,
-    });
-
-    const devTasks = await ctx.db.insert("channels", {
-      name: "dev-tasks",
-      type: "text",
-      description: "Development task discussions",
-      categoryId: "development",
-      order: 1,
+      description: "System alerts and notifications",
+      categoryId: operationsCategory,
+      order: 2,
+      unread: true,
     });
 
     const announcements = await ctx.db.insert("channels", {
       name: "announcements",
       type: "locked",
       description: "Important announcements",
-      categoryId: "general",
+      categoryId: generalCategory,
+      order: 0,
+    });
+
+    const general = await ctx.db.insert("channels", {
+      name: "general",
+      type: "text",
+      description: "General discussion",
+      categoryId: generalCategory,
+      order: 1,
+      unread: true,
+    });
+
+    const devTasks = await ctx.db.insert("channels", {
+      name: "dev-tasks",
+      type: "text",
+      description: "Development task discussions",
+      categoryId: developmentCategory,
+      order: 1,
+      unread: true,
+    });
+
+    const codeReview = await ctx.db.insert("channels", {
+      name: "code-review",
+      type: "text",
+      description: "Code review discussions",
+      categoryId: developmentCategory,
+      order: 2,
+    });
+
+    const researchTeam = await ctx.db.insert("channels", {
+      name: "research-team",
+      type: "text",
+      description: "Research swarm channel",
+      categoryId: agentSwarmsCategory,
+      order: 1,
+      userCount: 4,
+    });
+
+    const codeGenerators = await ctx.db.insert("channels", {
+      name: "code-generators",
+      type: "text",
+      description: "Code generation agents",
+      categoryId: agentSwarmsCategory,
+      order: 2,
+      userCount: 3,
+    });
+
+    const generalVoice = await ctx.db.insert("channels", {
+      name: "General Comms",
+      type: "voice",
+      description: "General voice channel",
+      categoryId: voiceCategory,
       order: 0,
     });
 
@@ -90,7 +184,7 @@ export const run = mutation({
       name: "War Room",
       type: "voice",
       description: "Critical operations voice channel",
-      categoryId: "voice",
+      categoryId: voiceCategory,
       order: 1,
     });
 
@@ -192,7 +286,8 @@ const processData = async (items: Item[]) => {
     return {
       success: true,
       agents: [friday, nova, shuri, jarvis, loki],
-      channels: [missionControl, general, devTasks, announcements, warRoom],
+      categories: [generalCategory, operationsCategory, developmentCategory, agentSwarmsCategory, voiceCategory],
+      channels: [missionControl, alertsLog, announcements, general, devTasks, codeReview, researchTeam, codeGenerators, generalVoice, warRoom],
     };
   },
 });

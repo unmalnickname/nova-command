@@ -12,8 +12,15 @@ import {
   useAgentMetrics,
   useChannelMessages,
   useMissionControlChannel,
-  useSendChannelMessage
+  useSendChannelMessage,
+  useAddMessageReaction,
+  usePinMessageMutation,
+  useThreadRepliesHook,
+  usePinnedChannelMessages,
+  useLinkedChannelTasks,
+  useCategoriesWithChannels,
 } from '@/hooks/useMissionControl'
+import type { Id } from '../../convex/_generated/dataModel'
 import type { Server } from '@/components/organisms/ServerRail'
 import type { ChannelCategory } from '@/components/organisms/ChannelSidebar'
 import type { Agent } from '@/components/organisms/TelemetryPanel'
@@ -97,11 +104,8 @@ const mockPinnedMessages: PinnedMessage[] = [
   { id: 'p2', author: 'Friday', content: 'New API rate limits: 1000 req/min for standard agents, 5000 for premium.', timestamp: 'Feb 3', pinned_by: 'Cmdr. Shepard' },
 ]
 
-const mockLinkedTasks: LinkedTask[] = [
-  { id: 't1', title: 'Optimize data processing pipeline', status: 'in_progress', assignee: 'Friday', priority: 'high' },
-  { id: 't2', title: 'Update agent monitoring dashboard', status: 'backlog', priority: 'medium' },
-  { id: 't3', title: 'Fix authentication flow for voice rooms', status: 'done' },
-]
+// Fallback linked tasks (used while Convex is loading)
+const fallbackLinkedTasks: LinkedTask[] = []
 
 const mockThreadReplies: ThreadReply[] = [
   { id: 'r1', author: { name: 'Nova', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=nova', isAgent: true }, content: 'I can help review the PR once it\'s ready.', timestamp: '09:21 AM' },
@@ -193,9 +197,28 @@ export const MissionControl = () => {
   const channelId = useMissionControlChannel()
   const convexMessages = useChannelMessages(channelId)
   const sendMessage = useSendChannelMessage()
+  const addReaction = useAddMessageReaction()
+  const pinMessage = usePinMessageMutation()
+  const pinnedMessages = usePinnedChannelMessages(channelId)
+
+  // Thread replies
+  const threadMessageId = threadMessage?.id as Id<"messages"> | undefined
+  const threadReplies = useThreadRepliesHook(threadMessageId)
+
+  // Linked tasks for the channel
+  const linkedTasks = useLinkedChannelTasks(channelId)
+
+  // Categories with channels from Convex
+  const convexCategories = useCategoriesWithChannels()
 
   // Use Convex messages if available, otherwise fall back to mock
   const displayMessages = convexMessages && convexMessages.length > 0 ? convexMessages : messages
+
+  // Use Convex pinned messages if available
+  const displayPinnedMessages = pinnedMessages || mockPinnedMessages
+
+  // Use Convex categories if available, otherwise fall back to mock
+  const displayCategories = convexCategories || mockCategories
 
   const handleSendMessage = async (content: string) => {
     // Send to Convex if channel exists
@@ -238,6 +261,42 @@ export const MissionControl = () => {
     }
   }
 
+  // These handlers are ready for when ActivityFeed supports onReact/onPin callbacks
+  const _handleReact = async (messageId: string, emoji: string) => {
+    await addReaction({
+      messageId: messageId as Id<"messages">,
+      emoji,
+      userId: 'user-shepard',
+    })
+  }
+
+  const _handlePin = async (messageId: string) => {
+    await pinMessage({
+      messageId: messageId as Id<"messages">,
+      pinnedBy: 'Cmdr. Shepard',
+    })
+  }
+
+  // Expose handlers to console for testing
+  if (typeof window !== 'undefined') {
+    (window as unknown as Record<string, unknown>).__novaHandlers = { react: _handleReact, pin: _handlePin }
+  }
+
+  const handleSendReply = async (content: string) => {
+    if (channelId && threadMessage) {
+      await sendMessage({
+        channelId,
+        authorName: 'Cmdr. Shepard',
+        authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard',
+        authorRole: 'Commander',
+        authorColor: '#5865F2',
+        isAgent: false,
+        content,
+        threadId: threadMessage.id as Id<"messages">,
+      })
+    }
+  }
+
   return (
     <div className="h-screen flex overflow-hidden">
       <ServerRail
@@ -248,7 +307,7 @@ export const MissionControl = () => {
       <ChannelSidebar
         title="NOVA COMMAND"
         tag="Alpha-7"
-        categories={mockCategories}
+        categories={displayCategories}
         activeChannelId={activeChannelId}
         onChannelClick={(channel) => setActiveChannelId(channel.id)}
         voiceConnected={true}
@@ -279,9 +338,9 @@ export const MissionControl = () => {
         isOpen={!!threadMessage}
         onClose={handleCloseThread}
         parentMessage={threadMessage || undefined}
-        replies={mockThreadReplies}
+        replies={threadReplies || mockThreadReplies}
         channelName="mission-control"
-        onSendReply={(content) => console.log('Reply:', content)}
+        onSendReply={handleSendReply}
       />
 
       {/* Context Panel - slides in from right */}
@@ -290,8 +349,8 @@ export const MissionControl = () => {
         onClose={() => setShowContextPanel(false)}
         channelName="mission-control"
         members={members || []}
-        pinnedMessages={mockPinnedMessages}
-        linkedTasks={mockLinkedTasks}
+        pinnedMessages={displayPinnedMessages}
+        linkedTasks={linkedTasks || fallbackLinkedTasks}
       />
 
       {/* Telemetry Panel - always visible on large screens */}

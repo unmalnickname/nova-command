@@ -9,6 +9,7 @@
  */
 
 import type * as agents from "../agents.js";
+import type * as categories from "../categories.js";
 import type * as channels from "../channels.js";
 import type * as debug from "../debug.js";
 import type * as init from "../init.js";
@@ -24,6 +25,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agents: typeof agents;
+  categories: typeof categories;
   channels: typeof channels;
   debug: typeof debug;
   init: typeof init;

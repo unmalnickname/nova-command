@@ -1,10 +1,10 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { cn } from '@/utils/cn'
 import {
-  Hash, Search, Bell, Pin, Users, Settings, PlusCircle, Smile,
-  Send, Mic, Bot, Sparkles, Check, CheckCheck, MoreHorizontal,
-  Reply, Heart, ThumbsUp, Bookmark, Copy, ChevronDown, Loader2,
-  Code, FileText, Image as ImageIcon, Link, Play, ExternalLink
+  Hash, Search, Bell, Pin, Users, PlusCircle, Smile,
+  Send, Mic, Bot, Sparkles, MoreHorizontal,
+  Reply, Copy, Loader2,
+  Code, FileText, Image as ImageIcon, Link, ExternalLink
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
@@ -12,7 +12,7 @@ import { Button } from '@/components/atoms/Button'
 
 // A2UI-inspired message types
 interface MessageEmbed {
-  type: 'code' | 'card' | 'image' | 'link' | 'chart' | 'action'
+  type: 'code' | 'card' | 'image' | 'link' | 'chart' | 'action' | 'file'
   title?: string
   description?: string
   code?: string
@@ -54,6 +54,12 @@ interface ChatChannelProps {
   channelDescription?: string
   memberCount?: number
   pinnedCount?: number
+  messages?: Message[]
+  onSendMessage?: (content: string) => void
+  onReact?: (messageId: string, emoji: string) => void
+  onPin?: (messageId: string) => void
+  onReply?: (messageId: string) => void
+  typingAgents?: string[]
   className?: string
 }
 
@@ -227,7 +233,19 @@ const ChartEmbed = ({ embed }: { embed: MessageEmbed }) => (
 )
 
 // Message component
-const MessageItem = ({ message, isGrouped }: { message: Message; isGrouped: boolean }) => {
+const MessageItem = ({
+  message,
+  isGrouped,
+  onReact,
+  onPin,
+  onReply,
+}: {
+  message: Message
+  isGrouped: boolean
+  onReact?: (messageId: string, emoji: string) => void
+  onPin?: (messageId: string) => void
+  onReply?: (messageId: string) => void
+}) => {
   const [showActions, setShowActions] = useState(false)
 
   return (
@@ -344,13 +362,22 @@ const MessageItem = ({ message, isGrouped }: { message: Message; isGrouped: bool
       {/* Hover actions */}
       {showActions && (
         <div className="absolute right-4 -top-3 flex items-center gap-0.5 p-1 bg-nova-secondary border border-border-subtle rounded-lg shadow-lg">
-          <button className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors">
+          <button
+            onClick={() => onReact?.(message.id, '👍')}
+            className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
+          >
             <Smile className="h-4 w-4" />
           </button>
-          <button className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors">
+          <button
+            onClick={() => onReply?.(message.id)}
+            className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
+          >
             <Reply className="h-4 w-4" />
           </button>
-          <button className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors">
+          <button
+            onClick={() => onPin?.(message.id)}
+            className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
+          >
             <Pin className="h-4 w-4" />
           </button>
           <button className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors">
@@ -367,13 +394,36 @@ export const ChatChannel = ({
   channelDescription = 'Primary command interface for fleet operations',
   memberCount = 12,
   pinnedCount = 3,
+  messages,
+  onSendMessage,
+  onReact,
+  onPin,
+  onReply,
+  typingAgents = [],
   className,
 }: ChatChannelProps) => {
   const [inputValue, setInputValue] = useState('')
-  const [isTyping] = useState(true)
   const [isInputFocused, setIsInputFocused] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  // Use provided messages or fall back to mock for Storybook
+  const displayMessages = messages || mockMessages
+  const isTyping = typingAgents.length > 0
+
+  const handleSend = () => {
+    if (inputValue.trim() && onSendMessage) {
+      onSendMessage(inputValue.trim())
+      setInputValue('')
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSend()
+    }
+  }
 
   return (
     <div className={cn('flex flex-col h-full bg-nova-bg relative', className)}>
@@ -419,16 +469,25 @@ export const ChatChannel = ({
         </div>
 
         {/* Messages */}
-        {mockMessages.map((message, index) => {
-          const prevMessage = mockMessages[index - 1]
+        {displayMessages.map((message, index) => {
+          const prevMessage = displayMessages[index - 1]
           const isGrouped = prevMessage?.author.id === message.author.id &&
             !message.replyTo &&
             index > 0
-          return <MessageItem key={message.id} message={message} isGrouped={isGrouped} />
+          return (
+            <MessageItem
+              key={message.id}
+              message={message}
+              isGrouped={isGrouped}
+              onReact={onReact}
+              onPin={onPin}
+              onReply={onReply}
+            />
+          )
         })}
 
         {/* Typing indicator */}
-        {isTyping && <TypingIndicator agents={['Friday']} />}
+        {isTyping && <TypingIndicator agents={typingAgents} />}
 
         <div ref={messagesEndRef} className="h-4" />
       </div>
@@ -483,6 +542,7 @@ export const ChatChannel = ({
                   setIsInputFocused(false)
                 }
               }}
+              onKeyDown={handleKeyDown}
               placeholder={`Message #${channelName}`}
               rows={1}
               className="w-full bg-transparent border-none text-white px-4 py-3 focus:ring-0 focus:outline-none placeholder-text-muted resize-none"
@@ -500,7 +560,7 @@ export const ChatChannel = ({
                 <span className="text-xs text-text-muted hidden sm:block">
                   Type <kbd className="px-1 py-0.5 bg-nova-bg rounded text-[10px]">@</kbd> to mention
                 </span>
-                <Button size="sm" disabled={!inputValue.trim()}>
+                <Button size="sm" disabled={!inputValue.trim()} onClick={handleSend}>
                   <Send className="h-4 w-4" />
                 </Button>
               </div>

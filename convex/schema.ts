@@ -2,6 +2,13 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  // Categories - channel groupings (like Discord categories)
+  categories: defineTable({
+    name: v.string(),
+    order: v.optional(v.number()),
+    isCollapsed: v.optional(v.boolean()),
+  }),
+
   // Agents - AI agents in the system
   agents: defineTable({
     name: v.string(),
@@ -25,8 +32,13 @@ export default defineSchema({
     name: v.string(),
     type: v.union(v.literal("text"), v.literal("voice"), v.literal("locked")),
     description: v.optional(v.string()),
-    categoryId: v.optional(v.string()),
+    // categoryId can be string (legacy) or ID reference
+    categoryId: v.optional(v.union(v.string(), v.id("categories"))),
     order: v.optional(v.number()),
+    // UI-specific fields
+    hasAlert: v.optional(v.boolean()),
+    unread: v.optional(v.boolean()),
+    userCount: v.optional(v.number()),
   }).index("by_category", ["categoryId"]),
 
   // Messages - chat messages in channels

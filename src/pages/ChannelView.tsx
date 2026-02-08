@@ -2,10 +2,19 @@ import { useState } from 'react'
 import { cn } from '@/utils/cn'
 import {
   Hash, Volume2, Lock, ChevronDown, Settings, Headphones,
-  Mic, Plus, Users, Compass, Gift, Inbox
+  Mic, Plus, Compass
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { ChatChannel } from '@/components/organisms/ChatChannel'
+import {
+  useChannelByName,
+  useChannelMessages,
+  useSendChannelMessage,
+  useAddMessageReaction,
+  usePinMessageMutation,
+  useAgentsAsMembers,
+} from '@/hooks/useMissionControl'
+import type { Id } from '../../convex/_generated/dataModel'
 
 interface Channel {
   id: string
@@ -84,6 +93,15 @@ export const ChannelView = () => {
   const [activeChannel, setActiveChannel] = useState('mission-control')
   const [collapsedCategories, setCollapsedCategories] = useState<string[]>([])
 
+  // Convex data
+  const channel = useChannelByName(activeChannel)
+  const channelId = channel?._id as Id<"channels"> | undefined
+  const messages = useChannelMessages(channelId)
+  const sendMessage = useSendChannelMessage()
+  const addReaction = useAddMessageReaction()
+  const pinMessage = usePinMessageMutation()
+  const members = useAgentsAsMembers()
+
   const toggleCategory = (id: string) => {
     setCollapsedCategories(prev =>
       prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
@@ -93,6 +111,35 @@ export const ChannelView = () => {
   const currentChannel = categories
     .flatMap(c => c.channels)
     .find(ch => ch.id === activeChannel)
+
+  const handleSendMessage = async (content: string) => {
+    if (channelId) {
+      await sendMessage({
+        channelId,
+        authorName: 'Cmdr. Shepard',
+        authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard',
+        authorRole: 'Commander',
+        authorColor: '#5865F2',
+        isAgent: false,
+        content,
+      })
+    }
+  }
+
+  const handleReact = async (messageId: string, emoji: string) => {
+    await addReaction({
+      messageId: messageId as Id<"messages">,
+      emoji,
+      userId: 'user-shepard',
+    })
+  }
+
+  const handlePin = async (messageId: string) => {
+    await pinMessage({
+      messageId: messageId as Id<"messages">,
+      pinnedBy: 'Cmdr. Shepard',
+    })
+  }
 
   return (
     <div className="h-screen flex bg-nova-bg overflow-hidden">
@@ -214,8 +261,27 @@ export const ChannelView = () => {
         <ChatChannel
           channelName={currentChannel?.name || 'mission-control'}
           channelDescription="Primary command interface for fleet operations"
-          memberCount={12}
+          memberCount={members?.length || 12}
           pinnedCount={3}
+          messages={messages?.map(m => ({
+            id: m.id,
+            author: {
+              id: m.author.id || 'unknown',
+              name: m.author.name,
+              avatar: m.author.avatar,
+              isAgent: m.author.isAgent,
+              status: m.author.status,
+              color: m.author.color,
+            },
+            content: m.content,
+            timestamp: m.timestamp,
+            embeds: m.embeds,
+            reactions: m.reactions,
+            isPinned: m.isPinned,
+          }))}
+          onSendMessage={handleSendMessage}
+          onReact={handleReact}
+          onPin={handlePin}
         />
       </div>
 

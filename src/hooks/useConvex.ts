@@ -49,11 +49,7 @@ export function usePinnedMessages(channelId: Id<"channels"> | undefined) {
   )
 }
 
-// Tasks
-export function useTasks() {
-  return useQuery(api.tasks.list)
-}
-
+// Tasks - see useTaskKanban.ts for rich task hooks with transformations
 export function useTasksByStatus(status: string | undefined) {
   return useQuery(
     api.tasks.listByStatus,
@@ -66,29 +62,6 @@ export function useTasksByChannel(channelId: Id<"channels"> | undefined) {
     api.tasks.listByChannel,
     channelId ? { channelId } : "skip"
   )
-}
-
-export function useTaskWithComments(taskId: Id<"tasks"> | undefined) {
-  return useQuery(
-    api.tasks.getWithComments,
-    taskId ? { id: taskId } : "skip"
-  )
-}
-
-export function useCreateTask() {
-  return useMutation(api.tasks.create)
-}
-
-export function useUpdateTaskStatus() {
-  return useMutation(api.tasks.updateStatus)
-}
-
-export function useUpdateTask() {
-  return useMutation(api.tasks.update)
-}
-
-export function useAddTaskComment() {
-  return useMutation(api.tasks.addComment)
 }
 
 // Channels

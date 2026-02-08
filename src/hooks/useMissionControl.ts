@@ -2,7 +2,7 @@ import { useQuery, useMutation } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { Agent } from '@/components/organisms/TelemetryPanel'
-import type { ChannelMember } from '@/components/organisms/ContextPanel'
+import type { ChannelMember, LinkedTask } from '@/components/organisms/ContextPanel'
 import type { ActivityMessage } from '@/components/organisms/ActivityFeed'
 
 // Transform Convex agents to TelemetryPanel Agent format
@@ -110,29 +110,35 @@ export function useChannelMessages(channelId: Id<"channels"> | undefined): Activ
     channelId ? { channelId } : "skip"
   )
 
-  if (!messages) return undefined
+  if (!messages || messages.length === 0) return undefined
 
-  return messages.map(msg => ({
-    id: msg._id,
-    type: msg.isAgent ? 'agent' : 'user',
-    author: {
-      id: msg.authorId || undefined,
-      name: msg.authorName,
-      role: msg.authorRole,
-      avatar: msg.authorAvatar,
-      color: msg.authorColor,
-      isAgent: msg.isAgent,
-    },
-    content: msg.content,
-    timestamp: formatTimestamp(msg._creationTime),
-    embeds: msg.embeds ? JSON.parse(msg.embeds) : undefined,
-    reactions: msg.reactions?.map(r => ({
-      emoji: r.emoji,
-      count: r.count,
-      reacted: false, // Would need user context to determine
-    })),
-    isPinned: msg.isPinned,
-  }))
+  try {
+    return messages.map(msg => ({
+      id: String(msg._id),
+      type: msg.isAgent ? 'agent' : 'user' as const,
+      author: {
+        id: msg.authorId ? String(msg.authorId) : undefined,
+        name: msg.authorName,
+        role: msg.authorRole,
+        avatar: msg.authorAvatar,
+        color: msg.authorColor,
+        isAgent: msg.isAgent,
+      },
+      content: msg.content,
+      timestamp: formatTimestamp(msg._creationTime),
+      // embeds are already parsed by the Convex query
+      embeds: msg.embeds as unknown as ActivityMessage['embeds'],
+      reactions: msg.reactions?.map(r => ({
+        emoji: r.emoji,
+        count: r.count,
+        reacted: false,
+      })),
+      isPinned: msg.isPinned,
+    }))
+  } catch (e) {
+    console.error('Error transforming channel messages:', e)
+    return undefined
+  }
 }
 
 // Format timestamp from Convex _creationTime
@@ -175,5 +181,152 @@ export function useSendMissionControlMessage() {
       isAgent: false,
       content,
     })
+  }
+}
+
+// Get channel by name
+export function useChannelByName(name: string) {
+  const channels = useQuery(api.channels.list)
+
+  if (!channels) return undefined
+
+  return channels.find(c => c.name === name)
+}
+
+// Hook to add reaction to a message
+export function useAddMessageReaction() {
+  return useMutation(api.messages.addReaction)
+}
+
+// Hook to pin/unpin a message
+export function usePinMessageMutation() {
+  return useMutation(api.messages.pin)
+}
+
+// Get pinned messages for a channel (transformed)
+export function usePinnedChannelMessages(channelId: Id<"channels"> | undefined) {
+  const pinnedMessages = useQuery(
+    api.messages.getPinned,
+    channelId ? { channelId } : "skip"
+  )
+
+  if (!pinnedMessages || pinnedMessages.length === 0) return undefined
+
+  try {
+    return pinnedMessages
+      .filter((msg): msg is NonNullable<typeof msg> => msg !== null)
+      .map(msg => ({
+        id: String(msg._id),
+        author: msg.authorName,
+        content: msg.content,
+        timestamp: formatTimestamp(msg._creationTime),
+        pinned_by: msg.pinnedBy || 'Unknown',
+      }))
+  } catch (e) {
+    console.error('Error transforming pinned messages:', e)
+    return undefined
+  }
+}
+
+// Get thread replies (transformed)
+export function useThreadRepliesHook(threadId: Id<"messages"> | undefined) {
+  const replies = useQuery(
+    api.messages.listThreadReplies,
+    threadId ? { threadId } : "skip"
+  )
+
+  if (!replies || replies.length === 0) return undefined
+
+  try {
+    return replies.map(msg => ({
+      id: String(msg._id),
+      author: {
+        name: msg.authorName,
+        avatar: msg.authorAvatar,
+        isAgent: msg.isAgent,
+      },
+      content: msg.content,
+      timestamp: formatTimestamp(msg._creationTime),
+    }))
+  } catch (e) {
+    console.error('Error transforming thread replies:', e)
+    return undefined
+  }
+}
+
+// Get linked tasks for a channel (transformed to LinkedTask format)
+export function useLinkedChannelTasks(channelId: Id<"channels"> | undefined) {
+  const tasks = useQuery(
+    api.tasks.listByChannel,
+    channelId ? { channelId } : "skip"
+  )
+  const agents = useQuery(api.agents.list)
+
+  if (!tasks || tasks.length === 0) return undefined
+
+  try {
+    // Create agent lookup map for resolving assignee names
+    const agentMap = new Map(agents?.map(a => [a._id, a.name]) || [])
+
+    return tasks.map(task => {
+      // Get first assignee name if available
+      const assigneeName = task.assigneeIds?.[0]
+        ? agentMap.get(task.assigneeIds[0])
+        : undefined
+
+      // Map status to expected format (backlog, in_progress, done)
+      const normalizedStatus = mapTaskStatus(task.status)
+
+      return {
+        id: String(task._id),
+        title: task.title,
+        status: normalizedStatus,
+        assignee: assigneeName,
+        priority: task.priority,
+      }
+    })
+  } catch (e) {
+    console.error('Error transforming linked tasks:', e)
+    return undefined
+  }
+}
+
+// Map various task statuses to the LinkedTask expected format
+function mapTaskStatus(status: string): 'backlog' | 'in_progress' | 'done' {
+  switch (status) {
+    case 'done':
+    case 'completed':
+      return 'done'
+    case 'in_progress':
+    case 'ai_processing':
+    case 'review':
+      return 'in_progress'
+    default:
+      return 'backlog'
+  }
+}
+
+// Get categories with channels for sidebar
+export function useCategoriesWithChannels() {
+  const data = useQuery(api.categories.listWithChannels)
+
+  if (!data || data.length === 0) return undefined
+
+  try {
+    return data.map(category => ({
+      id: String(category._id),
+      name: category.name,
+      channels: (category.channels || []).map(channel => ({
+        id: String(channel._id),
+        name: channel.name,
+        type: channel.type as 'text' | 'voice' | 'locked',
+        hasAlert: channel.hasAlert,
+        unread: channel.unread,
+        userCount: channel.userCount,
+      })),
+    }))
+  } catch (e) {
+    console.error('Error transforming categories:', e)
+    return undefined
   }
 }

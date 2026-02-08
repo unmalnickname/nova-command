@@ -2,129 +2,239 @@ import { useState } from 'react'
 import { cn } from '@/utils/cn'
 import {
   Plus, Search, Bell, Filter, LayoutGrid, List, GripVertical,
-  Bot, CheckCircle, AlertTriangle, ChevronRight, Settings,
-  Database, LayoutDashboard, RefreshCw, X, Clock, User,
-  MessageSquare, Paperclip, Tag, Calendar, MoreHorizontal
+  Bot, CheckCircle, ChevronRight, Settings,
+  Database, LayoutDashboard, RefreshCw, X, User,
+  MessageSquare, Paperclip, Tag, Calendar, Trash2,
+  ChevronDown
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { Badge } from '@/components/atoms/Badge'
+import {
+  useTasks,
+  useCreateTask,
+  useUpdateTaskStatus,
+  useAddTaskComment,
+  useDeleteTask,
+  useAgentsForAssignment,
+  COLUMNS,
+  type TaskWithAssignees,
+  type ColumnId,
+} from '@/hooks/useTaskKanban'
+import type { Id } from '../../convex/_generated/dataModel'
 
-interface Task {
-  id: string
-  title: string
-  description?: string
-  priority: 'low' | 'medium' | 'high'
-  assignee?: { name: string; avatar?: string }
-  agent?: { name: string; color: string }
-  progress?: number
-  tags?: string[]
-  needsApproval?: boolean
-  done?: boolean
-  createdAt?: string
-  dueDate?: string
-  comments?: { id: string; author: string; avatar?: string; content: string; time: string }[]
+// Create Task Modal Component
+const CreateTaskModal = ({
+  onClose,
+  defaultStatus = 'backlog',
+}: {
+  onClose: () => void
+  defaultStatus?: ColumnId
+}) => {
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium')
+  const [status, setStatus] = useState<ColumnId>(defaultStatus)
+  const [selectedAgents, setSelectedAgents] = useState<Id<"agents">[]>([])
+  const [tagsInput, setTagsInput] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const createTask = useCreateTask()
+  const agents = useAgentsForAssignment()
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!title.trim()) return
+
+    setIsSubmitting(true)
+    try {
+      const tags = tagsInput.split(',').map(t => t.trim()).filter(Boolean)
+      await createTask({
+        title: title.trim(),
+        description: description.trim() || undefined,
+        status,
+        priority,
+        assigneeIds: selectedAgents.length > 0 ? selectedAgents : undefined,
+        tags: tags.length > 0 ? tags : undefined,
+      })
+      onClose()
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const toggleAgent = (agentId: Id<"agents">) => {
+    setSelectedAgents(prev =>
+      prev.includes(agentId)
+        ? prev.filter(id => id !== agentId)
+        : [...prev, agentId]
+    )
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-lg bg-nova-secondary border border-border-subtle rounded-xl shadow-2xl overflow-hidden">
+        <form onSubmit={handleSubmit}>
+          {/* Modal Header */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
+            <h2 className="text-lg font-bold text-white">Create New Task</h2>
+            <button type="button" onClick={onClose} className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Modal Content */}
+          <div className="p-6 space-y-4">
+            {/* Title */}
+            <div>
+              <label className="block text-sm font-medium text-text-muted mb-1">Title *</label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Enter task title..."
+                className="w-full bg-nova-input border border-border-subtle rounded-lg px-3 py-2 text-sm text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none"
+                autoFocus
+              />
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-sm font-medium text-text-muted mb-1">Description</label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Enter task description..."
+                rows={3}
+                className="w-full bg-nova-input border border-border-subtle rounded-lg px-3 py-2 text-sm text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none resize-none"
+              />
+            </div>
+
+            {/* Status & Priority Row */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-text-muted mb-1">Status</label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as ColumnId)}
+                  className="w-full bg-nova-input border border-border-subtle rounded-lg px-3 py-2 text-sm text-white focus:ring-1 focus:ring-accent-primary focus:outline-none"
+                >
+                  {COLUMNS.map(col => (
+                    <option key={col.id} value={col.id}>{col.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-text-muted mb-1">Priority</label>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high')}
+                  className="w-full bg-nova-input border border-border-subtle rounded-lg px-3 py-2 text-sm text-white focus:ring-1 focus:ring-accent-primary focus:outline-none"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Assignees */}
+            <div>
+              <label className="block text-sm font-medium text-text-muted mb-1">Assign Agents</label>
+              <div className="flex flex-wrap gap-2">
+                {agents.map(agent => (
+                  <button
+                    key={agent.id}
+                    type="button"
+                    onClick={() => toggleAgent(agent.id)}
+                    className={cn(
+                      'flex items-center gap-2 px-2 py-1 rounded-lg border text-sm transition-colors',
+                      selectedAgents.includes(agent.id)
+                        ? 'border-accent-primary bg-accent-primary/20 text-white'
+                        : 'border-border-subtle bg-nova-input text-text-muted hover:text-white'
+                    )}
+                  >
+                    <Avatar src={agent.avatar} alt={agent.name} size="xs" />
+                    <span>{agent.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tags */}
+            <div>
+              <label className="block text-sm font-medium text-text-muted mb-1">Tags (comma-separated)</label>
+              <input
+                type="text"
+                value={tagsInput}
+                onChange={(e) => setTagsInput(e.target.value)}
+                placeholder="e.g. backend, urgent, api"
+                className="w-full bg-nova-input border border-border-subtle rounded-lg px-3 py-2 text-sm text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Modal Footer */}
+          <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border-subtle">
+            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={!title.trim() || isSubmitting}>
+              {isSubmitting ? 'Creating...' : 'Create Task'}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
 }
-
-interface Column {
-  id: string
-  title: string
-  color: string
-  tasks: Task[]
-  isAI?: boolean
-}
-
-const mockColumns: Column[] = [
-  {
-    id: 'backlog',
-    title: 'BACKLOG',
-    color: 'bg-slate-500',
-    tasks: [
-      {
-        id: 'TSK-109',
-        title: 'Define data schema for sector 7 logs',
-        description: 'Create a comprehensive data schema that supports the new logging format for sector 7 operations. Must be compatible with existing ETL pipelines.',
-        priority: 'low',
-        createdAt: 'Feb 5, 2026',
-        tags: ['Schema', 'Data'],
-        comments: [
-          { id: 'c1', author: 'Friday', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', content: 'I can help with the schema design once requirements are finalized.', time: '2h ago' }
-        ]
-      },
-      {
-        id: 'TSK-112',
-        title: 'Update security protocols for Agent-09',
-        description: 'Agent-09 requires updated security protocols following the latest compliance audit. Includes authentication and encryption updates.',
-        priority: 'medium',
-        createdAt: 'Feb 6, 2026',
-        dueDate: 'Feb 10, 2026',
-      },
-    ],
-  },
-  {
-    id: 'in-progress',
-    title: 'IN PROGRESS',
-    color: 'bg-blue-400',
-    tasks: [
-      {
-        id: 'TSK-105',
-        title: 'Manual review of anomaly detection patterns',
-        description: 'Review the anomaly detection patterns identified by the ML pipeline. Validate findings and mark false positives for model retraining.',
-        priority: 'high',
-        tags: ['Audit', 'ML'],
-        assignee: { name: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard' },
-        createdAt: 'Feb 4, 2026',
-        dueDate: 'Feb 8, 2026',
-        comments: [
-          { id: 'c2', author: 'Nova', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=nova', content: 'Found 3 potential false positives in batch 47. Marking for review.', time: '1h ago' },
-          { id: 'c3', author: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard', content: 'Good catch. Will verify manually.', time: '45m ago' }
-        ]
-      },
-    ],
-  },
-  {
-    id: 'ai-processing',
-    title: 'AI PROCESSING',
-    color: 'bg-accent-primary',
-    isAI: true,
-    tasks: [
-      { id: 'TSK-102', title: 'Analyze Q3 Server Logs for intrusion attempts', description: 'Deep analysis of Q3 server logs to identify potential security breaches and intrusion patterns.', priority: 'high', agent: { name: 'AGENT OMNI', color: 'text-accent-primary' }, progress: 70, createdAt: 'Feb 7, 2026' },
-      { id: 'TSK-108', title: 'Generate predictive models for sector growth', description: 'Create ML models to predict sector growth based on historical data and market trends.', priority: 'medium', agent: { name: 'DATA MINER', color: 'text-purple-400' }, progress: 45, createdAt: 'Feb 6, 2026' },
-      { id: 'TSK-115', title: 'Cross-reference biometric data', description: 'Cross-reference biometric data across all nodes for identity verification audit.', priority: 'medium', agent: { name: 'AGENT OMNI', color: 'text-accent-primary' }, progress: 12, createdAt: 'Feb 7, 2026' },
-    ],
-  },
-  {
-    id: 'review',
-    title: 'REVIEW',
-    color: 'bg-purple-400',
-    tasks: [
-      {
-        id: 'TSK-098',
-        title: 'Initial report on fleet efficiency',
-        description: 'Comprehensive report on fleet operational efficiency for Q1. Includes recommendations for optimization.',
-        priority: 'high',
-        needsApproval: true,
-        assignee: { name: 'Review Bot' },
-        createdAt: 'Feb 3, 2026',
-      },
-    ],
-  },
-  {
-    id: 'done',
-    title: 'DONE',
-    color: 'bg-accent-success',
-    tasks: [
-      { id: 'TSK-085', title: 'Update database schema v2.3', priority: 'low', done: true, createdAt: 'Feb 1, 2026' },
-      { id: 'TSK-084', title: 'Deploy agents to cluster 4', priority: 'medium', done: true, createdAt: 'Feb 2, 2026' },
-    ],
-  },
-]
 
 // Task Detail Modal Component
-const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => void }) => {
+const TaskDetailModal = ({
+  task,
+  onClose,
+  onStatusChange,
+  onDelete,
+}: {
+  task: TaskWithAssignees
+  onClose: () => void
+  onStatusChange: (taskId: Id<"tasks">, status: string) => void
+  onDelete: (taskId: Id<"tasks">) => void
+}) => {
   const [newComment, setNewComment] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showStatusMenu, setShowStatusMenu] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
-  if (!task) return null
+  const addComment = useAddTaskComment()
+
+  const handleAddComment = async () => {
+    if (!newComment.trim()) return
+
+    setIsSubmitting(true)
+    try {
+      await addComment({
+        taskId: task._id,
+        authorName: 'Cmdr. Shepard',
+        content: newComment.trim(),
+      })
+      setNewComment('')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleMarkAsDone = () => {
+    onStatusChange(task._id, 'done')
+    onClose()
+  }
+
+  const handleDelete = () => {
+    onDelete(task._id)
+    onClose()
+  }
+
+  const priorityVariant = task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'default'
+  const isDone = task.status === 'done'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -134,13 +244,48 @@ const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => 
         <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono text-accent-primary">#{task.id}</span>
-            <Badge variant={task.priority === 'high' ? 'danger' : task.priority === 'medium' ? 'warning' : 'secondary'}>
-              {task.priority}
-            </Badge>
+            {task.priority && (
+              <Badge variant={priorityVariant}>
+                {task.priority}
+              </Badge>
+            )}
+            {isDone && (
+              <Badge variant="success">Done</Badge>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            <button className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors">
-              <MoreHorizontal className="h-5 w-5" />
+            <div className="relative">
+              <button
+                onClick={() => setShowStatusMenu(!showStatusMenu)}
+                className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors"
+              >
+                <ChevronDown className="h-5 w-5" />
+              </button>
+              {showStatusMenu && (
+                <div className="absolute right-0 top-full mt-1 w-48 bg-nova-card border border-border-subtle rounded-lg shadow-xl z-10">
+                  {COLUMNS.map(col => (
+                    <button
+                      key={col.id}
+                      onClick={() => {
+                        onStatusChange(task._id, col.id)
+                        setShowStatusMenu(false)
+                      }}
+                      className={cn(
+                        'w-full text-left px-3 py-2 text-sm hover:bg-nova-input transition-colors first:rounded-t-lg last:rounded-b-lg',
+                        task.status === col.id ? 'text-accent-primary' : 'text-white'
+                      )}
+                    >
+                      {col.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => setShowDeleteConfirm(true)}
+              className="p-2 text-text-muted hover:text-red-400 hover:bg-nova-input rounded-lg transition-colors"
+            >
+              <Trash2 className="h-5 w-5" />
             </button>
             <button onClick={onClose} className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors">
               <X className="h-5 w-5" />
@@ -148,9 +293,25 @@ const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => 
           </div>
         </div>
 
+        {/* Delete Confirmation */}
+        {showDeleteConfirm && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50">
+            <div className="bg-nova-card border border-border-subtle rounded-lg p-6 max-w-sm">
+              <h3 className="text-lg font-bold text-white mb-2">Delete Task?</h3>
+              <p className="text-text-muted text-sm mb-4">This action cannot be undone.</p>
+              <div className="flex gap-2 justify-end">
+                <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
+                <Button variant="danger" onClick={handleDelete}>Delete</Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Modal Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          <h2 className="text-xl font-bold text-white">{task.title}</h2>
+          <h2 className={cn('text-xl font-bold', isDone ? 'text-text-muted line-through' : 'text-white')}>
+            {task.title}
+          </h2>
 
           {task.description && (
             <p className="text-text-muted leading-relaxed">{task.description}</p>
@@ -158,31 +319,23 @@ const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => 
 
           {/* Meta Info */}
           <div className="grid grid-cols-2 gap-4">
-            {task.assignee && (
+            {task.assignees.length > 0 && (
               <div className="flex items-center gap-3">
                 <User className="h-4 w-4 text-text-muted" />
                 <div className="flex items-center gap-2">
-                  {task.assignee.avatar && <Avatar src={task.assignee.avatar} alt={task.assignee.name} size="xs" />}
-                  <span className="text-sm text-white">{task.assignee.name}</span>
+                  {task.assignees.map(assignee => (
+                    <div key={assignee.id} className="flex items-center gap-1">
+                      <Avatar src={assignee.avatar} alt={assignee.name} size="xs" />
+                      <span className="text-sm text-white">{assignee.name}</span>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            )}
-            {task.agent && (
-              <div className="flex items-center gap-3">
-                <Bot className={cn('h-4 w-4', task.agent.color)} />
-                <span className={cn('text-sm font-mono', task.agent.color)}>{task.agent.name}</span>
               </div>
             )}
             {task.createdAt && (
               <div className="flex items-center gap-3">
                 <Calendar className="h-4 w-4 text-text-muted" />
                 <span className="text-sm text-text-muted">Created: {task.createdAt}</span>
-              </div>
-            )}
-            {task.dueDate && (
-              <div className="flex items-center gap-3">
-                <Clock className="h-4 w-4 text-accent-warning" />
-                <span className="text-sm text-accent-warning">Due: {task.dueDate}</span>
               </div>
             )}
           </div>
@@ -202,7 +355,7 @@ const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => 
           )}
 
           {/* Progress */}
-          {task.progress !== undefined && (
+          {task.progress !== undefined && task.progress > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-text-muted">Progress</span>
@@ -222,27 +375,9 @@ const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => 
             <div className="flex items-center gap-2 mb-4">
               <MessageSquare className="h-4 w-4 text-text-muted" />
               <span className="text-sm font-medium text-white">Comments</span>
-              {task.comments && <span className="text-xs text-text-muted">({task.comments.length})</span>}
             </div>
 
-            {task.comments && task.comments.length > 0 ? (
-              <div className="space-y-4">
-                {task.comments.map(comment => (
-                  <div key={comment.id} className="flex gap-3">
-                    <Avatar src={comment.avatar} alt={comment.author} size="sm" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium text-white">{comment.author}</span>
-                        <span className="text-xs text-text-muted">{comment.time}</span>
-                      </div>
-                      <p className="text-sm text-text-muted">{comment.content}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-text-muted">No comments yet.</p>
-            )}
+            <p className="text-sm text-text-muted mb-4">Comments load from Convex in real-time.</p>
 
             {/* Add Comment */}
             <div className="mt-4 flex gap-3">
@@ -253,9 +388,12 @@ const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => 
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   placeholder="Add a comment..."
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
                   className="flex-1 bg-nova-input border border-border-subtle rounded-lg px-3 py-2 text-sm text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none"
                 />
-                <Button size="sm" disabled={!newComment.trim()}>Send</Button>
+                <Button size="sm" disabled={!newComment.trim() || isSubmitting} onClick={handleAddComment}>
+                  {isSubmitting ? '...' : 'Send'}
+                </Button>
               </div>
             </div>
           </div>
@@ -271,10 +409,12 @@ const TaskDetailModal = ({ task, onClose }: { task: Task | null; onClose: () => 
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={onClose}>Close</Button>
-            <Button>
-              <CheckCircle className="h-4 w-4 mr-2" />
-              Mark as Done
-            </Button>
+            {!isDone && (
+              <Button onClick={handleMarkAsDone}>
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Mark as Done
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -289,8 +429,41 @@ const priorityColors = {
 }
 
 export const TaskKanban = () => {
-  const [columns] = useState(mockColumns)
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+  const columns = useTasks()
+  const updateStatus = useUpdateTaskStatus()
+  const deleteTask = useDeleteTask()
+  const agents = useAgentsForAssignment()
+
+  const [selectedTask, setSelectedTask] = useState<TaskWithAssignees | null>(null)
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [createModalStatus, setCreateModalStatus] = useState<ColumnId>('backlog')
+
+  const handleStatusChange = async (taskId: Id<"tasks">, status: string) => {
+    await updateStatus({ id: taskId, status })
+  }
+
+  const handleDelete = async (taskId: Id<"tasks">) => {
+    await deleteTask({ id: taskId })
+  }
+
+  const handleAddToColumn = (columnId: ColumnId) => {
+    setCreateModalStatus(columnId)
+    setShowCreateModal(true)
+  }
+
+  // Loading state
+  if (!columns) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-nova-bg">
+        <div className="flex flex-col items-center gap-4">
+          <RefreshCw className="h-8 w-8 text-accent-primary animate-spin" />
+          <p className="text-text-muted">Loading tasks...</p>
+        </div>
+      </div>
+    )
+  }
+
+  const totalTasks = columns.reduce((sum, col) => sum + col.tasks.length, 0)
 
   return (
     <div className="relative flex h-screen w-full bg-nova-bg overflow-hidden">
@@ -378,21 +551,30 @@ export const TaskKanban = () => {
               <h2 className="text-white text-3xl font-bold tracking-tight">Project: Deep Space Analytics</h2>
               <div className="flex items-center gap-2 text-text-muted text-sm">
                 <Bot className="h-4 w-4" />
-                <span>Orchestrating 4 Agents</span>
+                <span>Orchestrating {agents.length} Agents</span>
                 <span className="mx-1">•</span>
-                <span className="text-accent-success">System Nominal</span>
+                <span className="text-accent-success">{totalTasks} Tasks</span>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex -space-x-2">
-                {['AO', 'DM', 'RB'].map((initials, i) => (
-                  <div key={i} className="size-8 rounded-full border-2 border-nova-bg bg-nova-input flex items-center justify-center text-xs text-white" style={{ zIndex: 30 - i * 10 }}>
-                    {initials}
-                  </div>
+                {agents.slice(0, 3).map((agent, i) => (
+                  <Avatar
+                    key={agent.id}
+                    src={agent.avatar}
+                    alt={agent.name}
+                    size="sm"
+                    className="border-2 border-nova-bg"
+                    style={{ zIndex: 30 - i * 10 }}
+                  />
                 ))}
-                <div className="size-8 rounded-full border-2 border-nova-bg bg-nova-input flex items-center justify-center text-xs text-text-muted">+1</div>
+                {agents.length > 3 && (
+                  <div className="size-8 rounded-full border-2 border-nova-bg bg-nova-input flex items-center justify-center text-xs text-text-muted">
+                    +{agents.length - 3}
+                  </div>
+                )}
               </div>
-              <Button className="shadow-[0_0_15px_rgba(88,101,242,0.3)]">
+              <Button onClick={() => setShowCreateModal(true)} className="shadow-[0_0_15px_rgba(88,101,242,0.3)]">
                 <Plus className="h-4 w-4 mr-2" />
                 Add Task
               </Button>
@@ -408,8 +590,9 @@ export const TaskKanban = () => {
               </div>
               <select className="bg-transparent border border-nova-input text-text-muted text-sm rounded-lg p-1.5 hover:bg-nova-input cursor-pointer">
                 <option>All Agents</option>
-                <option>Agent Omni</option>
-                <option>Data Miner</option>
+                {agents.map(agent => (
+                  <option key={agent.id} value={agent.id}>{agent.name}</option>
+                ))}
               </select>
               <select className="bg-transparent border border-nova-input text-text-muted text-sm rounded-lg p-1.5 hover:bg-nova-input cursor-pointer">
                 <option>Priority: Any</option>
@@ -427,7 +610,7 @@ export const TaskKanban = () => {
                 </button>
               </div>
             </div>
-            <div className="text-text-muted text-xs font-mono">Last sync: 2m ago</div>
+            <div className="text-text-muted text-xs font-mono">Real-time sync enabled</div>
           </div>
         </div>
 
@@ -462,7 +645,10 @@ export const TaskKanban = () => {
                   ) : column.id === 'done' ? (
                     <CheckCircle className="h-4 w-4 text-text-muted hover:text-white cursor-pointer" />
                   ) : (
-                    <Plus className="h-4 w-4 text-text-muted hover:text-white cursor-pointer" />
+                    <Plus
+                      className="h-4 w-4 text-text-muted hover:text-white cursor-pointer"
+                      onClick={() => handleAddToColumn(column.id as ColumnId)}
+                    />
                   )}
                 </div>
 
@@ -473,93 +659,100 @@ export const TaskKanban = () => {
                     ? 'bg-accent-primary/[0.03] border-accent-primary/20 shadow-[inset_0_0_20px_rgba(88,101,242,0.05)]'
                     : 'bg-white/[0.02] border-white/[0.05]'
                 )}>
-                  {column.tasks.map((task) => (
-                    <div
-                      key={task.id}
-                      onClick={() => setSelectedTask(task)}
-                      className={cn(
-                        'group relative flex cursor-pointer flex-col gap-3 rounded-lg border p-4 transition-all',
-                        column.isAI
-                          ? 'border-accent-primary/30 bg-nova-card shadow-[0_0_10px_rgba(88,101,242,0.1)] hover:border-accent-primary hover:shadow-[0_0_15px_rgba(88,101,242,0.2)]'
-                          : 'border-border-subtle bg-nova-card hover:border-accent-primary/50 hover:shadow-[0_4px_20px_-5px_rgba(0,0,0,0.5)]',
-                        task.done && 'opacity-60 hover:opacity-100'
-                      )}
-                    >
-                      <div className="flex justify-between items-start">
-                        <span className={cn(
-                          'text-[10px] font-mono',
-                          column.isAI ? 'text-accent-primary' : 'text-text-muted',
-                          task.done && 'line-through'
-                        )}>#{task.id}</span>
-                        {task.done ? (
-                          <CheckCircle className="h-4 w-4 text-accent-success" />
-                        ) : (
-                          <GripVertical className="h-4 w-4 text-text-muted/40 cursor-grab" />
+                  {column.tasks.map((task) => {
+                    const isDone = task.status === 'done'
+                    const isAITask = column.isAI
+                    const hasProgress = task.progress !== undefined && task.progress > 0
+
+                    return (
+                      <div
+                        key={task._id}
+                        onClick={() => setSelectedTask(task)}
+                        className={cn(
+                          'group relative flex cursor-pointer flex-col gap-3 rounded-lg border p-4 transition-all',
+                          isAITask
+                            ? 'border-accent-primary/30 bg-nova-card shadow-[0_0_10px_rgba(88,101,242,0.1)] hover:border-accent-primary hover:shadow-[0_0_15px_rgba(88,101,242,0.2)]'
+                            : 'border-border-subtle bg-nova-card hover:border-accent-primary/50 hover:shadow-[0_4px_20px_-5px_rgba(0,0,0,0.5)]',
+                          isDone && 'opacity-60 hover:opacity-100'
                         )}
-                      </div>
-
-                      <p className={cn(
-                        'font-medium text-sm leading-snug',
-                        task.done ? 'text-text-muted line-through' : 'text-white'
-                      )}>{task.title}</p>
-
-                      {task.tags && (
-                        <div className="flex gap-2 flex-wrap">
-                          {task.tags.map((tag) => (
-                            <span key={tag} className="text-[10px] bg-blue-500/10 text-blue-400 px-1.5 py-0.5 rounded border border-blue-500/20">
-                              {tag}
-                            </span>
-                          ))}
+                      >
+                        <div className="flex justify-between items-start">
+                          <span className={cn(
+                            'text-[10px] font-mono',
+                            isAITask ? 'text-accent-primary' : 'text-text-muted',
+                            isDone && 'line-through'
+                          )}>#{task.id}</span>
+                          {isDone ? (
+                            <CheckCircle className="h-4 w-4 text-accent-success" />
+                          ) : (
+                            <GripVertical className="h-4 w-4 text-text-muted/40 cursor-grab" />
+                          )}
                         </div>
-                      )}
 
-                      {task.progress !== undefined && (
-                        <>
-                          <div className="w-full bg-nova-input rounded-full h-1.5 overflow-hidden">
-                            <div
-                              className="bg-accent-primary h-1.5 rounded-full shadow-[0_0_10px_rgba(88,101,242,0.8)]"
-                              style={{ width: `${task.progress}%` }}
-                            />
+                        <p className={cn(
+                          'font-medium text-sm leading-snug',
+                          isDone ? 'text-text-muted line-through' : 'text-white'
+                        )}>{task.title}</p>
+
+                        {task.tags && task.tags.length > 0 && (
+                          <div className="flex gap-2 flex-wrap">
+                            {task.tags.map((tag) => (
+                              <span key={tag} className="text-[10px] bg-blue-500/10 text-blue-400 px-1.5 py-0.5 rounded border border-blue-500/20">
+                                {tag}
+                              </span>
+                            ))}
                           </div>
-                          <div className="flex items-center justify-between mt-1">
-                            <div className="flex items-center gap-2 text-xs text-text-muted">
-                              <Bot className={cn('h-4 w-4', task.agent?.color)} />
-                              <span className={cn('text-[10px] font-mono', task.agent?.color)}>{task.agent?.name}</span>
+                        )}
+
+                        {hasProgress && (
+                          <>
+                            <div className="w-full bg-nova-input rounded-full h-1.5 overflow-hidden">
+                              <div
+                                className="bg-accent-primary h-1.5 rounded-full shadow-[0_0_10px_rgba(88,101,242,0.8)]"
+                                style={{ width: `${task.progress}%` }}
+                              />
                             </div>
-                            <div className="text-[10px] text-text-muted">{task.progress}%</div>
-                          </div>
-                        </>
-                      )}
+                            <div className="flex items-center justify-between mt-1">
+                              <div className="flex items-center gap-2 text-xs text-text-muted">
+                                {task.assignees.length > 0 && (
+                                  <>
+                                    <Bot className="h-4 w-4 text-accent-primary" />
+                                    <span className="text-[10px] font-mono text-accent-primary">
+                                      {task.assignees[0].name.toUpperCase()}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                              <div className="text-[10px] text-text-muted">{task.progress}%</div>
+                            </div>
+                          </>
+                        )}
 
-                      {task.needsApproval && (
-                        <div className="flex items-center gap-2 p-2 bg-accent-warning/10 rounded border border-accent-warning/20">
-                          <AlertTriangle className="h-3 w-3 text-accent-warning" />
-                          <span className="text-[10px] text-accent-warning">Requires Human Approval</span>
-                        </div>
-                      )}
-
-                      {!task.progress && !task.done && (
-                        <div className="flex items-center justify-between mt-1">
-                          <div className="flex items-center gap-2">
-                            {task.assignee?.avatar ? (
-                              <Avatar src={task.assignee.avatar} alt={task.assignee.name} size="xs" />
-                            ) : (
-                              <div className="size-5 rounded-full bg-nova-input flex items-center justify-center text-[9px] text-text-muted">
-                                {task.assignee?.name?.slice(0, 2) || '?'}
+                        {!hasProgress && !isDone && (
+                          <div className="flex items-center justify-between mt-1">
+                            <div className="flex items-center gap-2">
+                              {task.assignees.length > 0 ? (
+                                <Avatar src={task.assignees[0].avatar} alt={task.assignees[0].name} size="xs" />
+                              ) : (
+                                <div className="size-5 rounded-full bg-nova-input flex items-center justify-center text-[9px] text-text-muted">
+                                  ?
+                                </div>
+                              )}
+                            </div>
+                            {task.priority && (
+                              <div className={cn('rounded px-2 py-0.5 text-[10px] font-medium border', priorityColors[task.priority])}>
+                                {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
                               </div>
                             )}
                           </div>
-                          <div className={cn('rounded px-2 py-0.5 text-[10px] font-medium border', priorityColors[task.priority])}>
-                            {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        )}
+                      </div>
+                    )
+                  })}
 
                   {column.id === 'done' && (
                     <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-subtle bg-transparent p-4 h-24 opacity-50">
-                      <span className="text-xs text-text-muted">Drop items here to archive</span>
+                      <span className="text-xs text-text-muted">Completed tasks appear here</span>
                     </div>
                   )}
                 </div>
@@ -569,9 +762,22 @@ export const TaskKanban = () => {
         </main>
       </div>
 
+      {/* Create Task Modal */}
+      {showCreateModal && (
+        <CreateTaskModal
+          onClose={() => setShowCreateModal(false)}
+          defaultStatus={createModalStatus}
+        />
+      )}
+
       {/* Task Detail Modal */}
       {selectedTask && (
-        <TaskDetailModal task={selectedTask} onClose={() => setSelectedTask(null)} />
+        <TaskDetailModal
+          task={selectedTask}
+          onClose={() => setSelectedTask(null)}
+          onStatusChange={handleStatusChange}
+          onDelete={handleDelete}
+        />
       )}
     </div>
   )
