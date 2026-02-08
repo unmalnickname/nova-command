@@ -86,8 +86,8 @@ const MetricCard = React.forwardRef<HTMLDivElement, MetricCardProps>(
 
         {/* Value */}
         <div className="flex items-baseline gap-1">
-          <span className="text-2xl font-bold text-text-primary">{value}</span>
-          {unit && <span className="text-sm text-text-muted">{unit}</span>}
+          <span className="text-2xl font-bold text-text-primary font-mono">{value}</span>
+          {unit && <span className="text-sm text-text-muted font-mono">{unit}</span>}
         </div>
 
         {/* Trend and subtitle */}
@@ -133,7 +133,7 @@ const MetricInline = React.forwardRef<HTMLDivElement, MetricInlineProps>(
         {...props}
       >
         <span className="text-sm text-text-muted">{label}</span>
-        <span className={cn('font-medium', metricColors[color])}>
+        <span className={cn('font-medium font-mono', metricColors[color])}>
           {value}
           {unit && <span className="text-text-muted ml-1">{unit}</span>}
         </span>
@@ -169,7 +169,7 @@ const MetricProgress = React.forwardRef<HTMLDivElement, MetricProgressProps>(
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs text-text-muted">{label}</span>
           {showValue && (
-            <span className="text-xs font-medium text-text-primary">
+            <span className="text-xs font-medium text-text-primary font-mono">
               {value}/{max}
             </span>
           )}

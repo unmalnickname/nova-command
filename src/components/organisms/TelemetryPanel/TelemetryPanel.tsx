@@ -168,7 +168,7 @@ export const TelemetryPanel = ({
           <div className="p-3 bg-nova-secondary rounded-lg border border-border-subtle">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs text-text-primary">Pending Operations</span>
-              <span className="text-xs font-bold text-white">{pendingTasks}</span>
+              <span className="text-xs font-bold text-white font-mono">{pendingTasks}</span>
             </div>
             <div className="w-full bg-nova-bg rounded-full h-1.5 mb-2 overflow-hidden">
               <div

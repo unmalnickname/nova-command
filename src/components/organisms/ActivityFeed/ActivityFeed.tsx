@@ -273,7 +273,7 @@ const MessageItem = ({
               )}
             </div>
           ) : (
-            <span className="text-[10px] text-text-muted/0 group-hover:text-text-muted/60 transition-colors pt-1 block text-right">
+            <span className="text-[10px] text-text-muted/0 group-hover:text-text-muted/60 transition-colors pt-1 block text-right font-mono">
               {message.timestamp.split(' ')[0]}
             </span>
           )}
@@ -305,7 +305,7 @@ const MessageItem = ({
               {message.author.isAgent && !message.author.role && (
                 <Badge variant="primary" size="sm">AI</Badge>
               )}
-              <span className="text-xs text-text-muted/60 ml-1">{message.timestamp}</span>
+              <span className="text-xs text-text-muted/60 ml-1 font-mono">{message.timestamp}</span>
               {message.isPinned && <Pin className="h-3 w-3 text-accent-warning" />}
             </div>
           )}

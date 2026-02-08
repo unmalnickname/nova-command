@@ -270,7 +270,7 @@ const MessageItem = ({ message, isGrouped }: { message: Message; isGrouped: bool
               )}
             </div>
           ) : (
-            <span className="text-[10px] text-text-muted/0 group-hover:text-text-muted/60 transition-colors pt-1 block text-right">
+            <span className="text-[10px] text-text-muted/0 group-hover:text-text-muted/60 transition-colors pt-1 block text-right font-mono">
               {message.timestamp.split(' ')[0]}
             </span>
           )}
@@ -289,7 +289,7 @@ const MessageItem = ({ message, isGrouped }: { message: Message; isGrouped: bool
               {message.author.isAgent && (
                 <Badge variant="primary" size="sm">AI</Badge>
               )}
-              <span className="text-xs text-text-muted">{message.timestamp}</span>
+              <span className="text-xs text-text-muted font-mono">{message.timestamp}</span>
               {message.isPinned && <Pin className="h-3 w-3 text-accent-warning" />}
             </div>
           )}
@@ -414,7 +414,7 @@ export const ChatChannel = ({
         {/* Date divider */}
         <div className="flex items-center gap-4 px-4 py-3">
           <div className="h-px bg-border-subtle flex-1" />
-          <span className="text-xs text-text-muted font-medium">Today, February 7, 2026</span>
+          <span className="text-xs text-text-muted font-medium font-mono">Today, February 7, 2026</span>
           <div className="h-px bg-border-subtle flex-1" />
         </div>
 
