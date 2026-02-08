@@ -123,4 +123,39 @@ export default defineSchema({
   })
     .index("by_channel", ["channelId"])
     .index("by_message", ["messageId"]),
+
+  // Agent streaming - real-time output from OpenClaw
+  agentStreams: defineTable({
+    agentId: v.id("agents"),
+    sessionKey: v.string(),
+    runId: v.string(),
+    status: v.union(v.literal("running"), v.literal("completed"), v.literal("error")),
+    prompt: v.optional(v.string()),
+    progress: v.optional(v.number()),
+    startedAt: v.number(),
+    completedAt: v.optional(v.number()),
+  })
+    .index("by_agent", ["agentId"])
+    .index("by_session", ["sessionKey"])
+    .index("by_run", ["runId"]),
+
+  // Stream chunks - individual output pieces
+  streamChunks: defineTable({
+    streamId: v.id("agentStreams"),
+    type: v.union(v.literal("thinking"), v.literal("tool_call"), v.literal("output"), v.literal("error")),
+    content: v.string(),
+    toolName: v.optional(v.string()),
+    toolArgs: v.optional(v.string()),
+    order: v.number(),
+  }).index("by_stream", ["streamId"]),
+
+  // Agent heartbeats - last seen timestamps
+  agentHeartbeats: defineTable({
+    agentId: v.id("agents"),
+    sessionKey: v.string(),
+    lastSeen: v.number(),
+    isHealthy: v.boolean(),
+  })
+    .index("by_agent", ["agentId"])
+    .index("by_session", ["sessionKey"]),
 });

@@ -12,8 +12,10 @@ import type * as agents from "../agents.js";
 import type * as categories from "../categories.js";
 import type * as channels from "../channels.js";
 import type * as debug from "../debug.js";
+import type * as http from "../http.js";
 import type * as init from "../init.js";
 import type * as messages from "../messages.js";
+import type * as openclaw from "../openclaw.js";
 import type * as seed from "../seed.js";
 import type * as tasks from "../tasks.js";
 
@@ -28,8 +30,10 @@ declare const fullApi: ApiFromModules<{
   categories: typeof categories;
   channels: typeof channels;
   debug: typeof debug;
+  http: typeof http;
   init: typeof init;
   messages: typeof messages;
+  openclaw: typeof openclaw;
   seed: typeof seed;
   tasks: typeof tasks;
 }>;
