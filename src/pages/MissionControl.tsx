@@ -3,10 +3,23 @@ import { ServerRail } from '@/components/organisms/ServerRail'
 import { ChannelSidebar } from '@/components/organisms/ChannelSidebar'
 import { ActivityFeed } from '@/components/organisms/ActivityFeed'
 import { TelemetryPanel } from '@/components/organisms/TelemetryPanel'
+import { ThreadPanel } from '@/components/organisms/ThreadPanel'
+import { ContextPanel } from '@/components/organisms/ContextPanel'
+import { DevHighlight } from '@/components/dev'
+import {
+  useAgentsForTelemetry,
+  useAgentsAsMembers,
+  useAgentMetrics,
+  useChannelMessages,
+  useMissionControlChannel,
+  useSendChannelMessage
+} from '@/hooks/useMissionControl'
 import type { Server } from '@/components/organisms/ServerRail'
-import type { Channel, ChannelCategory } from '@/components/organisms/ChannelSidebar'
+import type { ChannelCategory } from '@/components/organisms/ChannelSidebar'
 import type { Agent } from '@/components/organisms/TelemetryPanel'
 import type { ActivityMessage } from '@/components/organisms/ActivityFeed'
+import type { ThreadReply } from '@/components/organisms/ThreadPanel'
+import type { PinnedMessage, LinkedTask } from '@/components/organisms/ContextPanel'
 
 // Mock data
 const mockServers: Server[] = [
@@ -74,40 +87,25 @@ const mockCategories: ChannelCategory[] = [
   },
 ]
 
-const mockAgents: Agent[] = [
-  {
-    id: 'a1',
-    name: 'Research-Bot-01',
-    role: 'Analyst',
-    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=research',
-    status: 'online',
-    statusText: 'Thinking...',
-    activity: [30, 60, 45, 80, 50],
-  },
-  {
-    id: 'a2',
-    name: 'Coder-X',
-    role: 'Dev',
-    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=coder',
-    status: 'idle',
-    activity: [20, 20, 20, 20, 20],
-  },
-  {
-    id: 'a3',
-    name: 'Copy-Writer-Alpha',
-    role: 'Writer',
-    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=writer',
-    status: 'busy',
-    statusText: 'High Latency',
-    activity: [90, 85, 95, 80, 90],
-  },
-  {
-    id: 'a4',
-    name: 'Market-Gpt-4',
-    role: 'Marketing',
-    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=market',
-    status: 'offline',
-  },
+// Mock agents fallback (used while Convex is loading)
+const fallbackAgents: Agent[] = [
+  { id: 'loading', name: 'Loading...', role: 'Agent', status: 'offline', activity: [0, 0, 0, 0, 0] },
+]
+
+const mockPinnedMessages: PinnedMessage[] = [
+  { id: 'p1', author: 'Cmdr. Shepard', content: 'Remember: All deployments must go through the war-room voice channel for approval.', timestamp: 'Feb 5', pinned_by: 'Nova' },
+  { id: 'p2', author: 'Friday', content: 'New API rate limits: 1000 req/min for standard agents, 5000 for premium.', timestamp: 'Feb 3', pinned_by: 'Cmdr. Shepard' },
+]
+
+const mockLinkedTasks: LinkedTask[] = [
+  { id: 't1', title: 'Optimize data processing pipeline', status: 'in_progress', assignee: 'Friday', priority: 'high' },
+  { id: 't2', title: 'Update agent monitoring dashboard', status: 'backlog', priority: 'medium' },
+  { id: 't3', title: 'Fix authentication flow for voice rooms', status: 'done' },
+]
+
+const mockThreadReplies: ThreadReply[] = [
+  { id: 'r1', author: { name: 'Nova', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=nova', isAgent: true }, content: 'I can help review the PR once it\'s ready.', timestamp: '09:21 AM' },
+  { id: 'r2', author: { name: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard' }, content: 'Great teamwork! Let\'s get this deployed today.', timestamp: '09:25 AM', reactions: [{ emoji: '🚀', count: 2, reacted: true }] },
 ]
 
 const mockMessages: ActivityMessage[] = [
@@ -183,16 +181,61 @@ export const MissionControl = () => {
   const [activeServerId, setActiveServerId] = useState('1')
   const [activeChannelId, setActiveChannelId] = useState('mission')
   const [messages, setMessages] = useState(mockMessages)
+  const [threadMessage, setThreadMessage] = useState<ActivityMessage | null>(null)
+  const [showContextPanel, setShowContextPanel] = useState(false)
 
-  const handleSendMessage = (content: string) => {
-    const newMessage: ActivityMessage = {
-      id: `m${Date.now()}`,
-      type: 'system',
-      author: { name: 'YOU', role: 'Commander', color: '#5865F2' },
-      content,
-      timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+  // Convex data
+  const agents = useAgentsForTelemetry()
+  const members = useAgentsAsMembers()
+  const { activeAgents, totalAgents } = useAgentMetrics()
+
+  // Real-time messages
+  const channelId = useMissionControlChannel()
+  const convexMessages = useChannelMessages(channelId)
+  const sendMessage = useSendChannelMessage()
+
+  // Use Convex messages if available, otherwise fall back to mock
+  const displayMessages = convexMessages && convexMessages.length > 0 ? convexMessages : messages
+
+  const handleSendMessage = async (content: string) => {
+    // Send to Convex if channel exists
+    if (channelId) {
+      await sendMessage({
+        channelId,
+        authorName: 'Cmdr. Shepard',
+        authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard',
+        authorRole: 'Commander',
+        authorColor: '#5865F2',
+        isAgent: false,
+        content,
+      })
+    } else {
+      // Fall back to local state if no channel
+      const newMessage: ActivityMessage = {
+        id: `m${Date.now()}`,
+        type: 'user',
+        author: { name: 'Cmdr. Shepard', role: 'Commander', color: '#5865F2', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard' },
+        content,
+        timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      }
+      setMessages([...messages, newMessage])
     }
-    setMessages([...messages, newMessage])
+  }
+
+  const handleOpenThread = (message: ActivityMessage) => {
+    setThreadMessage(message)
+    setShowContextPanel(false) // Close context panel when opening thread
+  }
+
+  const handleCloseThread = () => {
+    setThreadMessage(null)
+  }
+
+  const handleToggleContextPanel = () => {
+    setShowContextPanel(!showContextPanel)
+    if (!showContextPanel) {
+      setThreadMessage(null) // Close thread when opening context panel
+    }
   }
 
   return (
@@ -212,26 +255,66 @@ export const MissionControl = () => {
         voiceLatency="12ms"
         voiceRegion="US-East"
       />
-      <ActivityFeed
+      <DevHighlight
+        componentName="ActivityFeed"
+        filePath="src/components/organisms/ActivityFeed"
+        changeType="added"
+        description="Main chat feed with A2UI embeds, reactions, and floating input"
+      >
+        <ActivityFeed
+          channelName="mission-control"
+          channelDescription="Primary command interface for Alpha-7 operations"
+          messages={displayMessages}
+          currentDate="Today, February 7"
+          onSendMessage={handleSendMessage}
+          typingAgents={convexMessages ? [] : ['Friday']}
+          onOpenThread={handleOpenThread}
+          onToggleContextPanel={handleToggleContextPanel}
+          showContextPanelButton={!threadMessage}
+        />
+      </DevHighlight>
+
+      {/* Thread Panel - slides in from right */}
+      <ThreadPanel
+        isOpen={!!threadMessage}
+        onClose={handleCloseThread}
+        parentMessage={threadMessage || undefined}
+        replies={mockThreadReplies}
         channelName="mission-control"
-        channelDescription="Primary command interface for Alpha-7 operations"
-        messages={messages}
-        currentDate="Today, February 7"
-        onSendMessage={handleSendMessage}
-        typingAgents={['Friday']}
+        onSendReply={(content) => console.log('Reply:', content)}
       />
-      <TelemetryPanel
-        activeAgents={12}
-        totalAgents={15}
-        costPerHour="$4.20"
-        costWarning={true}
-        agents={mockAgents}
-        pendingTasks={45}
-        taskProgress={75}
-        estimatedCompletion="12m"
-        highPriorityTasks={3}
-        systemIntegrity={98}
+
+      {/* Context Panel - slides in from right */}
+      <ContextPanel
+        isOpen={showContextPanel && !threadMessage}
+        onClose={() => setShowContextPanel(false)}
+        channelName="mission-control"
+        members={members || []}
+        pinnedMessages={mockPinnedMessages}
+        linkedTasks={mockLinkedTasks}
       />
+
+      {/* Telemetry Panel - always visible on large screens */}
+      <DevHighlight
+        componentName="TelemetryPanel"
+        filePath="src/components/organisms/TelemetryPanel"
+        changeType="modified"
+        description="Right sidebar with agent metrics and task progress"
+      >
+        <TelemetryPanel
+          activeAgents={activeAgents}
+          totalAgents={totalAgents}
+          costPerHour="$4.20"
+          costWarning={totalAgents > 10}
+          agents={agents || fallbackAgents}
+          pendingTasks={45}
+          taskProgress={75}
+          estimatedCompletion="12m"
+          highPriorityTasks={3}
+          systemIntegrity={98}
+          className="hidden xl:flex"
+        />
+      </DevHighlight>
     </div>
   )
 }

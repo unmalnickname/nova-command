@@ -1,0 +1,176 @@
+import { v } from "convex/values";
+import { query, mutation } from "./_generated/server";
+
+// Get messages for a channel
+export const listByChannel = query({
+  args: { channelId: v.id("channels") },
+  handler: async (ctx, args) => {
+    const messages = await ctx.db
+      .query("messages")
+      .withIndex("by_channel", (q) => q.eq("channelId", args.channelId))
+      .order("asc")
+      .collect();
+
+    // Get reactions for each message
+    const messagesWithReactions = await Promise.all(
+      messages.map(async (message) => {
+        const reactions = await ctx.db
+          .query("reactions")
+          .withIndex("by_message", (q) => q.eq("messageId", message._id))
+          .collect();
+
+        // Group reactions by emoji
+        const reactionCounts = reactions.reduce((acc, r) => {
+          if (!acc[r.emoji]) {
+            acc[r.emoji] = { emoji: r.emoji, count: 0, users: [] };
+          }
+          acc[r.emoji].count++;
+          acc[r.emoji].users.push(r.userId);
+          return acc;
+        }, {} as Record<string, { emoji: string; count: number; users: string[] }>);
+
+        return {
+          ...message,
+          reactions: Object.values(reactionCounts),
+          embeds: message.embeds ? JSON.parse(message.embeds) : undefined,
+        };
+      })
+    );
+
+    return messagesWithReactions;
+  },
+});
+
+// Get thread replies
+export const listThreadReplies = query({
+  args: { threadId: v.id("messages") },
+  handler: async (ctx, args) => {
+    const replies = await ctx.db
+      .query("messages")
+      .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+      .order("asc")
+      .collect();
+
+    return replies;
+  },
+});
+
+// Send a message
+export const send = mutation({
+  args: {
+    channelId: v.id("channels"),
+    authorId: v.optional(v.id("agents")),
+    authorName: v.string(),
+    authorAvatar: v.optional(v.string()),
+    authorRole: v.optional(v.string()),
+    authorColor: v.optional(v.string()),
+    isAgent: v.boolean(),
+    content: v.string(),
+    threadId: v.optional(v.id("messages")),
+    embeds: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const messageId = await ctx.db.insert("messages", {
+      channelId: args.channelId,
+      authorId: args.authorId,
+      authorName: args.authorName,
+      authorAvatar: args.authorAvatar,
+      authorRole: args.authorRole,
+      authorColor: args.authorColor,
+      isAgent: args.isAgent,
+      content: args.content,
+      threadId: args.threadId,
+      embeds: args.embeds,
+    });
+
+    return messageId;
+  },
+});
+
+// Add a reaction
+export const addReaction = mutation({
+  args: {
+    messageId: v.id("messages"),
+    emoji: v.string(),
+    userId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Check if reaction already exists
+    const existing = await ctx.db
+      .query("reactions")
+      .withIndex("by_message", (q) => q.eq("messageId", args.messageId))
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("emoji"), args.emoji),
+          q.eq(q.field("userId"), args.userId)
+        )
+      )
+      .first();
+
+    if (existing) {
+      // Remove reaction (toggle off)
+      await ctx.db.delete(existing._id);
+      return null;
+    }
+
+    // Add reaction
+    return await ctx.db.insert("reactions", {
+      messageId: args.messageId,
+      emoji: args.emoji,
+      userId: args.userId,
+    });
+  },
+});
+
+// Pin a message
+export const pin = mutation({
+  args: {
+    messageId: v.id("messages"),
+    pinnedBy: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const message = await ctx.db.get(args.messageId);
+    if (!message) throw new Error("Message not found");
+
+    // Check if already pinned
+    const existing = await ctx.db
+      .query("pinnedMessages")
+      .withIndex("by_message", (q) => q.eq("messageId", args.messageId))
+      .first();
+
+    if (existing) {
+      // Unpin
+      await ctx.db.delete(existing._id);
+      await ctx.db.patch(args.messageId, { isPinned: false });
+      return null;
+    }
+
+    // Pin
+    await ctx.db.patch(args.messageId, { isPinned: true });
+    return await ctx.db.insert("pinnedMessages", {
+      messageId: args.messageId,
+      channelId: message.channelId,
+      pinnedBy: args.pinnedBy,
+    });
+  },
+});
+
+// Get pinned messages for a channel
+export const getPinned = query({
+  args: { channelId: v.id("channels") },
+  handler: async (ctx, args) => {
+    const pinned = await ctx.db
+      .query("pinnedMessages")
+      .withIndex("by_channel", (q) => q.eq("channelId", args.channelId))
+      .collect();
+
+    const messages = await Promise.all(
+      pinned.map(async (p) => {
+        const message = await ctx.db.get(p.messageId);
+        return message ? { ...message, pinnedBy: p.pinnedBy } : null;
+      })
+    );
+
+    return messages.filter(Boolean);
+  },
+});

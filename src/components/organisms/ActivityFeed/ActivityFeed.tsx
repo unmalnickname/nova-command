@@ -3,7 +3,7 @@ import { cn } from '@/utils/cn'
 import {
   Hash, Search, Inbox, HelpCircle, PlusCircle, Mic, Smile, Send, Server, Bot,
   Code, FileText, Image as ImageIcon, Link, ExternalLink, Copy, Reply, Pin,
-  MoreHorizontal, Loader2, Sparkles
+  MoreHorizontal, Loader2, Sparkles, Users
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
@@ -67,6 +67,9 @@ export interface ActivityFeedProps {
   onSendMessage?: (message: string) => void
   mentionableAgents?: MentionableAgent[]
   typingAgents?: string[]
+  onOpenThread?: (message: ActivityMessage) => void
+  onToggleContextPanel?: () => void
+  showContextPanelButton?: boolean
   className?: string
 }
 
@@ -220,7 +223,7 @@ const MessageItem = ({
   message: ActivityMessage
   isGrouped: boolean
   onReact?: (messageId: string, emoji: string) => void
-  onReply?: (messageId: string) => void
+  onReply?: () => void
   onPin?: (messageId: string) => void
 }) => {
   const [showActions, setShowActions] = useState(false)
@@ -372,7 +375,7 @@ const MessageItem = ({
             <Smile className="h-4 w-4" />
           </button>
           <button
-            onClick={() => onReply?.(message.id)}
+            onClick={() => onReply?.()}
             className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
           >
             <Reply className="h-4 w-4" />
@@ -400,6 +403,9 @@ export const ActivityFeed = ({
   onSendMessage,
   mentionableAgents = defaultAgents,
   typingAgents = [],
+  onOpenThread,
+  onToggleContextPanel,
+  showContextPanelButton = true,
   className,
 }: ActivityFeedProps) => {
   const [inputValue, setInputValue] = useState('')
@@ -517,6 +523,14 @@ export const ActivityFeed = ({
           <button className="text-text-muted hover:text-white transition-colors">
             <HelpCircle className="h-5 w-5" />
           </button>
+          {showContextPanelButton && (
+            <button
+              onClick={onToggleContextPanel}
+              className="text-text-muted hover:text-white transition-colors p-2 hover:bg-nova-input rounded"
+            >
+              <Users className="h-5 w-5" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -541,6 +555,7 @@ export const ActivityFeed = ({
               key={message.id}
               message={message}
               isGrouped={isGrouped}
+              onReply={() => onOpenThread?.(message)}
             />
           )
         })}

@@ -114,3 +114,45 @@ kbd,
   font-weight: 600;
   letter-spacing: -0.02em;
 }
+
+/* ===== DEV OVERLAY ANIMATIONS ===== */
+
+/* Spinning border animation for DevHighlight */
+@keyframes dev-border-spin {
+  from {
+    --dev-border-angle: 0deg;
+    transform: rotate(0deg);
+  }
+  to {
+    --dev-border-angle: 360deg;
+    transform: rotate(360deg);
+  }
+}
+
+@property --dev-border-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.dev-highlight-border {
+  animation: dev-border-spin 3s linear infinite;
+}
+
+/* Glow pulse for highlighted elements */
+@keyframes dev-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(0, 229, 255, 0.3),
+                0 0 10px rgba(0, 229, 255, 0.2),
+                0 0 15px rgba(0, 229, 255, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.5),
+                0 0 20px rgba(0, 229, 255, 0.3),
+                0 0 30px rgba(0, 229, 255, 0.2);
+  }
+}
+
+.dev-glow-pulse {
+  animation: dev-glow-pulse 2s ease-in-out infinite;
+}
