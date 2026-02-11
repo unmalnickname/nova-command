@@ -1,6 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ActivityFeed } from './ActivityFeed'
 import type { ActivityMessage } from './ActivityFeed'
+import { getTodayFormatted } from '@/utils/date'
 
 const meta: Meta<typeof ActivityFeed> = {
   title: 'Organisms/ActivityFeed',
@@ -94,7 +95,7 @@ export const Default: Story = {
     channelName: 'mission-control',
     channelDescription: 'Primary command interface for Alpha-7 operations',
     messages: mockMessages,
-    currentDate: 'Today, February 7',
+    currentDate: getTodayFormatted('long'),
     typingAgents: ['Friday'],
   },
 }

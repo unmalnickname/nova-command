@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Badge, StatusBadge, PriorityBadge, CountBadge } from './Badge'
 import { Bot } from 'lucide-react'
 

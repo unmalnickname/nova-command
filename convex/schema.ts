@@ -35,7 +35,10 @@ export default defineSchema({
     lore: v.optional(v.string()),
     systemPrompt: v.optional(v.string()),
     tenantId: v.optional(v.string()),
-  }).index("by_status", ["status"]),
+    // Claude-flow integration
+    claudeFlowId: v.optional(v.string()), // Linked claude-flow agent ID
+  }).index("by_status", ["status"])
+    .index("by_claudeFlowId", ["claudeFlowId"]),
 
   // Channels - text and voice channels
   channels: defineTable({
@@ -134,7 +137,7 @@ export default defineSchema({
     .index("by_channel", ["channelId"])
     .index("by_message", ["messageId"]),
 
-  // Agent streaming - real-time output from OpenClaw
+  // Agent streaming - real-time output from OpenClaw or Claude-flow
   agentStreams: defineTable({
     agentId: v.id("agents"),
     sessionKey: v.string(),
@@ -144,10 +147,14 @@ export default defineSchema({
     progress: v.optional(v.number()),
     startedAt: v.number(),
     completedAt: v.optional(v.number()),
+    // Claude-flow integration
+    claudeFlowRunId: v.optional(v.string()), // Claude-flow specific run ID
+    source: v.optional(v.union(v.literal("manual"), v.literal("claude-flow"))), // Stream source
   })
     .index("by_agent", ["agentId"])
     .index("by_session", ["sessionKey"])
-    .index("by_run", ["runId"]),
+    .index("by_run", ["runId"])
+    .index("by_claudeFlowRun", ["claudeFlowRunId"]),
 
   // Stream chunks - individual output pieces
   streamChunks: defineTable({
@@ -168,4 +175,33 @@ export default defineSchema({
   })
     .index("by_agent", ["agentId"])
     .index("by_session", ["sessionKey"]),
+
+  // Documents - knowledge base files for Memory Base
+  documents: defineTable({
+    title: v.string(),
+    content: v.string(),
+    path: v.string(), // e.g., "/docs/getting-started.md"
+    parentId: v.optional(v.id("documents")),
+    isFolder: v.boolean(),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.string()),
+  })
+    .index("by_path", ["path"])
+    .index("by_parent", ["parentId"]),
+
+  // Standups - AI-generated daily standup summaries
+  standups: defineTable({
+    date: v.string(), // YYYY-MM-DD
+    summary: v.string(),
+    highlights: v.array(v.string()),
+    agentUpdates: v.array(v.object({
+      agentId: v.id("agents"),
+      agentName: v.string(),
+      status: v.string(),
+      tasksCompleted: v.number(),
+      tasksInProgress: v.number(),
+      summary: v.string(),
+    })),
+    generatedAt: v.number(),
+  }).index("by_date", ["date"]),
 });

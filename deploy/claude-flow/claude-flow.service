@@ -1,0 +1,44 @@
+[Unit]
+Description=Claude-Flow Orchestration Service for Nova Command
+Documentation=https://github.com/ruvnet/claude-flow
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nova
+Group=nova
+WorkingDirectory=/home/nova/.claude-flow
+
+# Environment
+EnvironmentFile=/home/nova/.claude-flow/.env.claude-flow
+
+# Doppler integration (if using Doppler for secrets)
+# ExecStartPre=/usr/local/bin/doppler secrets download --project novaops-vps --config prd --no-file --format env > /home/nova/.claude-flow/.env.secrets
+
+# Start claude-flow MCP server
+ExecStart=/home/nova/.npm-global/bin/npx claude-flow@v3alpha serve --config /home/nova/.claude-flow/claude-flow.config.json
+
+# Restart policy
+Restart=on-failure
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+# Logging
+StandardOutput=append:/home/nova/.claude-flow/logs/claude-flow.log
+StandardError=append:/home/nova/.claude-flow/logs/claude-flow.error.log
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/nova/.claude-flow /tmp/claude-flow
+PrivateTmp=true
+
+# Resource limits
+MemoryMax=2G
+CPUQuota=80%
+
+[Install]
+WantedBy=multi-user.target

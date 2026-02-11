@@ -1,0 +1,96 @@
+// Nova Command - LikeC4 Specification
+// Custom element types for AI Fleet Management
+
+specification {
+  // Standard C4 elements
+  element actor {
+    style {
+      shape person
+      color amber
+    }
+  }
+
+  element system {
+    style {
+      shape rectangle
+      color slate
+    }
+  }
+
+  element container {
+    style {
+      shape rectangle
+      color sky
+    }
+  }
+
+  element component {
+    style {
+      shape rectangle
+      color indigo
+    }
+  }
+
+  // Custom Nova Command elements
+  element agent {
+    style {
+      shape rectangle
+      color green
+    }
+  }
+
+  element database {
+    style {
+      shape cylinder
+      color amber
+    }
+  }
+
+  element service {
+    style {
+      shape rectangle
+      color muted
+    }
+  }
+
+  element page {
+    style {
+      shape rectangle
+      color sky
+    }
+  }
+
+  element cloud {
+    style {
+      shape rectangle
+      color blue
+    }
+  }
+
+  element vps {
+    style {
+      shape rectangle
+      color red
+    }
+  }
+
+  // Relationship tags
+  tag realtime
+  tag async
+  tag webhook
+  tag api
+
+  // Status tags
+  tag broken {
+    color red
+  }
+  tag mock {
+    color amber
+  }
+  tag incomplete {
+    color amber
+  }
+  tag notConfigured {
+    color red
+  }
+}

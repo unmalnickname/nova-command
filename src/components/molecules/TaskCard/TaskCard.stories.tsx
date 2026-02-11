@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { TaskCard, TaskCardCompact } from './TaskCard'
 
 const meta: Meta<typeof TaskCard> = {
@@ -182,6 +182,115 @@ export const CompactList: Story = {
         status="blocked"
         priority="critical"
       />
+    </div>
+  ),
+}
+
+// ============================================
+// SPEC INTEGRATION STORIES
+// ============================================
+
+export const WithSpecDraft: Story = {
+  args: {
+    taskId: 'NOVA-130',
+    title: 'Add dark mode to settings',
+    description: 'Implement a dark mode toggle in the settings page.',
+    priority: 'medium',
+    hasSpec: true,
+    specStatus: 'draft',
+    assignees: [
+      { id: '1', name: 'Friday', avatarSrc: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', isAI: true },
+    ],
+    onSpecClick: () => alert('Opening spec preview...'),
+  },
+}
+
+export const WithSpecApproved: Story = {
+  args: {
+    taskId: 'NOVA-131',
+    title: 'Implement user authentication',
+    description: 'Add OAuth2 with Google and GitHub.',
+    priority: 'high',
+    hasSpec: true,
+    specStatus: 'approved',
+    assignees: [
+      { id: '1', name: 'Nova', avatarSrc: 'https://api.dicebear.com/7.x/bottts/svg?seed=nova', isAI: true },
+    ],
+    onSpecClick: () => alert('Opening spec preview...'),
+  },
+}
+
+export const WithSpecInProgress: Story = {
+  args: {
+    taskId: 'NOVA-132',
+    title: 'Refactor API client module',
+    description: 'Consolidate API calls with better error handling.',
+    priority: 'medium',
+    isAITask: true,
+    hasSpec: true,
+    specStatus: 'in_progress',
+    specProgress: { completed: 3, total: 8 },
+    assignees: [
+      { id: '1', name: 'Friday', avatarSrc: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', isAI: true },
+    ],
+    onSpecClick: () => alert('Opening spec preview...'),
+  },
+}
+
+export const WithSpecCompleted: Story = {
+  args: {
+    taskId: 'NOVA-133',
+    title: 'Fix memory leak in worker threads',
+    priority: 'critical',
+    hasSpec: true,
+    specStatus: 'completed',
+    specProgress: { completed: 4, total: 4 },
+    assignees: [
+      { id: '1', name: 'Shuri', avatarSrc: 'https://api.dicebear.com/7.x/bottts/svg?seed=shuri', isAI: true },
+    ],
+    tags: ['bugfix', 'performance'],
+  },
+}
+
+export const SpecWorkflow: Story = {
+  render: () => (
+    <div className="space-y-4">
+      <h3 className="text-sm font-medium text-text-muted">OpenSpec Integration Workflow</h3>
+      <div className="space-y-3">
+        <TaskCard
+          taskId="NOVA-140"
+          title="Add notifications system"
+          description="User requested: @Friday add push notifications"
+          hasSpec={true}
+          specStatus="draft"
+          priority="medium"
+          tags={['feature']}
+          onSpecClick={() => alert('Review spec before approval')}
+        />
+        <TaskCard
+          taskId="NOVA-141"
+          title="Implement caching layer"
+          hasSpec={true}
+          specStatus="in_progress"
+          specProgress={{ completed: 2, total: 6 }}
+          isAITask={true}
+          assignees={[
+            { id: '1', name: 'Friday', avatarSrc: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', isAI: true },
+          ]}
+          onSpecClick={() => alert('View execution progress')}
+        />
+        <TaskCard
+          taskId="NOVA-142"
+          title="Update documentation"
+          hasSpec={true}
+          specStatus="completed"
+          specProgress={{ completed: 3, total: 3 }}
+          assignees={[
+            { id: '1', name: 'Loki', avatarSrc: 'https://api.dicebear.com/7.x/bottts/svg?seed=loki', isAI: true },
+          ]}
+          tags={['docs']}
+        />
+      </div>
     </div>
   ),
 }

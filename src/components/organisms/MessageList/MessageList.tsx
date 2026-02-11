@@ -60,16 +60,27 @@ const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
   ) => {
     const [inputValue, setInputValue] = React.useState('')
     const [isInputFocused, setIsInputFocused] = React.useState(false)
+    const [isNearBottom, setIsNearBottom] = React.useState(true)
     const scrollRef = React.useRef<HTMLDivElement>(null)
     const bottomRef = React.useRef<HTMLDivElement>(null)
     const inputRef = React.useRef<HTMLInputElement>(null)
 
-    // Auto-scroll to bottom
+    // Track scroll position to respect user reading history
+    const handleScroll = React.useCallback(() => {
+      const viewport = scrollRef.current?.parentElement
+      if (viewport) {
+        const { scrollTop, scrollHeight, clientHeight } = viewport
+        // Consider "near bottom" if within 100px of bottom
+        setIsNearBottom(scrollHeight - scrollTop - clientHeight < 100)
+      }
+    }, [])
+
+    // Auto-scroll to bottom only if user is near bottom
     React.useEffect(() => {
-      if (autoScroll && bottomRef.current) {
+      if (autoScroll && bottomRef.current && isNearBottom) {
         bottomRef.current.scrollIntoView({ behavior: 'smooth' })
       }
-    }, [messages, autoScroll])
+    }, [messages, autoScroll, isNearBottom])
 
     const handleSend = () => {
       if (inputValue.trim() && onSendMessage) {
@@ -93,7 +104,7 @@ const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
       >
         {/* Messages area */}
         <ScrollArea.Root className="flex-1 overflow-hidden">
-          <ScrollArea.Viewport className="h-full w-full" ref={scrollRef}>
+          <ScrollArea.Viewport className="h-full w-full" ref={scrollRef} onScroll={handleScroll}>
             <div className="p-4 pb-20 space-y-4">
               {messages.length === 0 && !loading && (
                 <div className="flex items-center justify-center h-32 text-text-muted">
@@ -148,6 +159,22 @@ const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
             <ScrollArea.Thumb className="flex-1 bg-nova-input rounded-full relative" />
           </ScrollArea.Scrollbar>
         </ScrollArea.Root>
+
+        {/* Scroll to bottom button */}
+        {!isNearBottom && (
+          <button
+            onClick={() => {
+              bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+              setIsNearBottom(true)
+            }}
+            className="absolute bottom-24 right-4 p-2 bg-accent-primary text-white rounded-full shadow-lg hover:bg-accent-primary/90 transition-all animate-in fade-in slide-in-from-bottom-2"
+            aria-label="Scroll to bottom"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+          </button>
+        )}
 
         {/* Input bar - Floating */}
         {showInput && (

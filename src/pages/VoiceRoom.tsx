@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { cn } from '@/utils/cn'
 import {
   Radio, Hash, Lock, Mic, MicOff, PhoneOff, Settings, Users,
-  Volume2, VolumeX, ScreenShare, MessageSquare, MoreVertical
+  Volume2, VolumeX, ScreenShare, MessageSquare, MoreVertical,
+  MessageCircle, Ban, Crown, X
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { useToast } from '@/contexts/ToastContext'
 
 interface Participant {
   id: string
@@ -49,14 +52,16 @@ const mockParticipants: Participant[] = [
   { id: 'p4', name: 'Analyst', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=analyst', role: 'human', isMuted: true },
 ]
 
+const waveHeights = [65, 42, 88, 35, 73]
+
 const WaveAnimation = () => (
   <div className="flex items-center gap-0.5 h-5">
-    {[1, 2, 3, 4, 5].map((i) => (
+    {waveHeights.map((height, i) => (
       <div
         key={i}
         className="w-0.5 bg-accent-cyan rounded-full animate-pulse"
         style={{
-          height: `${20 + Math.random() * 80}%`,
+          height: `${height}%`,
           animationDelay: `${i * 0.1}s`,
         }}
       />
@@ -65,9 +70,97 @@ const WaveAnimation = () => (
 )
 
 export const VoiceRoom = () => {
+  const { navigate } = useNavigation()
+  const toast = useToast()
   const [isMuted, setIsMuted] = useState(false)
   const [isDeafened, setIsDeafened] = useState(false)
-  const [_activeChannel] = useState('1')
+  const [isScreenSharing, setIsScreenSharing] = useState(false)
+  const [activeChannelId, setActiveChannelId] = useState('1')
+  const [isConnected, setIsConnected] = useState(true)
+  const [selectedParticipant, setSelectedParticipant] = useState<Participant | null>(null)
+  const [showParticipantMenu, setShowParticipantMenu] = useState(false)
+
+  // Use mock data for voice channels (Convex voice API not yet implemented)
+  const channels = mockChannels
+  const activeChannel = channels.find((c: VoiceChannel) => c.id === activeChannelId)
+
+  // Use mock participants (Convex voice API not yet implemented)
+  const participants: Participant[] = activeChannel?.participants || mockParticipants
+
+  // Handle participant click - show actions menu
+  const handleParticipantClick = (participant: Participant) => {
+    try {
+      setSelectedParticipant(participant)
+      setShowParticipantMenu(true)
+    } catch (error) {
+      toast.error('Failed to open participant menu', error instanceof Error ? error.message : 'Please try again')
+    }
+  }
+
+  // Participant actions
+  const handleMuteParticipant = (participant: Participant) => {
+    try {
+      toast.info(
+        `${participant.isMuted ? 'Unmuted' : 'Muted'} ${participant.name}`,
+        'Voice channel permissions updated'
+      )
+      // In a real app, this would call a Convex mutation
+      setShowParticipantMenu(false)
+    } catch (error) {
+      toast.error('Failed to update mute status', error instanceof Error ? error.message : 'Please try again')
+    }
+  }
+
+  const handleMessageParticipant = (participant: Participant) => {
+    try {
+      toast.info('Opening conversation', `Starting DM with ${participant.name}`)
+      navigate('channels')
+      setShowParticipantMenu(false)
+    } catch (error) {
+      toast.error('Failed to open conversation', error instanceof Error ? error.message : 'Please try again')
+    }
+  }
+
+  const handleViewProfile = (participant: Participant) => {
+    try {
+      if (participant.role === 'agent') {
+        navigate('agents')
+        toast.info('Viewing agent profile', `Opened ${participant.name} in Agent Codex`)
+      } else {
+        toast.info('Viewing profile', `Viewing ${participant.name}'s profile`)
+      }
+      setShowParticipantMenu(false)
+    } catch (error) {
+      toast.error('Failed to view profile', error instanceof Error ? error.message : 'Please try again')
+    }
+  }
+
+  const handleHangUp = () => {
+    try {
+      setIsConnected(false)
+      toast.info('Disconnecting from voice channel', 'Returning to mission control...')
+      // Navigate back to mission control after disconnect
+      setTimeout(() => {
+        navigate('mission')
+      }, 500)
+    } catch (error) {
+      toast.error('Failed to disconnect', error instanceof Error ? error.message : 'Please try again')
+    }
+  }
+
+  const handleChannelClick = (channelId: string) => {
+    try {
+      const channel = mockChannels.find(c => c.id === channelId)
+      if (channel?.type === 'voice') {
+        setActiveChannelId(channelId)
+        toast.success('Channel switched', `Connected to ${channel.name}`)
+      } else if (channel?.type === 'locked') {
+        toast.warning('Channel locked', 'You do not have permission to join this channel')
+      }
+    } catch (error) {
+      toast.error('Failed to switch channel', error instanceof Error ? error.message : 'Please try again')
+    }
+  }
 
   return (
     <div className="h-screen flex bg-nova-bg overflow-hidden">
@@ -92,23 +185,24 @@ export const VoiceRoom = () => {
             {mockChannels.map((channel) => (
               <div
                 key={channel.id}
+                onClick={() => handleChannelClick(channel.id)}
                 className={cn(
                   'group flex flex-col gap-1 p-2 rounded-lg cursor-pointer transition-colors',
-                  channel.isActive
+                  channel.id === activeChannelId
                     ? 'bg-nova-input border border-accent-primary/30 shadow-[0_0_10px_rgba(88,101,242,0.3)]'
                     : 'hover:bg-nova-secondary'
                 )}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    {channel.type === 'voice' && <Radio className={cn('h-5 w-5', channel.isActive ? 'text-accent-primary' : 'text-text-muted')} />}
+                    {channel.type === 'voice' && <Radio className={cn('h-5 w-5', channel.id === activeChannelId ? 'text-accent-primary' : 'text-text-muted')} />}
                     {channel.type === 'text' && <Hash className="h-5 w-5 text-text-muted group-hover:text-white" />}
                     {channel.type === 'locked' && <Lock className="h-5 w-5 text-text-muted group-hover:text-white" />}
-                    <span className={cn('text-sm font-medium', channel.isActive ? 'text-white font-bold' : 'text-text-muted group-hover:text-white')}>
+                    <span className={cn('text-sm font-medium', channel.id === activeChannelId ? 'text-white font-bold' : 'text-text-muted group-hover:text-white')}>
                       {channel.name}
                     </span>
                   </div>
-                  {channel.isActive && <span className="size-2 rounded-full bg-accent-success" />}
+                  {channel.id === activeChannelId && <span className="size-2 rounded-full bg-accent-success" />}
                 </div>
 
                 {/* Nested Participants Preview */}
@@ -141,12 +235,23 @@ export const VoiceRoom = () => {
               </div>
             </div>
             <div className="flex gap-1">
-              <button className="p-1.5 hover:bg-nova-input rounded text-white">
-                <Mic className="h-4 w-4" />
-              </button>
-              <button className="p-1.5 hover:bg-nova-input rounded text-white">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setIsMuted(!isMuted)}
+                title={isMuted ? "Unmute" : "Mute"}
+                className={isMuted ? "text-accent-danger" : "text-white"}
+              >
+                {isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => navigate('settings')}
+                title="Settings"
+              >
                 <Settings className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -159,10 +264,11 @@ export const VoiceRoom = () => {
           <div className="flex items-center gap-4">
             <Radio className="h-6 w-6 text-accent-primary" />
             <div>
-              <h2 className="text-white font-bold text-lg tracking-tight">General Command</h2>
+              <h2 className="text-white font-bold text-lg tracking-tight">{activeChannel?.name || 'General Command'}</h2>
               <div className="flex items-center gap-2 text-xs text-text-muted">
                 <span className="flex items-center gap-1">
-                  <span className="size-1.5 rounded-full bg-accent-success" /> Live
+                  <span className={cn('size-1.5 rounded-full', isConnected ? 'bg-accent-success' : 'bg-accent-danger')} />
+                  {isConnected ? 'Live' : 'Disconnected'}
                 </span>
                 <span>•</span>
                 <span>Latency: 24ms</span>
@@ -172,29 +278,45 @@ export const VoiceRoom = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <button className="p-2 hover:bg-nova-input rounded-lg text-text-muted hover:text-white transition-colors">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => navigate('agents')}
+              title="View Participants"
+            >
               <Users className="h-5 w-5" />
-            </button>
-            <button className="p-2 hover:bg-nova-input rounded-lg text-text-muted hover:text-white transition-colors">
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => navigate('channels')}
+              title="Text Chat"
+            >
               <MessageSquare className="h-5 w-5" />
-            </button>
-            <button className="p-2 hover:bg-nova-input rounded-lg text-text-muted hover:text-white transition-colors">
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => navigate('settings')}
+              title="More Options"
+            >
               <MoreVertical className="h-5 w-5" />
-            </button>
+            </Button>
           </div>
         </header>
 
         {/* Participant Grid */}
         <div className="flex-1 p-8 overflow-y-auto">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
-            {mockParticipants.map((participant) => (
+            {participants.map((participant) => (
               <div
                 key={participant.id}
+                onClick={() => handleParticipantClick(participant)}
                 className={cn(
-                  'relative flex flex-col items-center p-6 rounded-2xl border transition-all',
+                  'relative flex flex-col items-center p-6 rounded-2xl border transition-all cursor-pointer',
                   participant.isSpeaking
                     ? 'bg-accent-cyan/5 border-accent-cyan/30 shadow-[0_0_20px_rgba(0,229,255,0.2)]'
-                    : 'bg-nova-secondary/50 border-border-subtle hover:border-accent-primary/30'
+                    : 'bg-nova-secondary/50 border-border-subtle hover:border-accent-primary/30 hover:bg-nova-secondary'
                 )}
               >
                 {/* Speaking Ring */}
@@ -265,15 +387,130 @@ export const VoiceRoom = () => {
             {isDeafened ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
           </Button>
 
-          <Button variant="ghost" className="size-14 rounded-full p-0">
+          <Button
+            variant={isScreenSharing ? 'secondary' : 'ghost'}
+            onClick={() => setIsScreenSharing(!isScreenSharing)}
+            className={cn(
+              'size-14 rounded-full p-0',
+              isScreenSharing && 'bg-accent-success/20 text-accent-success border-accent-success/30'
+            )}
+          >
             <ScreenShare className="h-6 w-6" />
           </Button>
 
-          <Button className="size-14 rounded-full p-0 bg-accent-danger hover:bg-accent-danger/80">
+          <Button
+            onClick={handleHangUp}
+            className={cn(
+              'size-14 rounded-full p-0',
+              isConnected
+                ? 'bg-accent-danger hover:bg-accent-danger/80'
+                : 'bg-nova-input text-text-muted'
+            )}
+            disabled={!isConnected}
+          >
             <PhoneOff className="h-6 w-6" />
           </Button>
         </div>
       </main>
+
+      {/* Participant Actions Modal */}
+      {showParticipantMenu && selectedParticipant && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowParticipantMenu(false)}>
+          <div
+            className="bg-nova-secondary border border-border-subtle rounded-xl p-6 w-80 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Participant Header */}
+            <div className="flex items-center gap-4 mb-6">
+              <div className="relative">
+                <Avatar
+                  src={selectedParticipant.avatar}
+                  alt={selectedParticipant.name}
+                  size="lg"
+                  className={cn(
+                    'ring-2',
+                    selectedParticipant.role === 'agent' ? 'ring-accent-primary' : 'ring-accent-success'
+                  )}
+                />
+                <div className={cn(
+                  'absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full text-[8px] font-bold uppercase',
+                  selectedParticipant.role === 'agent' ? 'bg-accent-primary' : 'bg-accent-success'
+                )}>
+                  {selectedParticipant.role === 'agent' ? 'AI' : 'Human'}
+                </div>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-white font-bold text-lg">{selectedParticipant.name}</h3>
+                <p className="text-text-muted text-sm">
+                  {selectedParticipant.isSpeaking ? '🔊 Speaking' : selectedParticipant.isMuted ? '🔇 Muted' : '👂 Listening'}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setShowParticipantMenu(false)}
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+
+            {/* Actions */}
+            <div className="space-y-2">
+              <Button
+                variant="ghost"
+                onClick={() => handleViewProfile(selectedParticipant)}
+                className="w-full h-auto justify-start gap-3 py-3"
+              >
+                <Users className="h-5 w-5" />
+                <span>View Profile</span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                onClick={() => handleMessageParticipant(selectedParticipant)}
+                className="w-full h-auto justify-start gap-3 py-3"
+              >
+                <MessageCircle className="h-5 w-5" />
+                <span>Send Message</span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                onClick={() => handleMuteParticipant(selectedParticipant)}
+                className="w-full h-auto justify-start gap-3 py-3"
+              >
+                {selectedParticipant.isMuted ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+                <span>{selectedParticipant.isMuted ? 'Unmute' : 'Mute'}</span>
+              </Button>
+
+              {selectedParticipant.role === 'agent' && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    navigate('agents')
+                    setShowParticipantMenu(false)
+                  }}
+                  className="w-full h-auto justify-start gap-3 py-3 text-accent-primary hover:text-accent-primary/80"
+                >
+                  <Crown className="h-5 w-5" />
+                  <span>View in Agent Codex</span>
+                </Button>
+              )}
+
+              <div className="border-t border-border-subtle my-2" />
+
+              <Button
+                variant="ghost"
+                onClick={() => setShowParticipantMenu(false)}
+                className="w-full h-auto justify-start gap-3 py-3 text-accent-danger hover:text-accent-danger hover:bg-accent-danger/10"
+              >
+                <Ban className="h-5 w-5" />
+                <span>Kick from Channel</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

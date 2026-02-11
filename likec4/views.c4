@@ -1,0 +1,860 @@
+// Nova Command - Diagram Views
+// Complete Architecture Views - 30+ Total
+
+views {
+  // ═══════════════════════════════════════════════════════════════
+  // LAYERED ARCHITECTURE VIEWS
+  // ═══════════════════════════════════════════════════════════════
+
+  view allLayers {
+    title '8-Layer Architecture - Complete Stack'
+    description 'All layers stacked with communication protocols'
+
+    include
+      layer1_users,
+      layer2_presentation,
+      layer3_state,
+      layer4_api,
+      layer5_data,
+      layer6_orchestration,
+      layer7_ai,
+      layer8_external
+
+    style layer1_users {
+      color amber
+    }
+    style layer2_presentation {
+      color sky
+    }
+    style layer3_state {
+      color indigo
+    }
+    style layer4_api {
+      color blue
+    }
+    style layer5_data {
+      color green
+    }
+    style layer6_orchestration {
+      color red
+    }
+    style layer7_ai {
+      color slate
+    }
+    style layer8_external {
+      color muted
+    }
+  }
+
+  view layerDetails {
+    title '8-Layer Architecture - Detailed'
+    description 'All layers with internal components'
+
+    include
+      layer1_users.*,
+      layer2_presentation.*,
+      layer3_state.*,
+      layer4_api.*,
+      layer5_data.*,
+      layer6_orchestration.*,
+      layer7_ai.*,
+      layer8_external.*
+  }
+
+  view layer1Detail of layer1_users {
+    title 'Layer 1: Users'
+    description 'Human actors - Fleet Commander, Developer, External User'
+
+    include
+      layer1_users.*,
+      layer2_presentation,
+      layer8_external.telegram,
+      layer8_external.mattermost
+  }
+
+  view layer2Detail of layer2_presentation {
+    title 'Layer 2: Presentation'
+    description 'React UI - 9 Pages, Atomic Components'
+
+    include
+      layer1_users,
+      layer2_presentation.*,
+      layer3_state
+  }
+
+  view layer3Detail of layer3_state {
+    title 'Layer 3: State Management'
+    description 'React Contexts and Custom Hooks'
+
+    include
+      layer2_presentation,
+      layer3_state.*,
+      layer4_api
+  }
+
+  view layer4Detail of layer4_api {
+    title 'Layer 4: API Gateway'
+    description 'Convex Mutations, Queries, Subscriptions, Actions'
+
+    include
+      layer3_state,
+      layer4_api.*,
+      layer5_data,
+      layer6_orchestration
+  }
+
+  view layer5Detail of layer5_data {
+    title 'Layer 5: Data Storage'
+    description 'Convex Database - 16 Tables'
+
+    include
+      layer4_api,
+      layer5_data.*,
+      layer8_external.convexCloud
+  }
+
+  view layer6Detail of layer6_orchestration {
+    title 'Layer 6: Orchestration'
+    description 'VPS - Claude-Flow, OpenSpec, OpenClaw'
+
+    include
+      layer4_api,
+      layer6_orchestration.*,
+      layer7_ai,
+      layer8_external
+  }
+
+  view layer7Detail of layer7_ai {
+    title 'Layer 7: AI Execution'
+    description 'Together AI (Kimi K2.5) and Anthropic (Claude)'
+
+    include
+      layer6_orchestration,
+      layer7_ai.*
+  }
+
+  view layer8Detail of layer8_external {
+    title 'Layer 8: External Services'
+    description 'Telegram, Mattermost, Doppler, Convex Cloud'
+
+    include
+      layer6_orchestration,
+      layer8_external.*
+  }
+
+  // Protocol-specific views
+  view protocolWebSocket {
+    title 'WebSocket Connections'
+    description 'Real-time data flow via WebSocket'
+
+    include
+      layer3_state.hooks,
+      layer4_api.subscriptions,
+      layer5_data,
+      layer8_external.convexCloud
+
+    style layer4_api.subscriptions {
+      color green
+    }
+  }
+
+  view protocolHTTP {
+    title 'HTTP/REST Connections'
+    description 'Request-response APIs'
+
+    include
+      layer4_api.mutations,
+      layer4_api.queries,
+      layer4_api.actions,
+      layer6_orchestration,
+      layer7_ai,
+      layer8_external
+
+    style layer4_api.actions {
+      color amber
+    }
+  }
+
+  view protocolWebhooks {
+    title 'Webhook Callbacks'
+    description 'Async notifications from VPS to Backend'
+
+    include
+      layer4_api.mutations,
+      layer6_orchestration.claudeFlow,
+      layer6_orchestration.openSpec
+
+    style layer6_orchestration.claudeFlow {
+      color green
+    }
+  }
+
+
+  // ═══════════════════════════════════════════════════════════════
+  // LEVEL 1: SYSTEM CONTEXT
+  // ═══════════════════════════════════════════════════════════════
+
+  view index {
+    title 'Nova Command - Complete System'
+    description 'All systems and their relationships'
+
+    include *
+  }
+
+  view systemContext of novaCommand {
+    title 'Nova Command - System Context'
+    description 'High-level view of the AI Fleet Management Platform'
+
+    include
+      fleetCommander,
+      developer,
+      externalUser,
+      novaCommand,
+      vpsServices,
+      togetherAI,
+      doppler,
+      telegram,
+      mattermost,
+      agentRoster
+
+    style novaCommand {
+      color green
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LEVEL 2: CONTAINER VIEWS
+  // ═══════════════════════════════════════════════════════════════
+
+  view containers of novaCommand {
+    title 'Nova Command - Containers'
+    description 'Frontend, Backend, Testing infrastructure'
+
+    include
+      fleetCommander,
+      developer,
+      novaCommand.frontend,
+      novaCommand.backend,
+      novaCommand.testing,
+      vpsServices,
+      togetherAI
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LEVEL 3: COMPONENT VIEWS
+  // ═══════════════════════════════════════════════════════════════
+
+  view frontendComponents of novaCommand.frontend {
+    title 'Frontend - React Components'
+    description 'UI pages, navigation, and state management'
+
+    include
+      novaCommand.frontend.*,
+      novaCommand.backend
+  }
+
+  view backendComponents of novaCommand.backend {
+    title 'Backend - Convex Database'
+    description 'All 15 database tables and services'
+
+    include
+      novaCommand.backend.*,
+      novaCommand.frontend
+  }
+
+  view vpsComponents of vpsServices {
+    title 'VPS Services - Hostinger'
+    description 'Claude-Flow, OpenSpec, OpenClaw with internal components'
+
+    include
+      vpsServices.*,
+      novaCommand.backend,
+      togetherAI,
+      telegram,
+      mattermost
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // SPEC LIFECYCLE (State Machine)
+  // ═══════════════════════════════════════════════════════════════
+
+  view specLifecycle {
+    title 'Spec Lifecycle - State Machine'
+    description 'Draft → Approved → In Progress → Completed → Archived'
+
+    include
+      novaCommand.backend.specDraft,
+      novaCommand.backend.specApproved,
+      novaCommand.backend.specInProgress,
+      novaCommand.backend.specCompleted,
+      novaCommand.backend.specRejected,
+      novaCommand.backend.specArchived
+
+    style novaCommand.backend.specDraft {
+      color amber
+    }
+    style novaCommand.backend.specApproved {
+      color sky
+    }
+    style novaCommand.backend.specInProgress {
+      color indigo
+    }
+    style novaCommand.backend.specCompleted {
+      color green
+    }
+    style novaCommand.backend.specRejected {
+      color red
+    }
+    style novaCommand.backend.specArchived {
+      color slate
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // AGENT ROSTER
+  // ═══════════════════════════════════════════════════════════════
+
+  view agentRosterView of agentRoster {
+    title 'Agent Roster - AI Team'
+    description 'All available AI agents and their specializations'
+
+    include
+      agentRoster.*,
+      vpsServices.claudeFlow,
+      togetherAI.kimiK25
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // OPENCLAW INTEGRATION
+  // ═══════════════════════════════════════════════════════════════
+
+  view openClawIntegration {
+    title 'OpenClaw - External Messaging'
+    description 'Telegram and Mattermost integration flow'
+
+    include
+      externalUser,
+      telegram,
+      mattermost,
+      vpsServices.openClaw,
+      vpsServices.openClaw.telegramBot,
+      vpsServices.openClaw.mattermostBot,
+      vpsServices.openClaw.messageRouter,
+      vpsServices.claudeFlow
+
+    style vpsServices.openClaw {
+      color green
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // TESTING INFRASTRUCTURE
+  // ═══════════════════════════════════════════════════════════════
+
+  view testingInfrastructure of novaCommand.testing {
+    title 'Testing Infrastructure'
+    description 'Vitest, Playwright, Storybook, and supporting tools'
+
+    include
+      developer,
+      novaCommand.testing.*,
+      novaCommand.frontend
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // CI/CD PIPELINE
+  // ═══════════════════════════════════════════════════════════════
+
+  view cicdPipeline of cicd {
+    title 'CI/CD Pipeline'
+    description 'Build, test, and deployment flow'
+
+    include
+      developer,
+      cicd.*,
+      convexCloud
+
+    style cicd.linting {
+      color amber
+    }
+    style cicd.buildStep {
+      color green
+    }
+    style cicd.convexDeploy {
+      color sky
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // KNOWLEDGE BASE / MEMORY
+  // ═══════════════════════════════════════════════════════════════
+
+  view knowledgeBaseFlow of knowledgeBase {
+    title 'Knowledge Base - Semantic Search'
+    description 'Document ingestion, embedding, and search flow'
+
+    include
+      novaCommand.frontend.memoryBase,
+      novaCommand.backend.documentsTable,
+      knowledgeBase.*
+
+    style knowledgeBase.vectorEmbedding {
+      color indigo
+    }
+    style knowledgeBase.hnswIndex {
+      color green
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // ERROR HANDLING
+  // ═══════════════════════════════════════════════════════════════
+
+  view errorHandlingFlow of errorHandling {
+    title 'Error Handling - Recovery Mechanisms'
+    description 'Retry, deduplication, cleanup, and user notifications'
+
+    include
+      errorHandling.*,
+      novaCommand.frontend.errorBoundary,
+      novaCommand.frontend.toastContext,
+      novaCommand.backend,
+      vpsServices.claudeFlow,
+      vpsServices.openSpec
+
+    style errorHandling.retryMechanism {
+      color amber
+    }
+    style errorHandling.fallbackUI {
+      color red
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // CLAUDE-FLOW HOOKS
+  // ═══════════════════════════════════════════════════════════════
+
+  view claudeFlowHooks {
+    title 'Claude-Flow Hooks System'
+    description 'Pre/post hooks for learning and optimization'
+
+    include
+      vpsServices.claudeFlow.preTaskHook,
+      vpsServices.claudeFlow.postTaskHook,
+      vpsServices.claudeFlow.preEditHook,
+      vpsServices.claudeFlow.postEditHook,
+      vpsServices.claudeFlow.preCommandHook,
+      vpsServices.claudeFlow.postCommandHook,
+      vpsServices.claudeFlow.modelRouter,
+      vpsServices.claudeFlow.memoryStore,
+      vpsServices.claudeFlow.swarmCoordinator
+
+    style vpsServices.claudeFlow.modelRouter {
+      color indigo
+    }
+    style vpsServices.claudeFlow.memoryStore {
+      color green
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // CHANNEL ARCHITECTURE
+  // ═══════════════════════════════════════════════════════════════
+
+  view channelArchitecture {
+    title 'Channel Architecture'
+    description 'Text, voice, and locked channel types'
+
+    include
+      novaCommand.frontend.channelView,
+      novaCommand.frontend.textChannel,
+      novaCommand.frontend.voiceChannel,
+      novaCommand.frontend.lockedChannel,
+      novaCommand.backend.channelsTable,
+      novaCommand.backend.categoriesTable,
+      novaCommand.backend.messagesTable,
+      novaCommand.backend.voiceRoomsTable
+
+    style novaCommand.frontend.textChannel {
+      color sky
+    }
+    style novaCommand.frontend.voiceChannel {
+      color green
+    }
+    style novaCommand.frontend.lockedChannel {
+      color red
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // STREAMING ARCHITECTURE
+  // ═══════════════════════════════════════════════════════════════
+
+  view streamingArchitecture {
+    title 'Agent Streaming Architecture'
+    description 'Real-time agent output streaming flow'
+
+    include
+      novaCommand.frontend.voiceRoom,
+      novaCommand.backend.agentsTable,
+      novaCommand.backend.agentStreamsTable,
+      novaCommand.backend.streamChunksTable,
+      novaCommand.backend.agentHeartbeatsTable,
+      novaCommand.backend.subscriptions,
+      vpsServices.claudeFlow,
+      togetherAI.kimiK25
+
+    style novaCommand.backend.agentStreamsTable {
+      color green
+    }
+    style novaCommand.backend.streamChunksTable {
+      color sky
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // STANDUP GENERATION
+  // ═══════════════════════════════════════════════════════════════
+
+  view standupGeneration {
+    title 'Daily Standup Generation'
+    description 'AI-generated standup reports from agent activity'
+
+    include
+      novaCommand.frontend.dailyStandup,
+      novaCommand.backend.standupsTable,
+      novaCommand.backend.agentsTable,
+      novaCommand.backend.tasksTable,
+      novaCommand.backend.activitiesTable,
+      agentRoster
+
+    style novaCommand.backend.standupsTable {
+      color green
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // OPENSPEC INTERNALS
+  // ═══════════════════════════════════════════════════════════════
+
+  view openSpecInternals {
+    title 'OpenSpec - Specification Generation'
+    description 'Spec generator, checklist builder, and storage'
+
+    include
+      fleetCommander,
+      novaCommand.frontend.channelView,
+      vpsServices.openSpec.*,
+      vpsServices.claudeFlow
+
+    style vpsServices.openSpec.specGenerator {
+      color indigo
+    }
+    style vpsServices.openSpec.activeSpecs {
+      color green
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // FLOW DIAGRAMS
+  // ═══════════════════════════════════════════════════════════════
+
+  view taskDelegationFlow {
+    title 'Task Delegation Flow'
+    description 'What happens when you @mention an agent'
+
+    include
+      fleetCommander,
+      novaCommand.frontend.channelView,
+      novaCommand.backend.messagesTable,
+      novaCommand.backend.mutations,
+      vpsServices.openSpec,
+      vpsServices.claudeFlow,
+      agentRoster.friday,
+      togetherAI.kimiK25
+
+    style vpsServices.openSpec {
+      color amber
+    }
+    style vpsServices.claudeFlow {
+      color green
+    }
+  }
+
+  view realtimeFlow {
+    title 'Real-Time Update Flow'
+    description 'How progress flows from AI to UI'
+
+    include
+      togetherAI.kimiK25,
+      vpsServices.claudeFlow,
+      novaCommand.backend.subscriptions,
+      novaCommand.backend.agentStreamsTable,
+      novaCommand.frontend.voiceRoom,
+      novaCommand.frontend.taskKanban
+
+    style novaCommand.backend.subscriptions {
+      color green
+    }
+  }
+
+  view agentLifecycle {
+    title 'Agent Lifecycle'
+    description 'Agent status and streaming'
+
+    include
+      novaCommand.frontend.agentCodex,
+      novaCommand.frontend.agentFactory,
+      novaCommand.backend.agentsTable,
+      novaCommand.backend.agentStreamsTable,
+      novaCommand.backend.streamChunksTable,
+      novaCommand.backend.agentHeartbeatsTable,
+      vpsServices.claudeFlow
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // DATA ARCHITECTURE
+  // ═══════════════════════════════════════════════════════════════
+
+  view dataArchitecture {
+    title 'Data Architecture - All Tables'
+    description 'Complete Convex database schema (15 tables)'
+
+    include
+      novaCommand.backend.serversTable,
+      novaCommand.backend.categoriesTable,
+      novaCommand.backend.channelsTable,
+      novaCommand.backend.agentsTable,
+      novaCommand.backend.tasksTable,
+      novaCommand.backend.messagesTable,
+      novaCommand.backend.reactionsTable,
+      novaCommand.backend.agentStreamsTable,
+      novaCommand.backend.streamChunksTable,
+      novaCommand.backend.agentHeartbeatsTable,
+      novaCommand.backend.documentsTable,
+      novaCommand.backend.standupsTable,
+      novaCommand.backend.voiceRoomsTable,
+      novaCommand.backend.pinnedMessagesTable,
+      novaCommand.backend.activitiesTable,
+      novaCommand.backend.taskCommentsTable
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // UI NAVIGATION
+  // ═══════════════════════════════════════════════════════════════
+
+  view uiNavigation {
+    title 'UI Navigation Structure'
+    description 'All pages and navigation flow'
+
+    include
+      novaCommand.frontend.serverRail,
+      novaCommand.frontend.sidebar,
+      novaCommand.frontend.commandPalette,
+      novaCommand.frontend.missionControl,
+      novaCommand.frontend.agentCodex,
+      novaCommand.frontend.channelView,
+      novaCommand.frontend.taskKanban,
+      novaCommand.frontend.voiceRoom,
+      novaCommand.frontend.memoryBase,
+      novaCommand.frontend.agentFactory,
+      novaCommand.frontend.dailyStandup,
+      novaCommand.frontend.settings,
+      novaCommand.frontend.navigationContext,
+      novaCommand.frontend.toastContext,
+      novaCommand.frontend.errorBoundary
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // DEPLOYMENT VIEW
+  // ═══════════════════════════════════════════════════════════════
+
+  view deployment {
+    title 'Deployment Architecture'
+    description 'Where things run - Local, VPS, Cloud'
+
+    include
+      novaCommand.frontend,
+      novaCommand.backend,
+      novaCommand.testing,
+      vpsServices,
+      togetherAI,
+      doppler,
+      convexCloud,
+      telegram,
+      mattermost
+
+    style novaCommand.frontend {
+      color sky
+    }
+    style novaCommand.backend {
+      color indigo
+    }
+    style vpsServices {
+      color red
+    }
+    style togetherAI {
+      color green
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // SECRETS & SECURITY
+  // ═══════════════════════════════════════════════════════════════
+
+  view secretsManagement {
+    title 'Secrets Management'
+    description 'Doppler integration for secure credential storage'
+
+    include
+      doppler,
+      doppler.secrets,
+      vpsServices,
+      novaCommand.backend,
+      agentRoster.sentinel
+
+    style doppler {
+      color amber
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // SYSTEM HEALTH - BROKEN/DISCONNECTED FEATURES
+  // ═══════════════════════════════════════════════════════════════
+
+  view systemHealth of brokenFeatures {
+    title 'System Health - Broken Features'
+    description 'Features that are mock-only, incomplete, or disconnected'
+
+    include
+      brokenFeatures.*,
+      missingEnvVars.*
+
+    style brokenFeatures.voiceChannelsBroken {
+      color red
+    }
+    style brokenFeatures.serverInvitesBroken {
+      color red
+    }
+    style brokenFeatures.voiceMutationsBroken {
+      color red
+    }
+    style brokenFeatures.standupApiBroken {
+      color amber
+    }
+    style brokenFeatures.memoryBaseBroken {
+      color amber
+    }
+    style brokenFeatures.claudeFlowConfigBroken {
+      color red
+    }
+    style brokenFeatures.agentDeployBroken {
+      color amber
+    }
+    style brokenFeatures.streamManagementBroken {
+      color amber
+    }
+    style missingEnvVars.anthropicApiKey {
+      color red
+    }
+    style missingEnvVars.claudeFlowUrl {
+      color red
+    }
+    style missingEnvVars.claudeFlowApiKey {
+      color red
+    }
+  }
+
+  view brokenVoice {
+    title 'Voice System - BROKEN'
+    description 'Voice channels use mock data only - no LiveKit'
+
+    include
+      novaCommand.frontend.voiceRoom,
+      novaCommand.frontend.voiceChannel,
+      novaCommand.backend.voiceRoomsTable,
+      brokenFeatures.voiceChannelsBroken,
+      brokenFeatures.voiceMutationsBroken,
+      brokenFeatures.streamManagementBroken
+
+    style brokenFeatures.voiceChannelsBroken {
+      color red
+    }
+    style brokenFeatures.voiceMutationsBroken {
+      color red
+    }
+  }
+
+  view brokenIntegrations {
+    title 'External Integrations - NOT CONFIGURED'
+    description 'Claude-Flow and API integrations missing configuration'
+
+    include
+      vpsServices.claudeFlow,
+      novaCommand.frontend.agentFactory,
+      novaCommand.frontend.dailyStandup,
+      brokenFeatures.claudeFlowConfigBroken,
+      brokenFeatures.agentDeployBroken,
+      brokenFeatures.standupApiBroken,
+      missingEnvVars.*
+
+    style brokenFeatures.claudeFlowConfigBroken {
+      color red
+    }
+    style missingEnvVars.anthropicApiKey {
+      color red
+    }
+    style missingEnvVars.claudeFlowUrl {
+      color red
+    }
+  }
+
+  view brokenFallbacks {
+    title 'Features in Fallback Mode'
+    description 'Features using mock data as fallback'
+
+    include
+      novaCommand.frontend.memoryBase,
+      novaCommand.frontend.dailyStandup,
+      novaCommand.backend.standupsTable,
+      novaCommand.backend.documentsTable,
+      brokenFeatures.memoryBaseBroken,
+      brokenFeatures.standupApiBroken
+
+    style brokenFeatures.memoryBaseBroken {
+      color amber
+    }
+    style brokenFeatures.standupApiBroken {
+      color amber
+    }
+  }
+
+  view affectedPages {
+    title 'Affected Pages Overview'
+    description 'UI pages impacted by broken features'
+
+    include
+      novaCommand.frontend.voiceRoom,
+      novaCommand.frontend.agentFactory,
+      novaCommand.frontend.memoryBase,
+      novaCommand.frontend.dailyStandup,
+      novaCommand.frontend.settings,
+      brokenFeatures.*
+
+    style novaCommand.frontend.voiceRoom {
+      color red
+    }
+    style novaCommand.frontend.agentFactory {
+      color amber
+    }
+    style novaCommand.frontend.memoryBase {
+      color amber
+    }
+    style novaCommand.frontend.dailyStandup {
+      color amber
+    }
+    style novaCommand.frontend.settings {
+      color red
+    }
+  }
+}

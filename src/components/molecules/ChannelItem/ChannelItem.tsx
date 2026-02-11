@@ -26,7 +26,7 @@ export interface ChannelItemProps
   /** Channel name */
   name: string
   /** Channel type */
-  type?: 'text' | 'voice'
+  type?: 'text' | 'voice' | 'locked'
   /** Unread message count */
   unreadCount?: number
   /** Is channel locked/private */
@@ -49,7 +49,7 @@ const ChannelItem = React.forwardRef<HTMLDivElement, ChannelItemProps>(
     },
     ref
   ) => {
-    const Icon = type === 'voice' ? Volume2 : Hash
+    const Icon = type === 'voice' ? Volume2 : type === 'locked' ? Lock : Hash
     const hasUnread = unreadCount && unreadCount > 0
 
     return (
@@ -116,7 +116,7 @@ export interface VoiceParticipantProps extends React.HTMLAttributes<HTMLDivEleme
 }
 
 const VoiceParticipant = React.forwardRef<HTMLDivElement, VoiceParticipantProps>(
-  ({ className, name, avatarSrc, speaking, muted, deafened, ...props }, ref) => {
+  ({ className, name, avatarSrc, speaking, muted, ...props }, ref) => {
     return (
       <div
         ref={ref}

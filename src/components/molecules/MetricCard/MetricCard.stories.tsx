@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { MetricCard, MetricInline, MetricProgress } from './MetricCard'
 import { Activity, DollarSign, Users, Zap, Clock } from 'lucide-react'
 

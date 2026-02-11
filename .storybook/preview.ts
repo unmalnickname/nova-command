@@ -16,10 +16,17 @@ const preview: Preview = {
        color: /(background|color)$/i,
        date: /Date$/i,
       },
+      expanded: true, // Show all controls expanded by default
     },
     a11y: {
       test: 'todo'
-    }
+    },
+    docs: {
+      toc: true, // Enable table of contents
+      source: {
+        state: 'open', // Show source code by default
+      },
+    },
   },
 };
 

@@ -1,0 +1,326 @@
+// Nova Command - Layered Architecture
+// Shows all 8 layers and communication protocols between them
+
+model {
+  // ═══════════════════════════════════════════════════════════════
+  // LAYER 1: USER LAYER (Top)
+  // ═══════════════════════════════════════════════════════════════
+
+  layer1_users = system 'Layer 1: Users' {
+    description 'Human actors interacting with the system'
+
+    fleetCmdr = actor 'Fleet Commander' {
+      description 'Primary user - manages AI fleet via web UI'
+    }
+
+    dev = actor 'Developer' {
+      description 'Builds and tests Nova Command'
+    }
+
+    extUser = actor 'External User' {
+      description 'Interacts via Telegram or Mattermost'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LAYER 2: PRESENTATION LAYER
+  // ═══════════════════════════════════════════════════════════════
+
+  layer2_presentation = system 'Layer 2: Presentation' {
+    description 'React UI - Pages and Components'
+    technology 'React 19, TypeScript, Tailwind CSS'
+
+    pages = container 'Pages' {
+      description '9 main pages'
+      technology 'React Router'
+
+      missionCtrl = page 'MissionControl'
+      agentCodex = page 'AgentCodex'
+      channelView = page 'ChannelView'
+      taskKanban = page 'TaskKanban'
+      voiceRoom = page 'VoiceRoom'
+      memoryBase = page 'MemoryBase'
+      agentFactory = page 'AgentFactory'
+      dailyStandup = page 'DailyStandup'
+      settings = page 'Settings'
+    }
+
+    components = container 'Components' {
+      description 'Atomic design components'
+      technology 'React Components'
+
+      atoms = component 'Atoms' {
+        description 'Button, Avatar, Badge, Input, Tooltip'
+      }
+      molecules = component 'Molecules' {
+        description 'TaskCard, MessageBubble, StatusIndicator'
+      }
+      organisms = component 'Organisms' {
+        description 'ServerRail, Sidebar, CommandPalette'
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LAYER 3: STATE MANAGEMENT LAYER
+  // ═══════════════════════════════════════════════════════════════
+
+  layer3_state = system 'Layer 3: State Management' {
+    description 'React Contexts and Custom Hooks'
+    technology 'React Context API'
+
+    contexts = container 'Contexts' {
+      description 'Global state providers'
+
+      navContext = component 'NavigationContext' {
+        description 'Current server, channel, routing'
+      }
+      toastContext = component 'ToastContext' {
+        description 'Notification queue'
+      }
+      themeContext = component 'ThemeContext' {
+        description 'Dark/light mode'
+      }
+      devContext = component 'DevContext' {
+        description 'Development utilities'
+      }
+    }
+
+    hooks = container 'Custom Hooks' {
+      description 'Data fetching and mutations'
+      technology 'React Hooks + Convex'
+
+      useAgents = component 'useAgents' {
+        description 'Agent CRUD operations'
+      }
+      useTasks = component 'useTasks' {
+        description 'Task management'
+      }
+      useMessages = component 'useMessages' {
+        description 'Chat messaging'
+      }
+      useChannels = component 'useChannels' {
+        description 'Channel operations'
+      }
+      useClaudeFlow = component 'useClaudeFlow' {
+        description 'Claude-Flow integration'
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LAYER 4: API LAYER
+  // ═══════════════════════════════════════════════════════════════
+
+  layer4_api = system 'Layer 4: API Gateway' {
+    description 'Convex Functions - Mutations, Queries, Subscriptions'
+    technology 'Convex SDK'
+
+    mutations = service 'Mutations' {
+      description 'Write operations (create, update, delete)'
+      technology 'HTTP POST via Convex SDK'
+    }
+
+    queries = service 'Queries' {
+      description 'Read operations (get, list, search)'
+      technology 'HTTP GET via Convex SDK'
+    }
+
+    subscriptions = service 'Subscriptions' {
+      description 'Real-time data sync'
+      technology 'WebSocket via Convex SDK'
+    }
+
+    actions = service 'Actions' {
+      description 'External API calls (Claude-Flow, OpenSpec)'
+      technology 'HTTP POST + External APIs'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LAYER 5: DATA LAYER
+  // ═══════════════════════════════════════════════════════════════
+
+  layer5_data = system 'Layer 5: Data Storage' {
+    description 'Convex Database - 16 Tables'
+    technology 'Convex Cloud (rare-bloodhound-226)'
+
+    coreTables = container 'Core Tables' {
+      servers = database 'servers'
+      channels = database 'channels'
+      categories = database 'categories'
+      agents = database 'agents'
+      tasks = database 'tasks'
+      messages = database 'messages'
+    }
+
+    streamTables = container 'Streaming Tables' {
+      agentStreams = database 'agentStreams'
+      streamChunks = database 'streamChunks'
+      agentHeartbeats = database 'agentHeartbeats'
+    }
+
+    auxTables = container 'Auxiliary Tables' {
+      documents = database 'documents'
+      standups = database 'standups'
+      activities = database 'activities'
+      reactions = database 'reactions'
+      voiceRooms = database 'voiceRooms'
+      pinnedMessages = database 'pinnedMessages'
+      taskComments = database 'taskComments'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LAYER 6: ORCHESTRATION LAYER
+  // ═══════════════════════════════════════════════════════════════
+
+  layer6_orchestration = system 'Layer 6: Orchestration' {
+    description 'VPS Backend - Agent Orchestration'
+    technology 'Hostinger VPS (8GB RAM)'
+
+    claudeFlow = service 'Claude-Flow' {
+      description 'Agent lifecycle, swarm coordination'
+      technology 'Node.js + MCP Protocol'
+
+      hooks = component 'Hooks System' {
+        description 'Pre/post task, edit, command hooks'
+      }
+      modelRouter = component 'Model Router' {
+        description 'Haiku/Sonnet/Opus routing (ADR-026)'
+      }
+      swarm = component 'Swarm Coordinator' {
+        description 'Multi-agent orchestration'
+      }
+      memory = component 'Memory Store' {
+        description 'HNSW vector memory'
+      }
+    }
+
+    openSpec = service 'OpenSpec' {
+      description 'Specification generation'
+      technology 'Node.js CLI'
+
+      specGen = component 'Spec Generator'
+      checklist = component 'Checklist Builder'
+    }
+
+    openClaw = service 'OpenClaw' {
+      description 'External messaging bots'
+      technology 'v2026.1.30'
+
+      telegramBot = component 'Telegram Bot'
+      mattermostBot = component 'Mattermost Bot'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LAYER 7: AI EXECUTION LAYER
+  // ═══════════════════════════════════════════════════════════════
+
+  layer7_ai = system 'Layer 7: AI Execution' {
+    description 'LLM APIs for task execution'
+    technology 'Cloud AI Services'
+
+    togetherAI = cloud 'Together AI' {
+      description 'Primary LLM provider'
+      technology 'api.together.xyz'
+
+      kimiK25 = agent 'Kimi K2.5' {
+        description 'Main execution model'
+      }
+    }
+
+    anthropic = cloud 'Anthropic' {
+      description 'Standup generation'
+      technology 'api.anthropic.com'
+
+      claude = agent 'Claude API' {
+        description 'Text generation for standups'
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LAYER 8: EXTERNAL SERVICES LAYER (Bottom)
+  // ═══════════════════════════════════════════════════════════════
+
+  layer8_external = system 'Layer 8: External Services' {
+    description 'Third-party integrations'
+    technology 'External APIs'
+
+    telegram = cloud 'Telegram' {
+      description 'External messaging'
+      technology 'Bot API (HTTPS)'
+    }
+
+    mattermost = cloud 'Mattermost' {
+      description 'Team chat'
+      technology 'REST API (localhost:8065)'
+    }
+
+    doppler = cloud 'Doppler' {
+      description 'Secrets management'
+      technology 'REST API (novaops-vps/prd)'
+    }
+
+    convexCloud = cloud 'Convex Cloud' {
+      description 'Managed database'
+      technology 'WebSocket + HTTPS'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // INTER-LAYER COMMUNICATION PROTOCOLS
+  // ═══════════════════════════════════════════════════════════════
+
+  // Layer 1 → Layer 2: Browser Events
+  layer1_users.fleetCmdr -> layer2_presentation.pages 'Browser Events (click, input, navigation)'
+  layer1_users.dev -> layer2_presentation 'Browser Events + DevTools'
+  layer1_users.extUser -> layer8_external.telegram 'Telegram Client (HTTPS)'
+  layer1_users.extUser -> layer8_external.mattermost 'Mattermost Client (HTTPS)'
+
+  // Layer 2 → Layer 3: React Props & Context
+  layer2_presentation.pages -> layer3_state.contexts 'React Context (useContext)'
+  layer2_presentation.pages -> layer3_state.hooks 'React Hooks (useState, useEffect)'
+  layer2_presentation.components -> layer3_state.contexts 'React Context (useContext)'
+
+  // Layer 3 → Layer 4: Convex SDK
+  layer3_state.hooks.useAgents -> layer4_api.mutations 'Convex SDK (useMutation)'
+  layer3_state.hooks.useAgents -> layer4_api.queries 'Convex SDK (useQuery)'
+  layer3_state.hooks.useTasks -> layer4_api.mutations 'Convex SDK (useMutation)'
+  layer3_state.hooks.useTasks -> layer4_api.subscriptions 'Convex SDK (useQuery - reactive)'
+  layer3_state.hooks.useMessages -> layer4_api.subscriptions 'Convex SDK (useQuery - reactive)'
+  layer3_state.hooks.useClaudeFlow -> layer4_api.actions 'Convex SDK (useAction)'
+
+  // Layer 4 → Layer 5: Convex Internal
+  layer4_api.mutations -> layer5_data.coreTables 'Convex Internal (db.insert, db.patch)'
+  layer4_api.queries -> layer5_data.coreTables 'Convex Internal (db.query)'
+  layer4_api.subscriptions -> layer5_data 'Convex Internal (reactive queries)'
+
+  // Layer 4 → Layer 6: HTTP/REST
+  layer4_api.actions -> layer6_orchestration.claudeFlow 'HTTP POST (REST API)'
+  layer4_api.actions -> layer6_orchestration.openSpec 'HTTP POST (REST API)'
+
+  // Layer 6 ↔ Layer 4: Webhooks
+  layer6_orchestration.claudeFlow -> layer4_api.mutations 'HTTP POST (Webhook callback)'
+
+  // Layer 6 → Layer 7: LLM APIs
+  layer6_orchestration.claudeFlow -> layer7_ai.togetherAI.kimiK25 'HTTP POST (Together AI API)'
+  layer6_orchestration.openSpec -> layer7_ai.togetherAI.kimiK25 'HTTP POST (Together AI API)'
+
+  // Layer 4 → Layer 7: Direct LLM (Standups)
+  layer4_api.actions -> layer7_ai.anthropic.claude 'HTTP POST (Anthropic API)'
+
+  // Layer 6 → Layer 8: External APIs
+  layer6_orchestration.openClaw.telegramBot -> layer8_external.telegram 'HTTPS (Telegram Bot API)'
+  layer6_orchestration.openClaw.mattermostBot -> layer8_external.mattermost 'HTTP (Mattermost REST API)'
+  layer6_orchestration -> layer8_external.doppler 'HTTPS (Doppler API)'
+
+  // Layer 5 ↔ Layer 8: Cloud Hosting
+  layer5_data -> layer8_external.convexCloud 'WebSocket (real-time sync)'
+
+  // Internal Layer 6 communication
+  layer6_orchestration.claudeFlow -> layer6_orchestration.openSpec 'HTTP (internal)'
+  layer6_orchestration.openClaw -> layer6_orchestration.claudeFlow 'MCP Protocol'
+}

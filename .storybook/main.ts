@@ -7,9 +7,9 @@ const config: StorybookConfig = {
   ],
   "addons": [
     "@chromatic-com/storybook",
+    "@storybook/addon-docs",
     "@storybook/addon-vitest",
     "@storybook/addon-a11y",
-    "@storybook/addon-docs",
     "@storybook/addon-onboarding"
   ],
   "framework": "@storybook/react-vite"

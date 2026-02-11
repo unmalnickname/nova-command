@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ThreadPanel } from './ThreadPanel'
 import type { ActivityMessage } from '../ActivityFeed/ActivityFeed'
 import type { ThreadReply } from './ThreadPanel'

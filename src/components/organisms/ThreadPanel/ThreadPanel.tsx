@@ -7,6 +7,7 @@ import {
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
+import { EmptyState } from '@/components/atoms/EmptyState'
 import type { ActivityMessage, Reaction } from '../ActivityFeed/ActivityFeed'
 
 export interface ThreadReply {
@@ -193,10 +194,9 @@ export const ThreadPanel = ({
                 {parentMessage.isPinned && <Pin className="h-3 w-3 text-accent-warning" />}
               </div>
 
-              <div
-                className="text-sm text-text-primary leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: parentMessage.content }}
-              />
+              <div className="text-sm text-text-primary leading-relaxed whitespace-pre-wrap">
+                {parentMessage.content}
+              </div>
 
               {/* Reply count */}
               <div className="mt-3 flex items-center gap-2 text-xs text-accent-primary">
@@ -211,10 +211,12 @@ export const ThreadPanel = ({
       {/* Replies */}
       <div className="flex-1 overflow-y-auto">
         {replies.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-48 text-text-muted">
-            <Reply className="h-8 w-8 mb-2 opacity-50" />
-            <p className="text-sm">No replies yet</p>
-            <p className="text-xs opacity-60">Be the first to reply</p>
+          <div className="flex-1 flex items-center justify-center">
+            <EmptyState
+              icon={<Reply className="h-8 w-8" />}
+              title="No replies yet"
+              description="Be the first to reply"
+            />
           </div>
         ) : (
           <div className="divide-y divide-border-subtle/50">

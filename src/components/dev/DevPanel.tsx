@@ -17,6 +17,7 @@ import {
   Navigation,
 } from 'lucide-react'
 import { useState } from 'react'
+import { EmptyState } from '@/components/atoms/EmptyState'
 
 export function DevPanel() {
   const {
@@ -251,13 +252,13 @@ export function DevPanel() {
                   {/* Changes list */}
                   <div className="max-h-64 overflow-y-auto">
                     {changes.length === 0 ? (
-                      <div className="px-4 py-8 text-center text-text-muted text-xs">
-                        <FileCode size={24} className="mx-auto mb-2 opacity-50" />
-                        <p>No changes tracked yet</p>
-                        <p className="text-[10px] mt-1">
-                          Wrap components with{' '}
-                          <code className="bg-nova-input px-1 rounded">&lt;DevHighlight&gt;</code>
-                        </p>
+                      <div className="py-4">
+                        <EmptyState
+                          variant="compact"
+                          icon={<FileCode className="h-6 w-6" />}
+                          title="No changes tracked"
+                          description="Wrap components with DevHighlight"
+                        />
                       </div>
                     ) : (
                       <div className="divide-y divide-border-subtle">

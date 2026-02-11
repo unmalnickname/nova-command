@@ -1,0 +1,190 @@
+import { Meta, Canvas, Controls, Story, ArgTypes } from '@storybook/blocks'
+import * as ButtonStories from './Button.stories'
+
+<Meta of={ButtonStories} />
+
+# Button
+
+The Button component is the primary interaction element in Nova Command. It supports multiple visual variants, sizes, and states while maintaining full accessibility compliance.
+
+## Overview
+
+<Canvas of={ButtonStories.Primary} />
+
+<Controls />
+
+## Behavior Contract
+
+### Interaction States
+
+| State | Visual | Behavior |
+|-------|--------|----------|
+| **Default** | Normal opacity | Clickable, focusable |
+| **Hover** | Slight background change | Visual feedback only |
+| **Focus** | Ring outline (`ring-2 ring-accent-primary/50`) | Keyboard navigable |
+| **Active** | Scale down slightly (`scale-[0.98]`) | Press feedback |
+| **Loading** | Spinner + "Loading..." text | Click prevented, maintains layout |
+| **Disabled** | 50% opacity, `pointer-events-none` | Click prevented, not focusable |
+
+### Expected Behaviors
+
+1. **Click Handling**: Triggers `onClick` when clicked and not in loading/disabled state
+2. **Keyboard Activation**: Activates on both `Enter` and `Space` keys
+3. **Loading State**: Shows spinner animation, prevents all interactions
+4. **Composition**: `asChild` prop allows rendering as different element while keeping button styles
+5. **Icon Support**: Supports text-only, icon-only, and combined text+icon content
+
+### Accessibility Requirements
+
+- ✅ Must be focusable via keyboard (Tab navigation)
+- ✅ Must show visible focus ring
+- ✅ Must activate on Enter and Space keys
+- ✅ Must have `aria-label` when using icon-only variant
+- ✅ Loading state must be announced to screen readers
+- ✅ Disabled state must use native `disabled` attribute
+
+## Variants
+
+### Primary
+
+Used for main call-to-action actions.
+
+<Canvas of={ButtonStories.Primary} />
+
+### Secondary
+
+Used for secondary actions that need emphasis but aren't primary.
+
+<Canvas of={ButtonStories.Secondary} />
+
+### Ghost
+
+Used for subtle actions, often in toolbars or when background contrast isn't needed.
+
+<Canvas of={ButtonStories.Ghost} />
+
+### Danger
+
+Used for destructive actions that require user caution.
+
+<Canvas of={ButtonStories.Danger} />
+
+### Success
+
+Used for positive confirmation actions.
+
+<Canvas of={ButtonStories.Success} />
+
+### Outline
+
+Used for actions that need borders but less emphasis than primary.
+
+<Canvas of={ButtonStories.Outline} />
+
+### Link
+
+Used for navigation-like actions within content.
+
+<Canvas of={ButtonStories.Ghost} />
+
+## Sizes
+
+<Canvas of={ButtonStories.AllSizes} />
+
+| Size | Height | Use Case |
+|------|--------|----------|
+| `sm` | 32px | Compact UIs, dense lists |
+| `md` | 36px | Default, most actions |
+| `lg` | 40px | Important actions |
+| `xl` | 48px | Hero actions, mobile touch |
+| `icon` | 36×36px | Icon-only buttons |
+| `icon-sm` | 32×32px | Compact toolbars |
+| `icon-lg` | 40×40px | Touch-friendly icons |
+
+## Usage Patterns
+
+### With Icon
+
+<Canvas of={ButtonStories.WithIcon} />
+
+### Icon Only
+
+Always provide `aria-label` for icon-only buttons.
+
+<Canvas of={ButtonStories.IconOnly} />
+
+### Loading State
+
+<Canvas of={ButtonStories.Loading} />
+
+### Disabled State
+
+<Canvas of={ButtonStories.Disabled} />
+
+## Behavior Tests
+
+The following stories verify component behavior through automated testing:
+
+### Click Behavior
+
+Verifies that clicking triggers the onClick handler.
+
+<Canvas of={ButtonStories.ClickBehavior} />
+
+### Loading Prevents Click
+
+Verifies that clicks are blocked while loading.
+
+<Canvas of={ButtonStories.LoadingPreventsClick} />
+
+### Disabled Prevents Click
+
+Verifies that clicks are blocked when disabled.
+
+<Canvas of={ButtonStories.DisabledPreventsClick} />
+
+### Keyboard Accessible
+
+Verifies Tab navigation and Enter/Space activation.
+
+<Canvas of={ButtonStories.KeyboardAccessible} />
+
+### Focus Visible
+
+Verifies visible focus ring on keyboard focus.
+
+<Canvas of={ButtonStories.FocusVisible} />
+
+## API Reference
+
+<ArgTypes of={ButtonStories} />
+
+## Implementation Notes
+
+### Using `asChild` for Composition
+
+The `asChild` prop allows you to render the button as a different element while maintaining button styling. This is useful for integrating with routing libraries:
+
+```tsx
+import { Link } from 'react-router-dom'
+
+<Button asChild variant="ghost">
+  <Link to="/settings">Settings</Link>
+</Button>
+```
+
+### Loading State Best Practices
+
+- Always show loading state for async operations
+- The button maintains its layout to prevent UI shifts
+- Text changes to "Loading..." automatically when no children provided
+
+### Icon-Only Accessibility
+
+Always provide an accessible label:
+
+```tsx
+<Button size="icon" aria-label="Add new agent">
+  <Plus className="h-4 w-4" />
+</Button>
+```

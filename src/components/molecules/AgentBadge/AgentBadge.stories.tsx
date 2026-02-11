@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AgentBadge, AgentBadgeCompact } from './AgentBadge'
 
 const meta: Meta<typeof AgentBadge> = {
@@ -149,6 +149,77 @@ export const MentionDropdown: Story = {
           className="w-full"
         />
       ))}
+    </div>
+  ),
+}
+
+// ============================================
+// CLAUDE-FLOW INTEGRATION STORIES
+// ============================================
+
+export const LinkedToClaudeFlow: Story = {
+  args: {
+    name: 'Friday',
+    role: 'Strategic Analysis AI',
+    avatarSrc: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday',
+    status: 'online',
+    claudeFlowId: 'cf-agent-friday-001',
+    variant: 'card',
+  },
+}
+
+export const ExecutingSpec: Story = {
+  args: {
+    name: 'Friday',
+    role: 'Strategic Analysis AI',
+    avatarSrc: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday',
+    status: 'processing',
+    claudeFlowId: 'cf-agent-friday-001',
+    isExecuting: true,
+    runId: 'cf-run-abc123',
+    currentSpec: 'add-dark-mode',
+    executionProgress: { completed: 3, total: 8 },
+    variant: 'card',
+  },
+}
+
+export const ClaudeFlowAgentList: Story = {
+  render: () => (
+    <div className="flex flex-col gap-2 w-80">
+      <AgentBadge
+        name="Friday"
+        role="Strategic Analysis"
+        avatarSrc="https://api.dicebear.com/7.x/bottts/svg?seed=friday"
+        status="processing"
+        claudeFlowId="cf-agent-friday-001"
+        isExecuting={true}
+        currentSpec="add-dark-mode"
+        executionProgress={{ completed: 5, total: 8 }}
+        variant="interactive"
+      />
+      <AgentBadge
+        name="Nova"
+        role="Lead Coordinator"
+        avatarSrc="https://api.dicebear.com/7.x/bottts/svg?seed=nova"
+        status="online"
+        claudeFlowId="cf-agent-nova-001"
+        variant="interactive"
+      />
+      <AgentBadge
+        name="Shuri"
+        role="Product Manager"
+        avatarSrc="https://api.dicebear.com/7.x/bottts/svg?seed=shuri"
+        status="idle"
+        claudeFlowId="cf-agent-shuri-001"
+        variant="interactive"
+      />
+      <AgentBadge
+        name="Loki"
+        role="Content Creator"
+        avatarSrc="https://api.dicebear.com/7.x/bottts/svg?seed=loki"
+        status="offline"
+        variant="interactive"
+      />
     </div>
   ),
 }

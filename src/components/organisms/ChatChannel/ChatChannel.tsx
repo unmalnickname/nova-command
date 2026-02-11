@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { cn } from '@/utils/cn'
+import { formatDateDivider } from '@/utils/date'
 import {
   Hash, Search, Bell, Pin, Users, PlusCircle, Smile,
   Send, Mic, Bot, Sparkles, MoreHorizontal,
@@ -49,7 +50,7 @@ interface Message {
   isPinned?: boolean
 }
 
-interface ChatChannelProps {
+export interface ChatChannelProps {
   channelName?: string
   channelDescription?: string
   memberCount?: number
@@ -74,7 +75,7 @@ const mockMessages: Message[] = [
     embeds: [{
       type: 'card',
       title: 'System Status',
-      description: 'All 4 agents connected. Latency: 12ms. Memory: 2.4GB/8GB.',
+      description: 'All agents connected. Latency: 12ms. Memory: 2.4GB/8GB.',
       actions: [{ label: 'View Details' }, { label: 'Run Diagnostics', primary: true }]
     }]
   },
@@ -464,7 +465,7 @@ export const ChatChannel = ({
         {/* Date divider */}
         <div className="flex items-center gap-4 px-4 py-3">
           <div className="h-px bg-border-subtle flex-1" />
-          <span className="text-xs text-text-muted font-medium font-mono">Today, February 7, 2026</span>
+          <span className="text-xs text-text-muted font-medium font-mono">{formatDateDivider()}</span>
           <div className="h-px bg-border-subtle flex-1" />
         </div>
 

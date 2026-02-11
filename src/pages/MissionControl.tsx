@@ -1,398 +1,469 @@
 import { useState } from 'react'
-import { ServerRail } from '@/components/organisms/ServerRail'
-import { ChannelSidebar } from '@/components/organisms/ChannelSidebar'
-import { ActivityFeed } from '@/components/organisms/ActivityFeed'
-import { TelemetryPanel } from '@/components/organisms/TelemetryPanel'
-import { ThreadPanel } from '@/components/organisms/ThreadPanel'
-import { ContextPanel } from '@/components/organisms/ContextPanel'
+import { getTodayFormatted } from '@/utils/date'
 import { DevHighlight } from '@/components/dev'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { Button } from '@/components/atoms/Button'
+import { Avatar } from '@/components/atoms/Avatar'
+import { Badge } from '@/components/atoms/Badge'
+import { ActivityFeed } from '@/components/organisms/ActivityFeed'
+
+// Feature hooks
 import {
   useAgentsForTelemetry,
-  useAgentsAsMembers,
   useAgentMetrics,
+} from '@/features/agents/hooks'
+import {
   useChannelMessages,
-  useMissionControlChannel,
-  useSendChannelMessage,
-  useAddMessageReaction,
-  usePinMessageMutation,
-  useThreadRepliesHook,
-  usePinnedChannelMessages,
+} from '@/features/messages/hooks'
+import {
+  useChannelByName,
+} from '@/features/channels/hooks'
+import {
   useLinkedChannelTasks,
-  useCategoriesWithChannels,
-  useServersForRail,
-  useSetActiveServerMutation,
-} from '@/hooks/useMissionControl'
+} from '@/features/tasks/hooks'
+
+import { useClaudeFlowTelemetry } from '@/hooks/useClaudeFlow'
+
+// Mock data
+import {
+  fallbackAgents,
+  mockMessages,
+} from '@/mocks'
+
+// Types
 import type { Id } from '../../convex/_generated/dataModel'
-import type { Server } from '@/components/organisms/ServerRail'
-import type { ChannelCategory } from '@/components/organisms/ChannelSidebar'
-import type { Agent } from '@/components/organisms/TelemetryPanel'
-import type { ActivityMessage } from '@/components/organisms/ActivityFeed'
-import type { ThreadReply } from '@/components/organisms/ThreadPanel'
-import type { PinnedMessage, LinkedTask } from '@/components/organisms/ContextPanel'
 
-// Fallback servers (used while Convex is loading)
-const fallbackServers: Server[] = [
-  { id: '1', name: 'Alpha-7', isActive: true },
-  { id: '2', name: 'Beta-2' },
-  { id: '3', name: 'Gamma-7' },
-]
 
-const mockCategories: ChannelCategory[] = [
-  {
-    id: 'general',
-    name: 'General',
-    channels: [
-      { id: 'announcements', name: 'announcements', type: 'locked' },
-      { id: 'general', name: 'general', type: 'text', unread: true },
-      { id: 'introductions', name: 'introductions', type: 'text' },
-    ],
-  },
-  {
-    id: 'ops',
-    name: 'Operations',
-    channels: [
-      { id: 'mission', name: 'mission-control', type: 'text', hasAlert: true },
-      { id: 'alerts', name: 'alerts-log', type: 'text', unread: true },
-      { id: 'budget', name: 'budget-tracking', type: 'text' },
-      { id: 'deployments', name: 'deployments', type: 'text' },
-    ],
-  },
-  {
-    id: 'dev',
-    name: 'Development',
-    channels: [
-      { id: 'dev-tasks', name: 'dev-tasks', type: 'text', unread: true },
-      { id: 'code-review', name: 'code-review', type: 'text' },
-      { id: 'bugs', name: 'bug-reports', type: 'text', hasAlert: true },
-      { id: 'releases', name: 'releases', type: 'locked' },
-    ],
-  },
-  {
-    id: 'swarms',
-    name: 'Agent Swarms',
-    channels: [
-      { id: 'research', name: 'research-team', type: 'text', userCount: 4 },
-      { id: 'coders', name: 'code-generators', type: 'text', userCount: 3 },
-      { id: 'qa', name: 'qa-testing', type: 'text' },
-      { id: 'content', name: 'content-writers', type: 'text', userCount: 2 },
-    ],
-  },
-  {
-    id: 'voice',
-    name: 'Voice Uplink',
-    channels: [
-      { id: 'general-voice', name: 'General Comms', type: 'voice' },
-      {
-        id: 'war-room',
-        name: 'War Room',
-        type: 'voice',
-        activeUsers: [
-          { id: 'u1', name: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard' },
-          { id: 'u2', name: 'Friday', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday' },
-        ],
-      },
-      { id: 'standup', name: 'Daily Standup', type: 'voice' },
-    ],
-  },
-]
+// Icons
+import {
+  Bot,
+  LayoutGrid,
+  Radio,
+  Zap,
+  TrendingUp,
+  MessageSquare,
+  CheckCircle,
+  Clock,
+  ArrowRight,
+  Activity,
+  BarChart3,
+  Target,
+  Cpu,
+  Hash,
+} from 'lucide-react'
 
-// Mock agents fallback (used while Convex is loading)
-const fallbackAgents: Agent[] = [
-  { id: 'loading', name: 'Loading...', role: 'Agent', status: 'offline', activity: [0, 0, 0, 0, 0] },
-]
+// ============================================
+// TYPES
+// ============================================
 
-const mockPinnedMessages: PinnedMessage[] = [
-  { id: 'p1', author: 'Cmdr. Shepard', content: 'Remember: All deployments must go through the war-room voice channel for approval.', timestamp: 'Feb 5', pinned_by: 'Nova' },
-  { id: 'p2', author: 'Friday', content: 'New API rate limits: 1000 req/min for standard agents, 5000 for premium.', timestamp: 'Feb 3', pinned_by: 'Cmdr. Shepard' },
-]
+interface DashboardStats {
+  activeAgents: number
+  totalAgents: number
+  runningTasks: number
+  totalTasks: number
+  messagesToday: number
+  voiceUsers: number
+  costPerHour: string
+  uptime: string
+}
 
-// Fallback linked tasks (used while Convex is loading)
-const fallbackLinkedTasks: LinkedTask[] = []
+interface RecentActivity {
+  id: string
+  type: 'agent' | 'task' | 'message' | 'system'
+  title: string
+  description: string
+  timestamp: string
+  icon?: React.ReactNode
+}
 
-const mockThreadReplies: ThreadReply[] = [
-  { id: 'r1', author: { name: 'Nova', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=nova', isAgent: true }, content: 'I can help review the PR once it\'s ready.', timestamp: '09:21 AM' },
-  { id: 'r2', author: { name: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard' }, content: 'Great teamwork! Let\'s get this deployed today.', timestamp: '09:25 AM', reactions: [{ emoji: '🚀', count: 2, reacted: true }] },
-]
-
-const mockMessages: ActivityMessage[] = [
-  {
-    id: 'm1',
-    type: 'system',
-    author: { id: 'system', name: 'NOVA COMMAND', role: 'Root', color: '#5865F2', isAgent: true },
-    content: 'Session initialized. All agents are online and ready.',
-    timestamp: '09:00 AM',
-    embeds: [{
-      type: 'card',
-      title: 'System Status',
-      description: 'All 4 agents connected. Latency: 12ms. Memory: 2.4GB/8GB.',
-      actions: [{ label: 'View Details' }, { label: 'Run Diagnostics', primary: true }]
-    }]
-  },
-  {
-    id: 'm2',
-    type: 'agent',
-    author: { id: 'friday', name: 'Friday', role: 'Developer', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', color: '#00e5ff', isAgent: true },
-    content: "I've analyzed the codebase. Found 3 areas that need optimization.",
-    timestamp: '09:15 AM',
-    embeds: [{
-      type: 'code',
-      title: 'Performance Analysis',
-      language: 'typescript',
-      code: `// Hot path identified in data processing
-const processData = async (items: Item[]) => {
-  // Current: O(n²) - needs optimization
-  return items.filter(i => items.some(j => j.id === i.ref));
-};`
-    }],
-    reactions: [{ emoji: '👍', count: 2, reacted: true }, { emoji: '🔥', count: 1, reacted: false }]
-  },
-  {
-    id: 'm3',
-    type: 'user',
-    author: { id: 'user', name: 'Cmdr. Shepard', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard', status: 'online' },
-    content: '@Friday Can you create a PR with the fix?',
-    timestamp: '09:18 AM',
-  },
-  {
-    id: 'm4',
-    type: 'agent',
-    author: { id: 'friday', name: 'Friday', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=friday', color: '#00e5ff', isAgent: true },
-    content: 'Creating the pull request now...',
-    timestamp: '09:19 AM',
-    isStreaming: true,
-    embeds: [{
-      type: 'action',
-      title: 'Pull Request #247',
-      description: 'fix: Optimize data processing with Set lookup',
-      actions: [{ label: 'View PR', primary: true }, { label: 'Approve' }]
-    }]
-  },
-  {
-    id: 'm5',
-    type: 'agent',
-    author: { id: 'nova', name: 'Nova', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=nova', color: '#a855f7', isAgent: true },
-    content: "I'll monitor the deployment once the PR is merged. Current pipeline status:",
-    timestamp: '09:20 AM',
-    replyTo: { author: 'Friday', content: 'Creating the pull request now...' },
-    embeds: [{
-      type: 'chart',
-      title: 'Deployment Pipeline',
-      data: { stages: ['Build', 'Test', 'Deploy'], current: 0 }
-    }],
-    reactions: [{ emoji: '🚀', count: 1, reacted: false }]
-  }
-]
+// ============================================
+// COMPONENT
+// ============================================
 
 export const MissionControl = () => {
-  const [activeChannelId, setActiveChannelId] = useState('mission')
-  const [messages, setMessages] = useState(mockMessages)
-  const [threadMessage, setThreadMessage] = useState<ActivityMessage | null>(null)
-  const [showContextPanel, setShowContextPanel] = useState(false)
+  const { navigate, openCommandPalette } = useNavigation()
+  const [activeTimeRange, setActiveTimeRange] = useState<'1h' | '24h' | '7d' | '30d'>('24h')
 
-  // Convex data - Servers
-  const servers = useServersForRail()
-  const setActiveServer = useSetActiveServerMutation()
-  const activeServer = servers?.find(s => s.isActive)
-  const activeServerId = activeServer?.id || servers?.[0]?.id || '1'
+  // ============================================
+  // DATA FETCHING
+  // ============================================
 
-  // Convex data - Agents
-  const agents = useAgentsForTelemetry()
-  const members = useAgentsAsMembers()
+  // Agents
+  const { data: agents, isLoading: agentsLoading } = useAgentsForTelemetry()
   const { activeAgents, totalAgents } = useAgentMetrics()
 
-  // Real-time messages
-  const channelId = useMissionControlChannel()
-  const convexMessages = useChannelMessages(channelId)
-  const sendMessage = useSendChannelMessage()
-  const addReaction = useAddMessageReaction()
-  const pinMessage = usePinMessageMutation()
-  const pinnedMessages = usePinnedChannelMessages(channelId)
+  // Channel & Messages
+  const channelFromConvex = useChannelByName('mission-control')
+  const channelId = channelFromConvex?._id as Id<"channels"> | undefined
+  const { data: convexMessages, isLoading: messagesLoading } = useChannelMessages(channelId)
 
-  // Thread replies
-  const threadMessageId = threadMessage?.id as Id<"messages"> | undefined
-  const threadReplies = useThreadRepliesHook(threadMessageId)
-
-  // Linked tasks for the channel
+  // Tasks
   const linkedTasks = useLinkedChannelTasks(channelId)
 
-  // Categories with channels from Convex
-  const convexCategories = useCategoriesWithChannels()
+  // Claude-Flow
+  const { isLoading: claudeFlowLoading } = useClaudeFlowTelemetry()
+  const isTelemetryLoading = agentsLoading || claudeFlowLoading
 
-  // Use Convex messages if available, otherwise fall back to mock
-  const displayMessages = convexMessages && convexMessages.length > 0 ? convexMessages : messages
-
-  // Use Convex pinned messages if available
-  const displayPinnedMessages = pinnedMessages || mockPinnedMessages
-
-  // Use Convex categories if available, otherwise fall back to mock
-  const displayCategories = convexCategories || mockCategories
-
-  const handleSendMessage = async (content: string) => {
-    // Send to Convex if channel exists
-    if (channelId) {
-      await sendMessage({
-        channelId,
-        authorName: 'Cmdr. Shepard',
-        authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard',
-        authorRole: 'Commander',
-        authorColor: '#5865F2',
-        isAgent: false,
-        content,
-      })
-    } else {
-      // Fall back to local state if no channel
-      const newMessage: ActivityMessage = {
-        id: `m${Date.now()}`,
-        type: 'user',
-        author: { name: 'Cmdr. Shepard', role: 'Commander', color: '#5865F2', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard' },
-        content,
-        timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
-      }
-      setMessages([...messages, newMessage])
-    }
+  // Stats
+  const stats: DashboardStats = {
+    activeAgents: activeAgents || 0,
+    totalAgents: totalAgents || 0,
+    runningTasks: linkedTasks?.filter(t => t.status === 'in_progress').length || 0,
+    totalTasks: linkedTasks?.length || 0,
+    messagesToday: convexMessages?.filter(m => {
+      const msgDate = new Date(m.timestamp)
+      const today = new Date()
+      return msgDate.toDateString() === today.toDateString()
+    }).length || 0,
+    voiceUsers: 4, // Mock data
+    costPerHour: '$4.20',
+    uptime: '99.9%',
   }
 
-  const handleOpenThread = (message: ActivityMessage) => {
-    setThreadMessage(message)
-    setShowContextPanel(false) // Close context panel when opening thread
-  }
+  // Recent activity
+  const recentActivity: RecentActivity[] = [
+    {
+      id: '1',
+      type: 'agent',
+      title: 'Research-Bot completed analysis',
+      description: 'Finished processing 1,247 documents',
+      timestamp: '2 min ago',
+      icon: <Bot className="h-4 w-4 text-accent-primary" />,
+    },
+    {
+      id: '2',
+      type: 'task',
+      title: 'Task #452 moved to Done',
+      description: 'API integration completed by Dev-Ops',
+      timestamp: '5 min ago',
+      icon: <CheckCircle className="h-4 w-4 text-accent-success" />,
+    },
+    {
+      id: '3',
+      type: 'message',
+      title: 'New message in #agent-chat',
+      description: 'Friday: "Analysis complete, ready for review"',
+      timestamp: '12 min ago',
+      icon: <MessageSquare className="h-4 w-4 text-accent-info" />,
+    },
+    {
+      id: '4',
+      type: 'system',
+      title: 'System backup completed',
+      description: 'All data backed up to S3 successfully',
+      timestamp: '1 hour ago',
+      icon: <Activity className="h-4 w-4 text-text-muted" />,
+    },
+  ]
 
-  const handleCloseThread = () => {
-    setThreadMessage(null)
-  }
+  // Quick actions
+  const quickActions = [
+    { label: 'Deploy Agent', icon: Bot, onClick: () => navigate('agents'), color: 'bg-accent-primary' },
+    { label: 'New Task', icon: Target, onClick: () => navigate('channels'), color: 'bg-accent-success' },
+    { label: 'Join Voice', icon: Radio, onClick: () => navigate('voice'), color: 'bg-accent-info' },
+    { label: 'View Reports', icon: BarChart3, onClick: () => navigate('channels'), color: 'bg-accent-warning' },
+  ]
 
-  const handleToggleContextPanel = () => {
-    setShowContextPanel(!showContextPanel)
-    if (!showContextPanel) {
-      setThreadMessage(null) // Close thread when opening context panel
-    }
-  }
-
-  // These handlers are ready for when ActivityFeed supports onReact/onPin callbacks
-  const _handleReact = async (messageId: string, emoji: string) => {
-    await addReaction({
-      messageId: messageId as Id<"messages">,
-      emoji,
-      userId: 'user-shepard',
-    })
-  }
-
-  const _handlePin = async (messageId: string) => {
-    await pinMessage({
-      messageId: messageId as Id<"messages">,
-      pinnedBy: 'Cmdr. Shepard',
-    })
-  }
-
-  // Expose handlers to console for testing
-  if (typeof window !== 'undefined') {
-    (window as unknown as Record<string, unknown>).__novaHandlers = { react: _handleReact, pin: _handlePin }
-  }
-
-  const handleSendReply = async (content: string) => {
-    if (channelId && threadMessage) {
-      await sendMessage({
-        channelId,
-        authorName: 'Cmdr. Shepard',
-        authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard',
-        authorRole: 'Commander',
-        authorColor: '#5865F2',
-        isAgent: false,
-        content,
-        threadId: threadMessage.id as Id<"messages">,
-      })
-    }
-  }
-
-  // Use Convex servers if available
-  const displayServers = servers || fallbackServers
-
-  // Handle server click - set active in Convex
-  const handleServerClick = async (server: Server) => {
-    try {
-      await setActiveServer({ id: server.id as Id<"servers"> })
-    } catch (e) {
-      console.error('Failed to set active server:', e)
-    }
-  }
+  // ============================================
+  // RENDER
+  // ============================================
 
   return (
-    <div className="h-screen flex overflow-hidden">
-      <ServerRail
-        servers={displayServers}
-        activeServerId={activeServerId}
-        onServerClick={handleServerClick}
-      />
-      <ChannelSidebar
-        title="NOVA COMMAND"
-        tag={activeServer?.name || "Alpha-7"}
-        categories={displayCategories}
-        activeChannelId={activeChannelId}
-        onChannelClick={(channel) => setActiveChannelId(channel.id)}
-        voiceConnected={true}
-        voiceLatency="12ms"
-        voiceRegion="US-East"
-      />
-      <DevHighlight
-        componentName="ActivityFeed"
-        filePath="src/components/organisms/ActivityFeed"
-        changeType="added"
-        description="Main chat feed with A2UI embeds, reactions, and floating input"
-      >
-        <ActivityFeed
-          channelName="mission-control"
-          channelDescription="Primary command interface for Alpha-7 operations"
-          messages={displayMessages}
-          currentDate="Today, February 7"
-          onSendMessage={handleSendMessage}
-          typingAgents={convexMessages ? [] : ['Friday']}
-          onOpenThread={handleOpenThread}
-          onToggleContextPanel={handleToggleContextPanel}
-          showContextPanelButton={!threadMessage}
-        />
-      </DevHighlight>
+    <div className="h-screen flex flex-col bg-nova-bg overflow-hidden">
+      {/* Header */}
+      <header className="h-14 border-b border-border-subtle bg-nova-secondary flex items-center justify-between px-6 shrink-0">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <div className="size-8 rounded-lg bg-accent-primary flex items-center justify-center">
+              <LayoutGrid className="h-5 w-5 text-white" />
+            </div>
+            <h1 className="text-lg font-bold text-white">Mission Control</h1>
+          </div>
+          <Badge variant="ghost" className="text-xs">
+            <Activity className="h-3 w-3 mr-1 text-accent-success" />
+            Live
+          </Badge>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-text-muted mr-2">Time range:</span>
+          {(['1h', '24h', '7d', '30d'] as const).map((range) => (
+            <Button
+              key={range}
+              variant={activeTimeRange === range ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setActiveTimeRange(range)}
+              className={activeTimeRange === range ? 'text-accent-primary' : ''}
+            >
+              {range}
+            </Button>
+          ))}
+        </div>
+      </header>
 
-      {/* Thread Panel - slides in from right */}
-      <ThreadPanel
-        isOpen={!!threadMessage}
-        onClose={handleCloseThread}
-        parentMessage={threadMessage || undefined}
-        replies={threadReplies || mockThreadReplies}
-        channelName="mission-control"
-        onSendReply={handleSendReply}
-      />
+      {/* Main Content */}
+      <main className="flex-1 overflow-y-auto p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          
+          {/* Stats Row */}
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <StatCard
+              label="Active Agents"
+              value={isTelemetryLoading ? '-' : `${stats.activeAgents}/${stats.totalAgents}`}
+              icon={<Bot className="h-5 w-5" />}
+              trend="+2 today"
+              trendUp={true}
+              onClick={() => navigate('agents')}
+            />
+            <StatCard
+              label="Running Tasks"
+              value={isTelemetryLoading ? '-' : `${stats.runningTasks}`}
+              icon={<Target className="h-5 w-5" />}
+              subtext={`of ${stats.totalTasks} total`}
+              onClick={() => navigate('channels')}
+            />
+            <StatCard
+              label="Messages Today"
+              value={messagesLoading ? '-' : `${stats.messagesToday}`}
+              icon={<MessageSquare className="h-5 w-5" />}
+              trend="+12%"
+              trendUp={true}
+              onClick={() => navigate('channels')}
+            />
+            <StatCard
+              label="Voice Users"
+              value={`${stats.voiceUsers}`}
+              icon={<Radio className="h-5 w-5" />}
+              subtext="in 2 rooms"
+              onClick={() => navigate('voice')}
+            />
+            <StatCard
+              label="Cost/Hour"
+              value={stats.costPerHour}
+              icon={<TrendingUp className="h-5 w-5" />}
+              trend="-5%"
+              trendUp={true}
+              onClick={() => {}}
+            />
+            <StatCard
+              label="Uptime"
+              value={stats.uptime}
+              icon={<Clock className="h-5 w-5" />}
+              subtext="Last 30 days"
+              onClick={() => {}}
+            />
+          </div>
 
-      {/* Context Panel - slides in from right */}
-      <ContextPanel
-        isOpen={showContextPanel && !threadMessage}
-        onClose={() => setShowContextPanel(false)}
-        channelName="mission-control"
-        members={members || []}
-        pinnedMessages={displayPinnedMessages}
-        linkedTasks={linkedTasks || fallbackLinkedTasks}
-      />
+          {/* Quick Actions */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {quickActions.map((action) => (
+              <Button
+                key={action.label}
+                variant="ghost"
+                onClick={action.onClick}
+                className="h-auto py-4 px-4 justify-start gap-3 bg-nova-secondary hover:bg-nova-input border border-border-subtle"
+              >
+                <div className={`size-10 rounded-lg ${action.color} flex items-center justify-center shrink-0`}>
+                  <action.icon className="h-5 w-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <span className="block text-sm font-medium text-white">{action.label}</span>
+                  <ArrowRight className="h-3 w-3 text-text-muted mt-1" />
+                </div>
+              </Button>
+            ))}
+          </div>
 
-      {/* Telemetry Panel - always visible on large screens */}
-      <DevHighlight
-        componentName="TelemetryPanel"
-        filePath="src/components/organisms/TelemetryPanel"
-        changeType="modified"
-        description="Right sidebar with agent metrics and task progress"
-      >
-        <TelemetryPanel
-          activeAgents={activeAgents}
-          totalAgents={totalAgents}
-          costPerHour="$4.20"
-          costWarning={totalAgents > 10}
-          agents={agents || fallbackAgents}
-          pendingTasks={45}
-          taskProgress={75}
-          estimatedCompletion="12m"
-          highPriorityTasks={3}
-          systemIntegrity={98}
-          className="hidden xl:flex"
-        />
-      </DevHighlight>
+          {/* Main Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            {/* Activity Chart Area */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Activity Timeline */}
+              <DevHighlight
+                componentName="ActivityFeed"
+                filePath="src/components/organisms/ActivityFeed"
+                changeType="added"
+                description="Compact activity feed for dashboard overview"
+              >
+                <section className="bg-nova-secondary rounded-xl border border-border-subtle overflow-hidden">
+                  <div className="h-12 px-4 border-b border-border-subtle flex items-center justify-between">
+                    <h2 className="font-semibold text-white flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-accent-primary" />
+                      Live Activity
+                    </h2>
+                    <Button variant="ghost" size="sm" onClick={() => navigate('channels')}>
+                      View All
+                      <ArrowRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
+                  <div className="h-96">
+                    <ActivityFeed
+                      channelName="mission-control"
+                      channelDescription="Real-time system activity"
+                      messages={convexMessages.length > 0 ? convexMessages.slice(0, 20) : mockMessages.slice(0, 20)}
+                      currentDate={getTodayFormatted('long')}
+                      onSendMessage={async () => {}}
+                      typingAgents={[]}
+                      onSearch={openCommandPalette}
+                    />
+                  </div>
+                </section>
+              </DevHighlight>
+
+              {/* Agent Performance */}
+              <section className="bg-nova-secondary rounded-xl border border-border-subtle p-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-semibold text-white flex items-center gap-2">
+                    <Cpu className="h-4 w-4 text-accent-primary" />
+                    Agent Performance
+                  </h2>
+                  <Button variant="ghost" size="sm" onClick={() => navigate('agents')}>
+                    Manage Agents
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {(agents || fallbackAgents).slice(0, 3).map((agent) => (
+                    <div
+                      key={agent.id}
+                      className="bg-nova-bg rounded-lg p-3 border border-border-subtle hover:border-accent-primary/50 transition-colors cursor-pointer"
+                      onClick={() => navigate('agents')}
+                    >
+                      <div className="flex items-center gap-3 mb-2">
+                        <Avatar src={agent.avatar} alt={agent.name} size="sm" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-white truncate">{agent.name}</p>
+                          <p className="text-xs text-text-muted truncate">{agent.role}</p>
+                        </div>
+                        <div className={`size-2 rounded-full ${agent.status === 'online' ? 'bg-accent-success' : agent.status === 'busy' ? 'bg-accent-warning' : 'bg-text-muted'}`} />
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-text-muted">
+                        <span>Status: {agent.statusText || 'Active'}</span>
+                        <span>{agent.isHealthy ? 'Healthy' : 'Issues'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            {/* Right Sidebar */}
+            <div className="space-y-6">
+              {/* Recent Activity */}
+              <section className="bg-nova-secondary rounded-xl border border-border-subtle p-4">
+                <h2 className="font-semibold text-white mb-4 flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-accent-warning" />
+                  Recent Activity
+                </h2>
+                <div className="space-y-3">
+                  {recentActivity.map((activity) => (
+                    <div
+                      key={activity.id}
+                      className="flex items-start gap-3 p-2 rounded-lg hover:bg-nova-bg transition-colors cursor-pointer"
+                    >
+                      <div className="size-8 rounded-lg bg-nova-bg flex items-center justify-center shrink-0">
+                        {activity.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-white truncate">{activity.title}</p>
+                        <p className="text-xs text-text-muted truncate">{activity.description}</p>
+                        <p className="text-xs text-text-muted/60 mt-1">{activity.timestamp}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Active Channels */}
+              <section className="bg-nova-secondary rounded-xl border border-border-subtle p-4">
+                <h2 className="font-semibold text-white mb-4 flex items-center gap-2">
+                  <Hash className="h-4 w-4 text-accent-info" />
+                  Active Channels
+                </h2>
+                <div className="space-y-2">
+                  {['general', 'agent-chat', 'random'].map((channel) => (
+                    <Button
+                      key={channel}
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => navigate('channels')}
+                      className="w-full justify-between text-text-muted hover:text-white"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Hash className="h-4 w-4" />
+                        #{channel}
+                      </span>
+                      <Badge variant="default" size="sm">
+                        {channel === 'agent-chat' ? '3' : channel === 'general' ? '12' : '0'}
+                      </Badge>
+                    </Button>
+                  ))}
+                </div>
+              </section>
+
+              {/* System Status */}
+              <section className="bg-nova-secondary rounded-xl border border-border-subtle p-4">
+                <h2 className="font-semibold text-white mb-4 flex items-center gap-2">
+                  <Activity className="h-4 w-4 text-accent-success" />
+                  System Status
+                </h2>
+                <div className="space-y-3">
+                  {[
+                    { name: 'API Gateway', status: 'Operational', healthy: true },
+                    { name: 'Agent Workers', status: 'Active', healthy: true },
+                    { name: 'Database', status: 'Operational', healthy: true },
+                    { name: 'Voice Servers', status: 'Degraded', healthy: false },
+                  ].map((service) => (
+                    <div key={service.name} className="flex items-center justify-between">
+                      <span className="text-sm text-text-muted">{service.name}</span>
+                      <div className="flex items-center gap-2">
+                        <div className={`size-2 rounded-full ${service.healthy ? 'bg-accent-success' : 'bg-accent-warning'}`} />
+                        <span className={`text-xs ${service.healthy ? 'text-accent-success' : 'text-accent-warning'}`}>
+                          {service.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
+  )
+}
+
+// ============================================
+// SUBCOMPONENTS
+// ============================================
+
+interface StatCardProps {
+  label: string
+  value: string
+  icon: React.ReactNode
+  trend?: string
+  trendUp?: boolean
+  subtext?: string
+  onClick: () => void
+}
+
+function StatCard({ label, value, icon, trend, trendUp, subtext, onClick }: StatCardProps) {
+  return (
+    <button
+      onClick={onClick}
+      className="bg-nova-secondary rounded-xl border border-border-subtle p-4 text-left hover:border-accent-primary/50 transition-all hover:shadow-lg hover:shadow-accent-primary/5"
+    >
+      <div className="flex items-start justify-between mb-2">
+        <div className="text-text-muted">{icon}</div>
+        {trend && (
+          <span className={`text-xs font-medium ${trendUp ? 'text-accent-success' : 'text-accent-danger'}`}>
+            {trend}
+          </span>
+        )}
+      </div>
+      <div className="text-2xl font-bold text-white mb-1">{value}</div>
+      <div className="text-xs text-text-muted">{label}</div>
+      {subtext && <div className="text-xs text-text-muted/60 mt-1">{subtext}</div>}
+    </button>
   )
 }

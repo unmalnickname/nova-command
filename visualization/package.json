@@ -1,0 +1,23 @@
+{
+  "name": "nova-command-visualization",
+  "version": "1.0.0",
+  "description": "Interactive architecture visualization for Nova Command",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "open": "node server.js & open http://localhost:3333"
+  },
+  "keywords": [
+    "nova-command",
+    "architecture",
+    "visualization",
+    "ai",
+    "claude-flow"
+  ],
+  "author": "Nova Corp",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

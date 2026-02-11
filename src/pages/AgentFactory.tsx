@@ -3,11 +3,16 @@ import { cn } from '@/utils/cn'
 import {
   Bot, Plus, Brain, ChevronRight,
   Code, MessageSquare, Search, FileText, Terminal, Sparkles,
-  Upload, Copy, Check, AlertCircle, Rocket
+  Upload, Copy, Check, AlertCircle, Rocket, RefreshCw
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
+import { Input, Textarea } from '@/components/atoms/Input'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { useToast } from '@/contexts/ToastContext'
+import { useMutation } from 'convex/react'
+import { api } from '../../convex/_generated/api'
 
 interface AgentTemplate {
   id: string
@@ -93,6 +98,9 @@ const TemplateIcon = ({ icon }: { icon: string }) => {
 }
 
 export const AgentFactory = () => {
+  const { navigate } = useNavigation()
+  const toast = useToast()
+  const createAgent = useMutation(api.agents.create)
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [step, setStep] = useState<'templates' | 'configure' | 'review'>('templates')
   const [config, setConfig] = useState<AgentConfig>({
@@ -103,6 +111,51 @@ export const AgentFactory = () => {
     capabilities: [],
   })
   const [copied, setCopied] = useState(false)
+  const [isDeploying, setIsDeploying] = useState(false)
+  const [deploySuccess, setDeploySuccess] = useState(false)
+  const [deployError, setDeployError] = useState<string | null>(null)
+  const [showAddCapability, setShowAddCapability] = useState(false)
+  const [newCapability, setNewCapability] = useState('')
+  const [showImportModal, setShowImportModal] = useState(false)
+  const [temperature, setTemperature] = useState(70)
+
+  const handleAddCapability = () => {
+    if (newCapability.trim() && !config.capabilities.includes(newCapability.trim())) {
+      setConfig({ ...config, capabilities: [...config.capabilities, newCapability.trim()] })
+      setNewCapability('')
+      setShowAddCapability(false)
+    }
+  }
+
+  const handleRemoveCapability = (cap: string) => {
+    setConfig({ ...config, capabilities: config.capabilities.filter(c => c !== cap) })
+  }
+
+  const handleDeploy = async () => {
+    setIsDeploying(true)
+    setDeployError(null)
+    try {
+      // Create the agent in Convex
+      await createAgent({
+        name: config.name,
+        role: config.role,
+        status: 'offline',
+        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${config.name}`,
+      })
+      setDeploySuccess(true)
+      toast.success('Agent Deployed', `${config.name} is now active`)
+      // Navigate to codex after 2 seconds to view the new agent
+      setTimeout(() => {
+        navigate('agents')
+      }, 2000)
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to deploy agent'
+      setDeployError(errorMessage)
+      toast.error('Deployment Failed', errorMessage)
+    } finally {
+      setIsDeploying(false)
+    }
+  }
 
   const handleTemplateSelect = (templateId: string) => {
     setSelectedTemplate(templateId)
@@ -138,11 +191,17 @@ export const AgentFactory = () => {
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <Button variant="ghost" className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            className="flex items-center gap-2"
+            onClick={() => setShowImportModal(true)}
+          >
             <Upload className="h-4 w-4" />
             Import Config
           </Button>
-          <Avatar src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" alt="User" size="sm" />
+          <Button variant="ghost" size="icon-sm" onClick={() => navigate('settings')} className="p-0">
+            <Avatar src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" alt="User" size="sm" />
+          </Button>
         </div>
       </header>
 
@@ -158,12 +217,21 @@ export const AgentFactory = () => {
               <div
                 key={s.id}
                 className={cn(
-                  'flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all',
+                  'flex items-center gap-3 p-3 rounded-lg transition-all',
                   step === s.id
                     ? 'bg-accent-primary/20 border border-accent-primary/30'
-                    : 'hover:bg-nova-input'
+                    : s.id === 'configure' && !selectedTemplate
+                    ? 'opacity-50 cursor-not-allowed'
+                    : s.id === 'review' && (!config.name || !config.role)
+                    ? 'opacity-50 cursor-not-allowed'
+                    : 'hover:bg-nova-input cursor-pointer'
                 )}
-                onClick={() => setStep(s.id as typeof step)}
+                onClick={() => {
+                  // Validate step transitions
+                  if (s.id === 'configure' && !selectedTemplate) return
+                  if (s.id === 'review' && (!config.name || !config.role)) return
+                  setStep(s.id as typeof step)
+                }}
               >
                 <div
                   className={cn(
@@ -200,7 +268,7 @@ export const AgentFactory = () => {
         {/* Main Content */}
         <section className="flex-1 overflow-y-auto p-8">
           {step === 'templates' && (
-            <div className="max-w-4xl mx-auto space-y-6">
+            <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
               <div>
                 <h2 className="text-2xl font-bold text-white mb-2">Choose a Template</h2>
                 <p className="text-text-muted">Select a base template to start building your agent</p>
@@ -267,7 +335,7 @@ export const AgentFactory = () => {
           )}
 
           {step === 'configure' && (
-            <div className="max-w-2xl mx-auto space-y-6">
+            <div className="max-w-2xl mx-auto space-y-6 animate-slide-in-right">
               <div>
                 <h2 className="text-2xl font-bold text-white mb-2">Configure Your Agent</h2>
                 <p className="text-text-muted">Customize the agent's identity and behavior</p>
@@ -276,34 +344,31 @@ export const AgentFactory = () => {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-white mb-2">Agent Name</label>
-                  <input
+                  <Input
                     type="text"
                     value={config.name}
                     onChange={(e) => setConfig({ ...config, name: e.target.value })}
                     placeholder="e.g., Friday, Jarvis, Nova"
-                    className="w-full h-11 bg-nova-input border border-border-subtle rounded-lg px-4 text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-white mb-2">Role Description</label>
-                  <input
+                  <Input
                     type="text"
                     value={config.role}
                     onChange={(e) => setConfig({ ...config, role: e.target.value })}
                     placeholder="e.g., Lead Developer, Research Assistant"
-                    className="w-full h-11 bg-nova-input border border-border-subtle rounded-lg px-4 text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-white mb-2">Personality Traits</label>
-                  <textarea
+                  <Textarea
                     value={config.personality}
                     onChange={(e) => setConfig({ ...config, personality: e.target.value })}
                     placeholder="Describe how this agent should communicate... (e.g., Professional and concise, friendly and helpful)"
                     rows={3}
-                    className="w-full bg-nova-input border border-border-subtle rounded-lg px-4 py-3 text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none resize-none"
                   />
                 </div>
 
@@ -313,15 +378,49 @@ export const AgentFactory = () => {
                     {config.capabilities.map((cap) => (
                       <span
                         key={cap}
-                        className="px-3 py-1.5 bg-accent-primary/20 border border-accent-primary/30 rounded-lg text-sm text-accent-primary"
+                        className="px-3 py-1.5 bg-accent-primary/20 border border-accent-primary/30 rounded-lg text-sm text-accent-primary flex items-center gap-2"
                       >
                         {cap}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveCapability(cap)}
+                          className="h-auto py-0 px-1"
+                        >
+                          ×
+                        </Button>
                       </span>
                     ))}
-                    <button className="px-3 py-1.5 bg-nova-input border border-border-subtle rounded-lg text-sm text-text-muted hover:text-white hover:border-accent-primary/30 flex items-center gap-1">
-                      <Plus className="h-3 w-3" />
-                      Add
-                    </button>
+                    {showAddCapability ? (
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="text"
+                          value={newCapability}
+                          onChange={(e) => setNewCapability(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleAddCapability()}
+                          placeholder="New capability..."
+                          autoFocus
+                          className="w-40"
+                        />
+                        <Button size="sm" onClick={handleAddCapability}>Add</Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => { setShowAddCapability(false); setNewCapability('') }}
+                        >
+                          ×
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setShowAddCapability(true)}
+                      >
+                        <Plus className="h-3 w-3" />
+                        Add
+                      </Button>
+                    )}
                   </div>
                 </div>
 
@@ -340,14 +439,21 @@ export const AgentFactory = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs text-text-muted mb-1">Temperature</label>
+                      <label className="block text-xs text-text-muted mb-1">
+                        Temperature: <span className="text-accent-primary font-mono">{(temperature / 100).toFixed(2)}</span>
+                      </label>
                       <input
                         type="range"
                         min="0"
                         max="100"
-                        defaultValue="70"
+                        value={temperature}
+                        onChange={(e) => setTemperature(Number(e.target.value))}
                         className="w-full accent-accent-primary"
                       />
+                      <div className="flex justify-between text-[10px] text-text-muted mt-1">
+                        <span>Precise</span>
+                        <span>Creative</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -370,7 +476,7 @@ export const AgentFactory = () => {
           )}
 
           {step === 'review' && (
-            <div className="max-w-2xl mx-auto space-y-6">
+            <div className="max-w-2xl mx-auto space-y-6 animate-slide-in-right">
               <div>
                 <h2 className="text-2xl font-bold text-white mb-2">Review & Deploy</h2>
                 <p className="text-text-muted">Confirm your agent configuration before deployment</p>
@@ -402,12 +508,13 @@ export const AgentFactory = () => {
                       <code className="px-2 py-1 bg-nova-bg rounded text-xs text-accent-cyan font-mono">
                         agent:{config.name.toLowerCase().replace(/\s+/g, '-') || 'unnamed'}:main
                       </code>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={handleCopySessionKey}
-                        className="p-1 hover:bg-nova-input rounded text-text-muted hover:text-white"
                       >
                         {copied ? <Check className="h-4 w-4 text-accent-success" /> : <Copy className="h-4 w-4" />}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -432,19 +539,109 @@ export const AgentFactory = () => {
                 </div>
               </div>
 
+              {deployError && (
+                <div className="flex items-center gap-2 p-4 bg-accent-danger/10 border border-accent-danger/20 rounded-xl text-accent-danger">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span className="text-sm">{deployError}</span>
+                </div>
+              )}
+
               <div className="flex justify-between pt-4">
-                <Button variant="ghost" onClick={() => setStep('configure')}>
+                <Button variant="ghost" onClick={() => setStep('configure')} disabled={isDeploying}>
                   Back
                 </Button>
-                <Button className="flex items-center gap-2 bg-accent-success hover:bg-accent-success/80">
-                  <Rocket className="h-4 w-4" />
-                  Deploy Agent
-                </Button>
+                {deploySuccess ? (
+                  <div className="flex items-center gap-2 px-4 py-2 bg-accent-success/20 border border-accent-success/30 rounded-lg text-accent-success">
+                    <Check className="h-4 w-4" />
+                    Agent Deployed Successfully!
+                  </div>
+                ) : (
+                  <Button
+                    onClick={handleDeploy}
+                    disabled={isDeploying || !config.name || !config.role}
+                    className="flex items-center gap-2 bg-accent-success hover:bg-accent-success/80"
+                  >
+                    {isDeploying ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                        Deploying...
+                      </>
+                    ) : (
+                      <>
+                        <Rocket className="h-4 w-4" />
+                        Deploy Agent
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             </div>
           )}
         </section>
       </main>
+
+      {/* Import Config Modal */}
+      {showImportModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-backdrop-enter" onClick={() => setShowImportModal(false)} />
+          <div className="relative w-full max-w-md bg-nova-secondary border border-border-subtle rounded-xl shadow-2xl p-6 animate-modal-enter">
+            <h3 className="text-lg font-bold text-white mb-4">Import Agent Configuration</h3>
+            <p className="text-text-muted text-sm mb-4">
+              Upload a JSON configuration file to quickly set up an agent with pre-defined settings.
+            </p>
+
+            <div
+              className="border-2 border-dashed border-border-subtle rounded-xl p-8 text-center hover:border-accent-primary/50 transition-colors cursor-pointer"
+              onClick={() => {
+                const input = document.createElement('input')
+                input.type = 'file'
+                input.accept = '.json'
+                input.onchange = (e) => {
+                  const file = (e.target as HTMLInputElement).files?.[0]
+                  if (file) {
+                    const reader = new FileReader()
+                    reader.onload = (event) => {
+                      try {
+                        const importedConfig = JSON.parse(event.target?.result as string)
+                        if (importedConfig.name) setConfig(prev => ({ ...prev, name: importedConfig.name }))
+                        if (importedConfig.role) setConfig(prev => ({ ...prev, role: importedConfig.role }))
+                        if (importedConfig.personality) setConfig(prev => ({ ...prev, personality: importedConfig.personality }))
+                        if (importedConfig.capabilities) setConfig(prev => ({ ...prev, capabilities: importedConfig.capabilities }))
+                        if (importedConfig.template) {
+                          setSelectedTemplate(importedConfig.template)
+                          setConfig(prev => ({ ...prev, template: importedConfig.template }))
+                        }
+                        setShowImportModal(false)
+                        setStep('configure')
+                        toast.success('Configuration imported', 'Agent settings have been loaded from file')
+                      } catch {
+                        toast.error('Import failed', 'Invalid configuration file. Please ensure it is valid JSON.')
+                      }
+                    }
+                    reader.onerror = () => {
+                      toast.error('Import failed', 'Failed to read file. Please try again.')
+                    }
+                    reader.readAsText(file)
+                  }
+                }
+                input.click()
+              }}
+            >
+              <Upload className="h-8 w-8 text-text-muted mx-auto mb-2" />
+              <p className="text-white font-medium">Click to upload</p>
+              <p className="text-text-muted text-xs mt-1">JSON files only</p>
+            </div>
+
+            <Button
+              variant="ghost"
+              onClick={() => setShowImportModal(false)}
+              className="w-full mt-4"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

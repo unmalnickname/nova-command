@@ -32,3 +32,13 @@ export { ContextPanel } from './ContextPanel'
 export type { ContextPanelProps, ChannelMember, PinnedMessage, LinkedTask } from './ContextPanel'
 
 export { ChatChannel } from './ChatChannel'
+export type { ChatChannelProps } from './ChatChannel'
+
+export { AgentStream } from './AgentStream'
+export type { AgentStreamProps, StreamStatus, StreamEvent } from './AgentStream'
+
+export { DelegationModal } from './DelegationModal'
+export type { DelegationModalProps, Agent as DelegationAgent } from './DelegationModal'
+
+export { TopNavigation, TabNavigation } from './TopNavigation'
+export type { TopNavigationProps, TabNavigationProps, NavItem, TabItem } from './TopNavigation'

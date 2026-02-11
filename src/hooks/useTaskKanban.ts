@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from 'convex/react'
 import { api } from '../../convex/_generated/api'
-import type { Id } from '../../convex/_generated/dataModel'
+import type { Id, Doc } from '../../convex/_generated/dataModel'
 
 // Column configuration
 export const COLUMNS = [
@@ -50,7 +50,7 @@ export function useTasks() {
   if (!tasks || !agents) return undefined
 
   // Create agent lookup map
-  const agentMap = new Map(agents.map(a => [a._id, a]))
+  const agentMap = new Map(agents.map((a: Doc<"agents">) => [a._id, a]))
 
   // Transform and group tasks
   const tasksByStatus = new Map<string, TaskWithAssignees[]>()
@@ -58,13 +58,13 @@ export function useTasks() {
   for (const task of tasks) {
     // Resolve assignees
     const assignees = (task.assigneeIds || [])
-      .map(id => agentMap.get(id))
-      .filter(Boolean)
-      .map(agent => ({
-        id: agent!._id,
-        name: agent!.name,
-        avatar: agent!.avatar,
-        color: agent!.color,
+      .map((id: Id<"agents">) => agentMap.get(id))
+      .filter((agent): agent is Doc<"agents"> => agent !== undefined)
+      .map((agent: Doc<"agents">) => ({
+        id: agent._id,
+        name: agent.name,
+        avatar: agent.avatar,
+        color: agent.color,
       }))
 
     const transformedTask: TaskWithAssignees = {
@@ -108,7 +108,7 @@ export function useTaskWithComments(taskId: Id<"tasks"> | undefined) {
     ...task,
     id: `TSK-${task._id.slice(-3).toUpperCase()}`,
     createdAt: formatDate(task._creationTime),
-    comments: task.comments.map(c => ({
+    comments: task.comments.map((c: Doc<"taskComments">) => ({
       id: c._id,
       author: c.authorName,
       avatar: c.authorId ? undefined : undefined, // Would need agent lookup
@@ -124,7 +124,7 @@ export function useAgentsForAssignment() {
 
   if (!agents) return []
 
-  return agents.map(agent => ({
+  return agents.map((agent: Doc<"agents">) => ({
     id: agent._id,
     name: agent.name,
     role: agent.role,

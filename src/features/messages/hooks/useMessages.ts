@@ -1,0 +1,159 @@
+import { useQuery, useMutation } from 'convex/react'
+import { api } from '../../../../convex/_generated/api'
+import type { Doc, Id } from '../../../../convex/_generated/dataModel'
+import type { ActivityMessage } from '@/components/organisms/ActivityFeed'
+
+// Get messages for a channel
+export function useChannelMessages(channelId: Id<'channels'> | undefined): { data: ActivityMessage[]; isLoading: boolean } {
+  const messages = useQuery(
+    api.messages.listByChannel,
+    channelId ? { channelId } : 'skip'
+  )
+
+  if (messages === undefined) {
+    return { data: [], isLoading: true }
+  }
+
+  if (messages.length === 0) {
+    return { data: [], isLoading: false }
+  }
+
+  try {
+    return {
+      data: messages.map((msg: Doc<'messages'> & { 
+        reactions?: Array<{ emoji: string; count: number; users: string[] }>;
+        embeds?: unknown;
+      }) => ({
+        id: String(msg._id),
+        type: msg.isAgent ? 'agent' : 'user' as const,
+        author: {
+          id: msg.authorId ? String(msg.authorId) : undefined,
+          name: msg.authorName,
+          role: msg.authorRole,
+          avatar: msg.authorAvatar,
+          color: msg.authorColor,
+          isAgent: msg.isAgent,
+        },
+        content: msg.content,
+        timestamp: formatTimestamp(msg._creationTime),
+        embeds: msg.embeds as unknown as ActivityMessage['embeds'],
+        reactions: msg.reactions?.map((r: { emoji: string; count: number; users: string[] }) => ({
+          emoji: r.emoji,
+          count: r.count,
+          reacted: false,
+        })),
+        isPinned: msg.isPinned,
+      })),
+      isLoading: false,
+    }
+  } catch {
+    return { data: [], isLoading: false }
+  }
+}
+
+// Send message mutation
+export function useSendChannelMessage() {
+  return useMutation(api.messages.send)
+}
+
+// Add reaction mutation
+export function useAddMessageReaction() {
+  return useMutation(api.messages.addReaction)
+}
+
+// Pin message mutation
+export function usePinMessageMutation() {
+  return useMutation(api.messages.pin)
+}
+
+// Get pinned messages for a channel
+export function usePinnedChannelMessages(channelId: Id<'channels'> | undefined) {
+  const pinnedMessages = useQuery(
+    api.messages.getPinned,
+    channelId ? { channelId } : 'skip'
+  )
+
+  if (!pinnedMessages || pinnedMessages.length === 0) return undefined
+
+  try {
+    return pinnedMessages
+      .filter((msg): msg is NonNullable<typeof msg> => msg !== null)
+      .map((msg: Doc<'messages'> & { pinnedBy?: string }) => ({
+        id: String(msg._id),
+        author: msg.authorName,
+        content: msg.content,
+        timestamp: formatTimestamp(msg._creationTime),
+        pinned_by: msg.pinnedBy || 'Unknown',
+      }))
+  } catch (e) {
+    console.error('Error transforming pinned messages:', e)
+    return undefined
+  }
+}
+
+// Get thread replies
+export function useThreadRepliesHook(threadId: Id<'messages'> | undefined) {
+  const replies = useQuery(
+    api.messages.listThreadReplies,
+    threadId ? { threadId } : 'skip'
+  )
+
+  if (!replies || replies.length === 0) return undefined
+
+  try {
+    return replies.map((msg: Doc<'messages'>) => ({
+      id: String(msg._id),
+      author: {
+        name: msg.authorName,
+        avatar: msg.authorAvatar,
+        isAgent: msg.isAgent,
+      },
+      content: msg.content,
+      timestamp: formatTimestamp(msg._creationTime),
+    }))
+  } catch (e) {
+    console.error('Error transforming thread replies:', e)
+    return undefined
+  }
+}
+
+// Format timestamp from Convex _creationTime
+function formatTimestamp(creationTime: number): string {
+  const date = new Date(creationTime)
+  return date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  })
+}
+
+// Get mission control channel
+export function useMissionControlChannel() {
+  const channels = useQuery(api.channels.list)
+
+  if (!channels) return undefined
+
+  return channels.find((c: Doc<'channels'>) => c.name === 'mission-control')
+}
+
+// Hook to send a message to mission-control
+export function useSendMissionControlMessage() {
+  const sendMessage = useMutation(api.messages.send)
+  const channel = useMissionControlChannel()
+
+  return async (content: string, authorName: string = 'You', authorRole?: string) => {
+    if (!channel) {
+      console.warn('Channel not found, message not sent')
+      return
+    }
+
+    await sendMessage({
+      channelId: channel._id,
+      authorName,
+      authorRole,
+      authorColor: '#5865F2',
+      isAgent: false,
+      content,
+    })
+  }
+}

@@ -1,0 +1,216 @@
+import { Meta, Canvas, Controls, Story, ArgTypes } from '@storybook/blocks'
+import * as InputStories from './Input.stories'
+
+<Meta of={InputStories} />
+
+# Input
+
+The Input component provides text input functionality with multiple variants, sizes, and icon support. Built on native HTML input elements for full accessibility and form integration.
+
+## Overview
+
+<Canvas of={InputStories.Default} />
+
+<Controls />
+
+## Behavior Contract
+
+### Interaction States
+
+| State | Visual | Behavior |
+|-------|--------|----------|
+| **Default** | Transparent/default background | Accepts input |
+| **Hover** | Subtle border color change | Visual feedback |
+| **Focus** | Accent border + ring (`ring-accent-primary/20`) | Cursor positioned, accepts typing |
+| **Disabled** | 50% opacity, `cursor-not-allowed` | Input blocked |
+| **Filled** | Text visible | Placeholder hidden |
+| **With Icons** | Padding adjusted | Icons don't block input area |
+
+### Expected Behaviors
+
+1. **Typing**: All keystrokes update input value via `onChange`
+2. **Focus**: Clicking or tabbing focuses input, shows focus ring
+3. **Placeholder**: Shows when empty, hides when typing
+4. **Icons**: Start/end icons positioned in padding area, never overlap text
+5. **Validation**: Supports native HTML5 validation (type, required, pattern, etc.)
+
+### Accessibility Requirements
+
+- ✅ Must have visible focus state (border + ring)
+- ✅ Must be labelable (via `<label>`, `aria-label`, or `aria-labelledby`)
+- ✅ Placeholder must not be used as a substitute for label
+- ✅ Disabled state must use native `disabled` attribute
+- ✅ Error states should use `aria-invalid` and `aria-describedby`
+
+## Variants
+
+### Default
+
+Standard input with focus border effect.
+
+<Canvas of={InputStories.Default} />
+
+### Outline
+
+Input with visible border in default state.
+
+<Canvas of={InputStories.Outline} />
+
+### Ghost
+
+Transparent background input, useful when nested in other components.
+
+<Canvas of={InputStories.Ghost} />
+
+## Sizes
+
+<Canvas of={InputStories.AllSizes} />
+
+| Size | Height | Use Case |
+|------|--------|----------|
+| `sm` | 32px | Compact forms, filters |
+| `md` | 36px | Default input size |
+| `lg` | 40px | Standalone inputs |
+| `xl` | 48px | Search bars, hero inputs |
+
+## With Icons
+
+### Start Icon
+
+<Canvas of={InputStories.WithStartIcon} />
+
+### End Icon
+
+<Canvas of={InputStories.WithEndIcon} />
+
+### Both Icons
+
+<Canvas of={InputStories.WithBothIcons} />
+
+## States
+
+### Disabled
+
+<Canvas of={InputStories.Disabled} />
+
+## Specialized Inputs
+
+### Search Input
+
+Search input with built-in search icon and clear button functionality.
+
+<Canvas of={InputStories.SearchInputDefault} />
+
+### Textarea
+
+Multi-line text input for longer content.
+
+<Canvas of={InputStories.TextareaDefault} />
+
+### Chat Input
+
+Example of composed input with action buttons for a chat interface.
+
+<Canvas of={InputStories.ChatInput} />
+
+## Behavior Tests
+
+### Typing Behavior
+
+Verifies that typing updates the input value correctly.
+
+<Canvas of={InputStories.TypingBehavior} />
+
+### Focus Behavior
+
+Verifies focus state and visual feedback.
+
+<Canvas of={InputStories.FocusBehavior} />
+
+### Disabled Prevents Input
+
+Verifies that typing is blocked when disabled.
+
+<Canvas of={InputStories.DisabledPreventsInput} />
+
+### Icon Positioning
+
+Verifies icons don't interfere with input functionality.
+
+<Canvas of={InputStories.IconPositioning} />
+
+### Search Clear
+
+Verifies clear button functionality in SearchInput.
+
+<Canvas of={InputStories.SearchInputClearBehavior} />
+
+## API Reference
+
+<ArgTypes of={InputStories} />
+
+## Implementation Notes
+
+### Form Integration
+
+The Input component works seamlessly with React forms:
+
+```tsx
+const [value, setValue] = useState('')
+
+<Input
+  value={value}
+  onChange={(e) => setValue(e.target.value)}
+  placeholder="Enter value..."
+  aria-label="Input field"
+/>
+```
+
+### Icon Usage
+
+Icons are passed as React nodes and positioned automatically:
+
+```tsx
+import { Search, X } from 'lucide-react'
+
+<Input
+  startIcon={<Search className="h-4 w-4" />}
+  endIcon={<X className="h-4 w-4 cursor-pointer" />}
+  placeholder="Search..."
+/>
+```
+
+### SearchInput Component
+
+For search-specific functionality, use the `SearchInput` component which includes:
+- Built-in search icon
+- Clear button (appears when value present)
+- `onClear` callback
+
+```tsx
+<SearchInput
+  placeholder="Search agents..."
+  value={searchValue}
+  onChange={(e) => setSearchValue(e.target.value)}
+  onClear={() => setSearchValue('')}
+/>
+```
+
+### Accessibility Best Practices
+
+```tsx
+{/* With visible label */}
+<label htmlFor="email">Email address</label>
+<Input id="email" type="email" placeholder="you@example.com" />
+
+{/* With aria-label (no visible label) */}
+<Input aria-label="Search agents" placeholder="Search..." />
+
+{/* With error state */}
+<Input
+  aria-label="Username"
+  aria-invalid={hasError}
+  aria-describedby={hasError ? 'username-error' : undefined}
+/>
+{hasError && <span id="username-error">Username is required</span>}
+```

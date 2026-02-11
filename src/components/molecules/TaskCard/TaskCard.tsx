@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
 import { Avatar, AvatarGroup } from '@/components/atoms/Avatar'
 import { Badge, PriorityBadge, StatusBadge } from '@/components/atoms/Badge'
-import { MessageSquare, Paperclip, Calendar, Bot } from 'lucide-react'
+import { MessageSquare, Paperclip, Calendar, Bot, Sparkles, FileText } from 'lucide-react'
 
 const taskCardVariants = cva(
   'rounded-lg border p-3 transition-all duration-200 cursor-pointer',
@@ -27,6 +27,8 @@ export interface TaskCardAssignee {
   avatarSrc?: string
   isAI?: boolean
 }
+
+export type SpecStatus = 'draft' | 'approved' | 'in_progress' | 'completed' | 'rejected' | 'archived'
 
 export interface TaskCardProps
   extends React.HTMLAttributes<HTMLDivElement>,
@@ -55,6 +57,35 @@ export interface TaskCardProps
   progress?: number
   /** Is this an AI task */
   isAITask?: boolean
+  /** Has associated spec */
+  hasSpec?: boolean
+  /** Spec status (if hasSpec) */
+  specStatus?: SpecStatus
+  /** Spec checklist progress */
+  specProgress?: {
+    completed: number
+    total: number
+  }
+  /** Click handler for spec preview */
+  onSpecClick?: () => void
+}
+
+const specStatusLabels: Record<SpecStatus, string> = {
+  draft: 'Spec Draft',
+  approved: 'Spec Approved',
+  in_progress: 'Executing',
+  completed: 'Done',
+  rejected: 'Changes Requested',
+  archived: 'Archived',
+}
+
+const specStatusColors: Record<SpecStatus, string> = {
+  draft: 'text-yellow-500',
+  approved: 'text-green-500',
+  in_progress: 'text-cyan-500',
+  completed: 'text-emerald-500',
+  rejected: 'text-red-500',
+  archived: 'text-gray-500',
 }
 
 const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
@@ -65,7 +96,6 @@ const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
       taskId,
       title,
       description,
-      status,
       priority,
       assignees,
       tags,
@@ -74,10 +104,18 @@ const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
       dueDate,
       progress,
       isAITask,
+      hasSpec,
+      specStatus,
+      specProgress,
+      onSpecClick,
       ...props
     },
     ref
   ) => {
+    // Use spec progress if available, otherwise fall back to progress prop
+    const displayProgress = specProgress
+      ? Math.round((specProgress.completed / specProgress.total) * 100)
+      : progress
     return (
       <div
         ref={ref}
@@ -93,6 +131,21 @@ const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
             <Badge variant="info" size="sm" icon={<Bot className="h-3 w-3" />}>
               AI
             </Badge>
+          )}
+          {hasSpec && specStatus && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                onSpecClick?.()
+              }}
+              className={cn(
+                'flex items-center gap-1 text-xs px-1.5 py-0.5 rounded hover:bg-nova-hover transition-colors',
+                specStatusColors[specStatus]
+              )}
+            >
+              <Sparkles className="h-3 w-3" />
+              {specStatusLabels[specStatus]}
+            </button>
           )}
           {priority && <PriorityBadge priority={priority} size="sm" />}
         </div>
@@ -116,17 +169,33 @@ const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
           </div>
         )}
 
-        {/* Progress bar for AI tasks */}
-        {progress !== undefined && (
+        {/* Progress bar for AI tasks or spec execution */}
+        {(displayProgress !== undefined || specProgress) && (
           <div className="mb-2">
             <div className="flex justify-between text-xs text-text-muted mb-1">
-              <span>Progress</span>
-              <span>{progress}%</span>
+              <span className="flex items-center gap-1">
+                {specProgress ? (
+                  <>
+                    <FileText className="h-3 w-3" />
+                    Checklist
+                  </>
+                ) : (
+                  'Progress'
+                )}
+              </span>
+              <span>
+                {specProgress
+                  ? `${specProgress.completed}/${specProgress.total}`
+                  : `${displayProgress}%`}
+              </span>
             </div>
             <div className="h-1.5 bg-nova-bg rounded-full overflow-hidden">
               <div
-                className="h-full bg-accent-cyan transition-all duration-300"
-                style={{ width: `${progress}%` }}
+                className={cn(
+                  'h-full transition-all duration-300',
+                  displayProgress === 100 ? 'bg-accent-green' : 'bg-accent-cyan'
+                )}
+                style={{ width: `${displayProgress}%` }}
               />
             </div>
           </div>
@@ -181,20 +250,16 @@ const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
 TaskCard.displayName = 'TaskCard'
 
 // Compact task card for lists
-export interface TaskCardCompactProps
-  extends Omit<TaskCardProps, 'description' | 'tags' | 'progress'> {}
+export type TaskCardCompactProps = Omit<TaskCardProps, 'description' | 'tags' | 'progress'>
 
 const TaskCardCompact = React.forwardRef<HTMLDivElement, TaskCardCompactProps>(
   (
     {
       className,
-      variant,
-      taskId,
       title,
       status,
       priority,
       assignees,
-      isAITask,
       ...props
     },
     ref

@@ -18,9 +18,15 @@ export const listWithChannels = query({
         ...category,
         channels: channels
           .filter(ch => {
-            // Match by ID or by name (legacy support)
-            return ch.categoryId === category._id ||
-                   ch.categoryId === category.name.toLowerCase();
+            // Skip channels without category
+            if (!ch.categoryId) return false;
+            
+            // Match by ID (convert both to strings for comparison)
+            // or by name (legacy support)
+            const categoryIdStr = String(ch.categoryId);
+            return categoryIdStr === String(category._id) ||
+                   categoryIdStr === category.name.toLowerCase() ||
+                   categoryIdStr === category.name;
           })
           .sort((a, b) => (a.order || 0) - (b.order || 0)),
       }));

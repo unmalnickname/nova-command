@@ -1,19 +1,37 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { cn } from '@/utils/cn'
 import {
-  Bot, FileText, Search, Bell, Plus, Pause, ArrowDown,
+  Bot, FileText, Bell, Plus, Pause, ArrowDown,
   Download, Settings, StopCircle, Cpu, Clock, DollarSign,
-  ChevronRight, Play, RefreshCw, Zap
+  ChevronRight, Play, RefreshCw, Zap, CheckCircle, X, Send
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { Badge } from '@/components/atoms/Badge'
+import { SearchInput, Textarea } from '@/components/atoms/Input'
+import { EmptyState } from '@/components/atoms/EmptyState'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { useToast } from '@/contexts/ToastContext'
 import {
   useCodexAgents,
   useAgentActiveStream,
   useAgentStreamHistory,
 } from '@/hooks/useMissionControl'
+import {
+  useDelegateTask,
+  useStopTask,
+} from '@/hooks/useClaudeFlow'
 import type { Id } from '../../convex/_generated/dataModel'
+
+interface StreamHistoryRun {
+  runId: string
+  prompt?: string
+  status: string
+  progress?: number
+  startedAt?: number
+  completedAt?: number
+  duration?: number
+}
 
 const typeColors: Record<string, string> = {
   thinking: 'text-yellow-400',
@@ -44,30 +62,36 @@ function formatLastSeen(timestamp?: number): string {
 }
 
 export const AgentCodex = () => {
+  const { navigate } = useNavigation()
+  const toast = useToast()
   const agents = useCodexAgents()
+  const { delegate } = useDelegateTask()
+  const { stop } = useStopTask()
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
+  const [isDelegating, setIsDelegating] = useState(false)
+  const [isStopping, setIsStopping] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [autoScroll, setAutoScroll] = useState(true)
   const [filter, setFilter] = useState('')
+  const [activeTab, setActiveTab] = useState<'live' | 'errors' | 'history'>('live')
+  const [showDelegateModal, setShowDelegateModal] = useState(false)
+  const [delegateTaskPrompt, setDelegateTaskPrompt] = useState('')
+  const [isExporting, setIsExporting] = useState(false)
+  const [showStopConfirm, setShowStopConfirm] = useState(false)
   const terminalRef = useRef<HTMLDivElement>(null)
 
-  // Set first agent as selected when agents load
-  useEffect(() => {
-    if (agents && agents.length > 0 && !selectedAgentId) {
-      setSelectedAgentId(agents[0].id)
-    }
-  }, [agents, selectedAgentId])
-
-  const selectedAgent = agents?.find(a => a.id === selectedAgentId)
+  // Use first agent as default if none selected
+  const effectiveSelectedId = selectedAgentId || (agents && agents.length > 0 ? agents[0].id : null)
+  const selectedAgent = agents?.find(a => a.id === effectiveSelectedId)
 
   // Get active stream for selected agent
   const activeStream = useAgentActiveStream(
-    selectedAgentId ? selectedAgentId as Id<"agents"> : undefined
+    effectiveSelectedId ? effectiveSelectedId as Id<"agents"> : undefined
   )
 
   // Get stream history for selected agent
   const streamHistory = useAgentStreamHistory(
-    selectedAgentId ? selectedAgentId as Id<"agents"> : undefined,
+    effectiveSelectedId ? effectiveSelectedId as Id<"agents"> : undefined,
     5
   )
 
@@ -85,12 +109,110 @@ export const AgentCodex = () => {
   )
 
   // Metrics (would come from real data in production)
-  const metrics = {
+  const [currentTime, setCurrentTime] = useState(() => Date.now())
+
+  useEffect(() => {
+    const interval = setInterval(() => setCurrentTime(Date.now()), 60000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const metrics = useMemo(() => ({
     tokensUsed: activeStream ? activeStream.lines.length * 150 : 0,
     sessionTime: activeStream?.startedAt
-      ? Math.floor((Date.now() - activeStream.startedAt) / 60000)
+      ? Math.floor((currentTime - activeStream.startedAt) / 60000)
       : 0,
     estimatedCost: activeStream ? (activeStream.lines.length * 0.003).toFixed(3) : '0.00',
+  }), [activeStream, currentTime])
+
+  // Export stream to file
+  const handleExportStream = async () => {
+    if (!activeStream && !streamHistory?.length) return
+
+    setIsExporting(true)
+    try {
+      const data = {
+        agent: selectedAgent?.name,
+        exportedAt: new Date().toISOString(),
+        activeStream: activeStream ? {
+          runId: activeStream.runId,
+          prompt: activeStream.prompt,
+          lines: activeStream.lines,
+        } : null,
+        history: streamHistory,
+      }
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${selectedAgent?.name || 'agent'}-stream-${Date.now()}.json`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+
+      toast.success('Stream exported', `Downloaded ${selectedAgent?.name || 'agent'}-stream.json`)
+    } catch (error) {
+      toast.error(
+        'Export failed',
+        error instanceof Error ? error.message : 'Failed to export stream'
+      )
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  // Delegate new task to agent via claude-flow
+  const handleDelegateTask = async () => {
+    if (!delegateTaskPrompt.trim() || !selectedAgent || !effectiveSelectedId) return
+
+    setIsDelegating(true)
+    try {
+      const result = await delegate({
+        agentId: effectiveSelectedId as Id<'agents'>,
+        prompt: delegateTaskPrompt,
+      })
+
+      toast.success(
+        `Task delegated to ${selectedAgent.name}`,
+        `Run ID: ${result.runId}`
+      )
+      setDelegateTaskPrompt('')
+      setShowDelegateModal(false)
+    } catch (error) {
+      toast.error(
+        'Delegation failed',
+        error instanceof Error ? error.message : 'Unknown error occurred'
+      )
+    } finally {
+      setIsDelegating(false)
+    }
+  }
+
+  // Force stop agent stream via claude-flow
+  const handleForceStop = async () => {
+    if (!activeStream || !selectedAgent) return
+
+    setIsStopping(true)
+    try {
+      await stop({
+        runId: activeStream.runId,
+        reason: 'User requested force stop',
+      })
+
+      toast.warning(
+        `Force stopping ${selectedAgent.name}`,
+        'The agent stream is being terminated'
+      )
+      setShowStopConfirm(false)
+    } catch (error) {
+      toast.error(
+        'Stop failed',
+        error instanceof Error ? error.message : 'Failed to stop agent'
+      )
+    } finally {
+      setIsStopping(false)
+    }
   }
 
   return (
@@ -104,11 +226,11 @@ export const AgentCodex = () => {
             </div>
             <h2 className="text-xl font-bold tracking-tight text-white">Nova Command</h2>
           </div>
-          <nav className="hidden md:flex items-center gap-6">
-            <a className="text-text-muted hover:text-accent-primary text-sm font-medium transition-colors" href="#">Dashboard</a>
-            <a className="text-accent-primary text-sm font-medium" href="#">Agents</a>
-            <a className="text-text-muted hover:text-accent-primary text-sm font-medium transition-colors" href="#">Knowledge Base</a>
-            <a className="text-text-muted hover:text-accent-primary text-sm font-medium transition-colors" href="#">Settings</a>
+          <nav className="hidden md:flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => navigate('mission')}>Dashboard</Button>
+            <Button variant="ghost" size="sm" className="text-accent-primary">Agents</Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate('channels')}>Knowledge Base</Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate('settings')}>Settings</Button>
           </nav>
         </div>
         <div className="flex items-center gap-6">
@@ -118,8 +240,12 @@ export const AgentCodex = () => {
             <span className="text-white font-medium">{selectedAgent?.name || 'Select Agent'}</span>
           </div>
           <div className="h-6 w-px bg-border-subtle" />
-          <Bell className="h-5 w-5 text-text-muted hover:text-accent-primary cursor-pointer" />
-          <Avatar src="https://api.dicebear.com/7.x/avataaars/svg?seed=nova" alt="User" size="sm" />
+          <Button variant="ghost" size="icon-sm" onClick={() => navigate('mission')}>
+            <Bell className="h-5 w-5" />
+          </Button>
+          <Button variant="ghost" size="icon-sm" onClick={() => navigate('settings')} className="p-0">
+            <Avatar src="https://api.dicebear.com/7.x/avataaars/svg?seed=nova" alt="User" size="sm" />
+          </Button>
         </div>
       </header>
 
@@ -128,16 +254,12 @@ export const AgentCodex = () => {
         {/* Left Sidebar: Agent Roster */}
         <aside className="w-72 flex flex-col border-r border-border-subtle bg-nova-secondary hidden md:flex">
           <div className="p-4 border-b border-border-subtle">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
-              <input
-                type="text"
-                placeholder="Filter agents..."
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                className="w-full bg-nova-input border-none rounded-lg py-2 pl-10 pr-4 text-sm text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none"
-              />
-            </div>
+            <SearchInput
+              placeholder="Filter agents..."
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              onClear={() => setFilter('')}
+            />
           </div>
 
           <div className="flex-1 overflow-y-auto p-3 space-y-1">
@@ -153,14 +275,15 @@ export const AgentCodex = () => {
             )}
 
             {filteredAgents?.map((agent) => (
-              <button
+              <Button
                 key={agent.id}
+                variant="ghost"
                 onClick={() => setSelectedAgentId(agent.id)}
                 className={cn(
-                  'w-full flex items-center gap-3 p-3 rounded-lg text-left group transition-all',
+                  'w-full h-auto justify-start p-3',
                   selectedAgentId === agent.id
                     ? 'bg-accent-primary/10 border border-accent-primary/20'
-                    : 'hover:bg-white/5'
+                    : ''
                 )}
               >
                 <div className="relative">
@@ -206,18 +329,24 @@ export const AgentCodex = () => {
                     {agent.currentStreamProgress}%
                   </div>
                 )}
-              </button>
+              </Button>
             ))}
 
             {filteredAgents?.length === 0 && agents && (
-              <div className="px-3 py-4 text-sm text-text-muted text-center">
-                No agents found
-              </div>
+              <EmptyState
+                variant="compact"
+                title="No agents found"
+                description="Try adjusting your search or deploy a new agent"
+              />
             )}
           </div>
 
           <div className="p-4 border-t border-border-subtle">
-            <Button variant="ghost" className="w-full justify-center border border-dashed border-text-muted/30 hover:border-accent-primary/50 hover:text-accent-primary">
+            <Button
+              variant="ghost"
+              onClick={() => navigate('agents')}
+              className="w-full justify-center border border-dashed border-text-muted/30 hover:border-accent-primary/50 hover:text-accent-primary"
+            >
               <Plus className="h-4 w-4 mr-2" />
               Deploy New Agent
             </Button>
@@ -229,9 +358,39 @@ export const AgentCodex = () => {
           {/* Terminal Toolbar */}
           <div className="flex items-center justify-between px-6 py-3 border-b border-border-subtle bg-white/5 backdrop-blur-sm">
             <div className="flex items-center gap-1 bg-black/20 p-1 rounded-lg">
-              <button className="px-3 py-1.5 rounded-md text-xs font-medium bg-accent-primary text-white shadow-lg shadow-accent-primary/20">Live Feed</button>
-              <button className="px-3 py-1.5 rounded-md text-xs font-medium text-text-muted hover:text-white hover:bg-white/5 transition-colors">Errors</button>
-              <button className="px-3 py-1.5 rounded-md text-xs font-medium text-text-muted hover:text-white hover:bg-white/5 transition-colors">History</button>
+              <Button
+                variant={activeTab === 'live' ? 'primary' : 'ghost'}
+                size="sm"
+                onClick={() => setActiveTab('live')}
+                className={cn(
+                  "text-xs",
+                  activeTab === 'live' && "shadow-lg shadow-accent-primary/20"
+                )}
+              >
+                Live Feed
+              </Button>
+              <Button
+                variant={activeTab === 'errors' ? 'danger' : 'ghost'}
+                size="sm"
+                onClick={() => setActiveTab('errors')}
+                className={cn(
+                  "text-xs",
+                  activeTab === 'errors' && "shadow-lg shadow-accent-danger/20"
+                )}
+              >
+                Errors
+              </Button>
+              <Button
+                variant={activeTab === 'history' ? 'primary' : 'ghost'}
+                size="sm"
+                onClick={() => setActiveTab('history')}
+                className={cn(
+                  "text-xs",
+                  activeTab === 'history' && "shadow-lg shadow-accent-primary/20"
+                )}
+              >
+                History
+              </Button>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-xs text-text-muted font-mono">
@@ -252,8 +411,18 @@ export const AgentCodex = () => {
                   </>
                 )}
               </div>
-              <Settings className="h-5 w-5 text-text-muted hover:text-white cursor-pointer" />
-              <Download className="h-5 w-5 text-text-muted hover:text-white cursor-pointer" />
+              <Button variant="ghost" size="icon-sm" onClick={() => navigate('settings')}>
+                <Settings className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={handleExportStream}
+                disabled={isExporting || (!activeStream && !streamHistory?.length)}
+                title="Export stream data"
+              >
+                <Download className={cn(isExporting && "animate-pulse")} />
+              </Button>
             </div>
           </div>
 
@@ -272,7 +441,7 @@ export const AgentCodex = () => {
               <div className="text-text-muted/60 select-none border-b border-border-subtle pb-2 mb-4">
                 // Session ID: {activeStream?.runId || 'NV-WAITING'}<br />
                 // Connected to Agent: {selectedAgent?.name || 'None'} v4.2<br />
-                // Protocol: Secure WebSocket<br />
+                // Protocol: Secure WebSocket | Tab: {activeTab.toUpperCase()}<br />
                 // ----------------------------------------
               </div>
 
@@ -284,8 +453,69 @@ export const AgentCodex = () => {
                 </div>
               )}
 
-              {/* Agent selected but no active stream */}
-              {selectedAgent && !activeStream && (
+              {/* HISTORY TAB */}
+              {selectedAgent && activeTab === 'history' && (
+                <div className="space-y-4">
+                  <p className="text-xs font-semibold text-text-muted uppercase mb-3">Stream History for {selectedAgent.name}</p>
+                  {streamHistory && streamHistory.length > 0 ? (
+                    <div className="space-y-2">
+                      {streamHistory.map((run: StreamHistoryRun) => (
+                        <div
+                          key={run.runId}
+                          className="flex items-center gap-3 p-3 rounded bg-white/5 hover:bg-white/10 cursor-pointer transition-colors"
+                        >
+                          <span className={cn(
+                            'size-3 rounded-full',
+                            run.status === 'completed' ? 'bg-accent-success' : 'bg-accent-danger'
+                          )} />
+                          <div className="flex-1">
+                            <p className="text-sm text-text-primary truncate">
+                              {run.prompt || 'Unknown task'}
+                            </p>
+                            <p className="text-xs text-text-muted">
+                              Status: {run.status} | Duration: {run.duration ? `${Math.floor(run.duration / 1000)}s` : '-'}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptyState
+                      variant="compact"
+                      icon={<Clock className="h-8 w-8" />}
+                      title="No stream history"
+                      description="Previous runs will appear here"
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* ERRORS TAB */}
+              {selectedAgent && activeTab === 'errors' && (
+                <div className="space-y-4">
+                  <p className="text-xs font-semibold text-text-muted uppercase mb-3">Errors for {selectedAgent.name}</p>
+                  {activeStream?.lines.filter(line => line.type === 'error').length ? (
+                    activeStream.lines
+                      .filter(line => line.type === 'error')
+                      .map((line) => (
+                        <div key={line.id} className="flex gap-4 p-2 bg-accent-danger/10 border border-accent-danger/20 rounded">
+                          <span className="text-text-muted/40 text-xs font-mono shrink-0 pt-0.5 select-none">
+                            {line.timestamp}
+                          </span>
+                          <span className="text-accent-danger">{line.content}</span>
+                        </div>
+                      ))
+                  ) : (
+                    <div className="text-text-muted text-center py-8">
+                      <CheckCircle className="h-8 w-8 mx-auto mb-2 text-accent-success opacity-50" />
+                      <p>No errors detected</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* LIVE FEED TAB - Agent selected but no active stream */}
+              {selectedAgent && activeTab === 'live' && !activeStream && (
                 <div className="text-text-muted text-center py-12">
                   <Clock className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p className="mb-2">No active stream for {selectedAgent.name}</p>
@@ -298,7 +528,7 @@ export const AgentCodex = () => {
                     <div className="mt-8 text-left max-w-md mx-auto">
                       <p className="text-xs font-semibold text-text-muted uppercase mb-3">Recent Runs</p>
                       <div className="space-y-2">
-                        {streamHistory.map((run) => (
+                        {streamHistory.map((run: StreamHistoryRun) => (
                           <div
                             key={run.runId}
                             className="flex items-center gap-3 p-2 rounded bg-white/5 text-xs"
@@ -321,8 +551,8 @@ export const AgentCodex = () => {
                 </div>
               )}
 
-              {/* Active stream output */}
-              {activeStream?.lines.map((line) => (
+              {/* Active stream output - LIVE TAB only */}
+              {activeTab === 'live' && activeStream?.lines.map((line) => (
                 <div key={line.id} className="flex gap-4 group hover:bg-white/5 p-1 -mx-1 rounded">
                   <span className="text-text-muted/60 w-24 shrink-0 select-none font-mono">[{line.timestamp}]</span>
                   <span className={cn('font-bold w-20 shrink-0 uppercase', typeColors[line.type])}>
@@ -347,8 +577,8 @@ export const AgentCodex = () => {
                 </div>
               ))}
 
-              {/* Loading indicator when stream is active */}
-              {activeStream && (
+              {/* Loading indicator when stream is active - LIVE TAB only */}
+              {activeTab === 'live' && activeStream && (
                 <div className="flex gap-4 p-1 -mx-1">
                   <span className="text-text-muted/60 w-24 shrink-0 select-none font-mono">...</span>
                   <span className="text-accent-cyan animate-pulse">...</span>
@@ -359,24 +589,28 @@ export const AgentCodex = () => {
 
           {/* Sticky Bottom Controls */}
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2 bg-nova-secondary/90 backdrop-blur border border-border-subtle rounded-full shadow-2xl z-20">
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setIsPaused(!isPaused)}
-              className="flex items-center gap-2 text-xs font-medium text-white hover:text-accent-primary transition-colors"
+              className="text-xs gap-2"
             >
               {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
               {isPaused ? 'Resume Stream' : 'Pause Stream'}
-            </button>
+            </Button>
             <div className="w-px h-4 bg-border-subtle" />
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setAutoScroll(!autoScroll)}
               className={cn(
-                "flex items-center gap-2 text-xs font-medium transition-colors",
+                "text-xs gap-2",
                 autoScroll ? "text-accent-primary" : "text-text-muted"
               )}
             >
               <ArrowDown className="h-4 w-4" />
               Auto-scroll {autoScroll ? 'On' : 'Off'}
-            </button>
+            </Button>
           </div>
         </main>
 
@@ -473,25 +707,38 @@ export const AgentCodex = () => {
               </div>
             </div>
 
-            {/* Recent Artifacts - placeholder for now */}
+            {/* Recent Artifacts */}
             <div>
               <h4 className="text-xs font-bold text-text-muted uppercase tracking-wide mb-3">Generated Artifacts</h4>
               <div className="space-y-2">
                 {activeStream?.lines.filter(l => l.type === 'output').slice(-2).map((line, i) => (
-                  <a key={i} href="#" className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 transition-colors group">
-                    <div className="size-8 rounded bg-green-500/10 text-green-500 flex items-center justify-center">
+                  <Button
+                    key={i}
+                    variant="ghost"
+                    onClick={() => {
+                      // Copy artifact content to clipboard
+                      navigator.clipboard.writeText(line.content)
+                      toast.success('Copied to clipboard', 'Artifact content copied')
+                    }}
+                    className="w-full h-auto justify-start p-2"
+                  >
+                    <div className="size-8 rounded bg-green-500/10 text-green-500 flex items-center justify-center shrink-0">
                       <FileText className="h-4 w-4" />
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 text-left">
                       <div className="text-sm text-text-primary truncate group-hover:text-accent-primary">
                         {line.content.slice(0, 25)}...
                       </div>
-                      <div className="text-[10px] text-text-muted">Just now</div>
+                      <div className="text-[10px] text-text-muted">Click to copy</div>
                     </div>
-                  </a>
+                  </Button>
                 ))}
                 {(!activeStream || activeStream.lines.filter(l => l.type === 'output').length === 0) && (
-                  <p className="text-xs text-text-muted text-center py-4">No artifacts yet</p>
+                  <EmptyState
+                    variant="compact"
+                    title="No artifacts"
+                    description="Generated files will appear here"
+                  />
                 )}
               </div>
             </div>
@@ -500,7 +747,11 @@ export const AgentCodex = () => {
           {/* Actions Footer */}
           <div className="p-6 border-t border-border-subtle bg-nova-bg mt-auto">
             <div className="flex flex-col gap-3">
-              <Button className="w-full shadow-lg shadow-accent-primary/25">
+              <Button
+                className="w-full shadow-lg shadow-accent-primary/25"
+                onClick={() => setShowDelegateModal(true)}
+                disabled={!selectedAgent}
+              >
                 <Bot className="h-4 w-4 mr-2" />
                 Delegate New Task
               </Button>
@@ -508,6 +759,7 @@ export const AgentCodex = () => {
                 variant="ghost"
                 className="w-full border border-accent-danger/20 text-accent-danger hover:bg-accent-danger/10 hover:border-accent-danger/50"
                 disabled={!activeStream}
+                onClick={() => setShowStopConfirm(true)}
               >
                 <StopCircle className="h-4 w-4 mr-2" />
                 Force Stop
@@ -516,6 +768,94 @@ export const AgentCodex = () => {
           </div>
         </aside>
       </div>
+
+      {/* Delegate Task Modal */}
+      {showDelegateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDelegateModal(false)} />
+          <div className="relative w-full max-w-lg bg-nova-secondary border border-border-subtle rounded-xl shadow-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-white">Delegate Task to {selectedAgent?.name}</h3>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setShowDelegateModal(false)}
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <div className="mb-4">
+              <label className="text-xs font-bold uppercase text-text-muted mb-2 block">Task Description</label>
+              <Textarea
+                value={delegateTaskPrompt}
+                onChange={(e) => setDelegateTaskPrompt(e.target.value)}
+                placeholder="Describe the task you want this agent to perform..."
+                rows={4}
+                autoFocus
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                variant="ghost"
+                onClick={() => setShowDelegateModal(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleDelegateTask}
+                loading={isDelegating}
+                disabled={!delegateTaskPrompt.trim() || isDelegating}
+                className="flex-1"
+              >
+                <Send className="h-4 w-4" />
+                Delegate Task
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Force Stop Confirmation Modal */}
+      {showStopConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowStopConfirm(false)} />
+          <div className="relative w-full max-w-md bg-nova-secondary border border-border-subtle rounded-xl shadow-2xl p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="size-10 rounded-full bg-accent-danger/20 flex items-center justify-center">
+                <StopCircle className="h-5 w-5 text-accent-danger" />
+              </div>
+              <h3 className="text-lg font-bold text-white">Force Stop Agent?</h3>
+            </div>
+
+            <p className="text-text-muted text-sm mb-6">
+              This will immediately terminate {selectedAgent?.name}'s current task. Any unsaved progress will be lost.
+            </p>
+
+            <div className="flex gap-3">
+              <Button
+                variant="ghost"
+                onClick={() => setShowStopConfirm(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={handleForceStop}
+                loading={isStopping}
+                disabled={isStopping}
+                className="flex-1"
+              >
+                <StopCircle className="h-4 w-4" />
+                Force Stop
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

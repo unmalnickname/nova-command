@@ -2,6 +2,12 @@ import { useQuery, useMutation } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 
+// ============================================
+// LOW-LEVEL CONVEX HOOKS
+// ============================================
+// These are direct wrappers around Convex queries/mutations.
+// For transformed/typed data, use feature hooks from @/features/*/hooks
+
 // Agents
 export function useAgents() {
   return useQuery(api.agents.list)
@@ -49,7 +55,7 @@ export function usePinnedMessages(channelId: Id<"channels"> | undefined) {
   )
 }
 
-// Tasks - see useTaskKanban.ts for rich task hooks with transformations
+// Tasks
 export function useTasksByStatus(status: string | undefined) {
   return useQuery(
     api.tasks.listByStatus,
@@ -76,6 +82,8 @@ export function useChannel(channelId: Id<"channels"> | undefined) {
   )
 }
 
+// Note: useCreateChannel is in @/features/channels/hooks
+// This is the raw mutation: useCreateChannelMutation
 export function useCreateChannel() {
   return useMutation(api.channels.create)
 }
@@ -120,8 +128,21 @@ export function useSetActiveServer() {
   return useMutation(api.servers.setActive)
 }
 
+// Note: useCreateServer is in @/features/servers/hooks
+// This is the raw mutation
 export function useCreateServer() {
   return useMutation(api.servers.create)
+}
+
+// Note: useJoinServerByInvite is in @/features/servers/hooks
+// This is the raw mutation
+export function useJoinServerByInvite() {
+  return useMutation(api.servers.joinByInvite)
+}
+
+// Debug / Health Check
+export function useDbHealthCheck() {
+  return useQuery(api.debug.checkData)
 }
 
 // Re-export types

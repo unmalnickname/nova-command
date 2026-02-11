@@ -9,7 +9,7 @@ import { Settings, Headphones, Mic } from 'lucide-react'
 export interface Channel {
   id: string
   name: string
-  type: 'text' | 'voice'
+  type: 'text' | 'voice' | 'locked'
   unreadCount?: number
   locked?: boolean
   participants?: { id: string; name: string; avatarSrc?: string; speaking?: boolean }[]

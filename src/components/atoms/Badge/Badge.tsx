@@ -14,6 +14,11 @@ const badgeVariants = cva(
         warning: 'bg-accent-warning/20 text-accent-warning border border-accent-warning/30',
         info: 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30',
         ghost: 'bg-transparent text-text-secondary',
+        // Role badges for agents
+        role: 'bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/25',
+        ai: 'bg-accent-warning/15 text-accent-warning border border-accent-warning/25',
+        system: 'bg-purple-500/15 text-purple-400 border border-purple-500/25',
+        admin: 'bg-accent-danger/15 text-accent-danger border border-accent-danger/25',
       },
       size: {
         sm: 'px-2 py-0.5 text-2xs',

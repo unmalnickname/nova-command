@@ -3,6 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
+import { Loader2, Zap } from 'lucide-react'
 
 const agentBadgeVariants = cva(
   'inline-flex items-center gap-2 rounded-lg transition-colors',
@@ -43,6 +44,19 @@ export interface AgentBadgeProps
   speaking?: boolean
   /** Avatar size */
   avatarSize?: 'xs' | 'sm' | 'md' | 'lg'
+  /** Claude-flow agent ID (if linked) */
+  claudeFlowId?: string | null
+  /** Is currently executing a spec */
+  isExecuting?: boolean
+  /** Current run ID */
+  runId?: string | null
+  /** Current spec being executed */
+  currentSpec?: string
+  /** Execution progress */
+  executionProgress?: {
+    completed: number
+    total: number
+  }
 }
 
 const AgentBadge = React.forwardRef<HTMLDivElement, AgentBadgeProps>(
@@ -58,10 +72,18 @@ const AgentBadge = React.forwardRef<HTMLDivElement, AgentBadgeProps>(
       roleBadge,
       speaking,
       avatarSize = 'md',
+      claudeFlowId,
+      isExecuting,
+      // runId is destructured but not used - reserved for future use
+      currentSpec,
+      executionProgress,
       ...props
     },
     ref
   ) => {
+    const effectiveStatus = isExecuting ? 'processing' : status
+    const effectiveSpeaking = isExecuting || speaking
+
     return (
       <div
         ref={ref}
@@ -72,8 +94,8 @@ const AgentBadge = React.forwardRef<HTMLDivElement, AgentBadgeProps>(
           src={avatarSrc}
           alt={name}
           fallback={name.slice(0, 2).toUpperCase()}
-          status={status}
-          speaking={speaking}
+          status={effectiveStatus}
+          speaking={effectiveSpeaking}
           size={avatarSize}
         />
         <div className="flex flex-col min-w-0">
@@ -84,8 +106,26 @@ const AgentBadge = React.forwardRef<HTMLDivElement, AgentBadgeProps>(
                 {roleBadge}
               </Badge>
             )}
+            {isExecuting && (
+              <Badge variant="info" size="sm" className="animate-pulse">
+                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                Executing
+              </Badge>
+            )}
+            {claudeFlowId && !isExecuting && (
+              <Zap className="h-3 w-3 text-accent-cyan" aria-label="Claude-Flow linked" />
+            )}
           </div>
-          {role && (
+          {isExecuting && currentSpec ? (
+            <div className="flex items-center gap-2">
+              <span className="text-text-muted text-xs truncate">{currentSpec}</span>
+              {executionProgress && (
+                <span className="text-xs text-accent-cyan">
+                  {executionProgress.completed}/{executionProgress.total}
+                </span>
+              )}
+            </div>
+          ) : role && (
             <span className="text-text-muted text-xs truncate">{role}</span>
           )}
         </div>
@@ -96,8 +136,7 @@ const AgentBadge = React.forwardRef<HTMLDivElement, AgentBadgeProps>(
 AgentBadge.displayName = 'AgentBadge'
 
 // Compact version for lists
-export interface AgentBadgeCompactProps
-  extends Omit<AgentBadgeProps, 'variant' | 'role' | 'roleBadge'> {}
+export type AgentBadgeCompactProps = Omit<AgentBadgeProps, 'variant' | 'role' | 'roleBadge'>
 
 const AgentBadgeCompact = React.forwardRef<HTMLDivElement, AgentBadgeCompactProps>(
   ({ className, name, avatarSrc, status, speaking, avatarSize = 'sm', ...props }, ref) => {

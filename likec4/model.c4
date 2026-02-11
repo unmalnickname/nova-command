@@ -1,0 +1,788 @@
+// Nova Command - Architecture Model
+// AI Fleet Management Platform - Complete Architecture
+
+model {
+  // ═══════════════════════════════════════════════════════════════
+  // ACTORS
+  // ═══════════════════════════════════════════════════════════════
+
+  fleetCommander = actor 'Fleet Commander' {
+    description 'User managing AI agents and delegating tasks'
+  }
+
+  developer = actor 'Developer' {
+    description 'Developer working on Nova Command codebase'
+  }
+
+  externalUser = actor 'External User' {
+    description 'User interacting via Telegram or Mattermost'
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // NOVA COMMAND SYSTEM
+  // ═══════════════════════════════════════════════════════════════
+
+  novaCommand = system 'Nova Command' {
+    description 'AI Fleet Management Platform - Discord-like interface for AI agent orchestration'
+
+    // ─────────────────────────────────────────────────────────────
+    // FRONTEND CONTAINER
+    // ─────────────────────────────────────────────────────────────
+
+    frontend = container 'React Frontend' {
+      description 'Single-page application for fleet management'
+      technology 'React 19, TypeScript, Vite, Tailwind CSS'
+
+      // Navigation Components
+      serverRail = component 'ServerRail' {
+        description 'Left sidebar with server icons (5 servers)'
+        technology 'React Component'
+      }
+
+      sidebar = component 'Sidebar' {
+        description 'Channel list and navigation'
+        technology 'React Component'
+      }
+
+      commandPalette = component 'CommandPalette' {
+        description 'Cmd+K quick search and actions'
+        technology 'React + Radix Dialog'
+      }
+
+      // Main Pages
+      missionControl = page 'MissionControl' {
+        description 'Dashboard hub with task overview and quick stats'
+        technology 'React Page'
+      }
+
+      agentCodex = page 'AgentCodex' {
+        description 'Agent management, roster, and telemetry'
+        technology 'React Page'
+      }
+
+      channelView = page 'ChannelView' {
+        description 'Chat interface with @mentions and real-time messaging'
+        technology 'React Page'
+      }
+
+      taskKanban = page 'TaskKanban' {
+        description 'Drag-drop task board with status columns'
+        technology 'React + dnd-kit'
+      }
+
+      voiceRoom = page 'VoiceRoom' {
+        description 'Agent streaming and live interaction'
+        technology 'React Page'
+      }
+
+      memoryBase = page 'MemoryBase' {
+        description 'Vector database UI for knowledge retrieval'
+        technology 'React Page'
+      }
+
+      agentFactory = page 'AgentFactory' {
+        description 'Dynamic agent spawning interface'
+        technology 'React Page'
+      }
+
+      dailyStandup = page 'DailyStandup' {
+        description 'AI-generated daily standup reports'
+        technology 'React Page'
+      }
+
+      settings = page 'Settings' {
+        description 'User preferences and server configuration'
+        technology 'React Page'
+      }
+
+      // State Management
+      navigationContext = component 'NavigationContext' {
+        description 'Current server/channel routing state'
+        technology 'React Context'
+      }
+
+      toastContext = component 'ToastContext' {
+        description 'Notification system'
+        technology 'React Context'
+      }
+
+      errorBoundary = component 'ErrorBoundary' {
+        description 'React error boundary for graceful failure'
+        technology 'React Component'
+      }
+
+      // Channel Components
+      textChannel = component 'TextChannel' {
+        description 'Standard text messaging channel'
+        technology 'React Component'
+      }
+
+      voiceChannel = component 'VoiceChannel' {
+        description 'Voice/streaming channel with participants'
+        technology 'React Component'
+      }
+
+      lockedChannel = component 'LockedChannel' {
+        description 'Restricted access channel'
+        technology 'React Component'
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // BACKEND CONTAINER
+    // ─────────────────────────────────────────────────────────────
+
+    backend = container 'Convex Backend' {
+      description 'Serverless backend with real-time subscriptions'
+      technology 'Convex 1.31'
+
+      // Database Tables
+      serversTable = database 'servers' {
+        description 'Workspace containers'
+      }
+
+      categoriesTable = database 'categories' {
+        description 'Channel groupings'
+      }
+
+      channelsTable = database 'channels' {
+        description 'Text, voice, and locked channels'
+      }
+
+      agentsTable = database 'agents' {
+        description 'AI agents with status, role, claudeFlowId'
+      }
+
+      tasksTable = database 'tasks' {
+        description 'Kanban tasks with status tracking'
+      }
+
+      messagesTable = database 'messages' {
+        description 'Chat messages with threading'
+      }
+
+      reactionsTable = database 'reactions' {
+        description 'Message reactions'
+      }
+
+      agentStreamsTable = database 'agentStreams' {
+        description 'Real-time agent output streams'
+      }
+
+      streamChunksTable = database 'streamChunks' {
+        description 'Individual output pieces (thinking, tool_call, output)'
+      }
+
+      agentHeartbeatsTable = database 'agentHeartbeats' {
+        description 'Agent health monitoring'
+      }
+
+      documentsTable = database 'documents' {
+        description 'Knowledge base files for Memory Base'
+      }
+
+      standupsTable = database 'standups' {
+        description 'AI-generated daily standup summaries'
+      }
+
+      voiceRoomsTable = database 'voiceRooms' {
+        description 'Voice room participants and state'
+      }
+
+      pinnedMessagesTable = database 'pinnedMessages' {
+        description 'Pinned messages per channel'
+      }
+
+      activitiesTable = database 'activities' {
+        description 'Activity feed events'
+      }
+
+      taskCommentsTable = database 'taskComments' {
+        description 'Comments on tasks'
+      }
+
+      // Mutations & Queries
+      mutations = service 'Mutations' {
+        description 'Create, update, delete operations'
+        technology 'Convex Functions'
+      }
+
+      queries = service 'Queries' {
+        description 'Fetch with pagination and filters'
+        technology 'Convex Functions'
+      }
+
+      subscriptions = service 'Subscriptions' {
+        description 'Real-time data push to UI'
+        technology 'Convex Subscriptions'
+      }
+
+      // Spec Lifecycle States (logical, not tables)
+      specDraft = service 'Spec: Draft' {
+        description 'Spec generated, awaiting review'
+        technology 'Spec State'
+      }
+
+      specApproved = service 'Spec: Approved' {
+        description 'Ready for agent assignment'
+        technology 'Spec State'
+      }
+
+      specInProgress = service 'Spec: In Progress' {
+        description 'Agent actively working'
+        technology 'Spec State'
+      }
+
+      specCompleted = service 'Spec: Completed' {
+        description 'All checklist items done'
+        technology 'Spec State'
+      }
+
+      specRejected = service 'Spec: Rejected' {
+        description 'Needs revision'
+        technology 'Spec State'
+      }
+
+      specArchived = service 'Spec: Archived' {
+        description 'Stored for reference'
+        technology 'Spec State'
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // TESTING INFRASTRUCTURE
+    // ─────────────────────────────────────────────────────────────
+
+    testing = container 'Testing Infrastructure' {
+      description 'Comprehensive test suite'
+      technology 'Vitest, Playwright, Storybook'
+
+      vitest = service 'Vitest' {
+        description 'Unit and integration tests'
+        technology 'Vitest 4.0'
+      }
+
+      playwright = service 'Playwright' {
+        description 'E2E, accessibility, visual, performance tests'
+        technology 'Playwright 1.58'
+      }
+
+      storybook = service 'Storybook' {
+        description 'Component documentation and isolation'
+        technology 'Storybook 10'
+      }
+
+      axeCore = service 'Axe Core' {
+        description 'Accessibility testing engine'
+        technology 'axe-core'
+      }
+
+      lighthouse = service 'Lighthouse' {
+        description 'Performance auditing'
+        technology 'Lighthouse 13'
+      }
+
+      testingLibrary = service 'Testing Library' {
+        description 'React component testing utilities'
+        technology 'Testing Library 16'
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // VPS SERVICES (Hostinger)
+  // ═══════════════════════════════════════════════════════════════
+
+  vpsServices = vps 'VPS Backend' {
+    description 'Hostinger KVM 2 (8GB RAM, 96GB disk) - Agent orchestration'
+    technology 'Ubuntu, SSH alias: hostinger, user: nova'
+
+    claudeFlow = service 'Claude-Flow' {
+      description 'Agent orchestration and lifecycle management'
+      technology 'Node.js, MCP, claude-flow v3'
+
+      // Hooks System
+      preTaskHook = component 'Pre-Task Hook' {
+        description 'Records task start, gets agent suggestions'
+        technology 'Hook'
+      }
+
+      postTaskHook = component 'Post-Task Hook' {
+        description 'Records completion for learning'
+        technology 'Hook'
+      }
+
+      preEditHook = component 'Pre-Edit Hook' {
+        description 'Context and suggestions before file edit'
+        technology 'Hook'
+      }
+
+      postEditHook = component 'Post-Edit Hook' {
+        description 'Records edit outcome for learning'
+        technology 'Hook'
+      }
+
+      preCommandHook = component 'Pre-Command Hook' {
+        description 'Risk assessment before command execution'
+        technology 'Hook'
+      }
+
+      postCommandHook = component 'Post-Command Hook' {
+        description 'Records command outcome'
+        technology 'Hook'
+      }
+
+      modelRouter = component 'Model Router' {
+        description 'Routes to Haiku/Sonnet/Opus based on complexity'
+        technology 'ADR-026'
+      }
+
+      memoryStore = component 'Memory Store' {
+        description 'HNSW-indexed vector memory'
+        technology 'sql.js + HNSW'
+      }
+
+      swarmCoordinator = component 'Swarm Coordinator' {
+        description 'Multi-agent swarm orchestration'
+        technology 'Hierarchical Mesh'
+      }
+    }
+
+    openSpec = service 'OpenSpec' {
+      description 'Specification generator for tasks'
+      technology 'Node.js CLI'
+
+      specGenerator = component 'Spec Generator' {
+        description 'Creates proposal.md from task description'
+        technology 'LLM-powered'
+      }
+
+      checklistBuilder = component 'Checklist Builder' {
+        description 'Builds implementation checklist'
+        technology 'Structured output'
+      }
+
+      activeSpecs = database 'Active Specs' {
+        description 'Currently active specifications'
+        technology 'File system'
+      }
+
+      archivedSpecs = database 'Archived Specs' {
+        description 'Completed/rejected specifications'
+        technology 'File system'
+      }
+    }
+
+    openClaw = service 'OpenClaw' {
+      description 'AI assistants for external channels'
+      technology 'v2026.1.30'
+
+      telegramBot = component 'Telegram Bot' {
+        description 'Telegram integration for external users'
+        technology 'Telegram API'
+      }
+
+      mattermostBot = component 'Mattermost Bot' {
+        description 'Mattermost integration (localhost:8065)'
+        technology 'Mattermost API'
+      }
+
+      messageRouter = component 'Message Router' {
+        description 'Routes messages to appropriate handlers'
+        technology 'Event-driven'
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // AGENT ROSTER
+  // ═══════════════════════════════════════════════════════════════
+
+  agentRoster = system 'Agent Roster' {
+    description 'AI agents available for task delegation'
+
+    friday = agent 'Friday' {
+      description 'Primary coding agent - full-stack development'
+      technology 'Kimi K2.5'
+    }
+
+    jarvis = agent 'Jarvis' {
+      description 'System administration and DevOps'
+      technology 'Kimi K2.5'
+    }
+
+    nova = agent 'Nova' {
+      description 'Research and analysis agent'
+      technology 'Kimi K2.5'
+    }
+
+    oracle = agent 'Oracle' {
+      description 'Documentation and knowledge management'
+      technology 'Kimi K2.5'
+    }
+
+    sentinel = agent 'Sentinel' {
+      description 'Security auditing and code review'
+      technology 'Kimi K2.5'
+    }
+
+    architect = agent 'Architect' {
+      description 'System design and architecture planning'
+      technology 'Kimi K2.5'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // CLOUD SERVICES
+  // ═══════════════════════════════════════════════════════════════
+
+  togetherAI = cloud 'Together AI' {
+    description 'LLM API for task execution'
+    technology 'api.together.xyz'
+
+    kimiK25 = agent 'Kimi K2.5' {
+      description 'Primary LLM for AI agent execution'
+      technology 'Together AI Model'
+    }
+  }
+
+  doppler = cloud 'Doppler' {
+    description 'Secrets management'
+    technology 'novaops-vps/prd config'
+
+    secrets = database 'Secrets Store' {
+      description 'API keys, tokens, credentials'
+      technology 'Encrypted storage'
+    }
+  }
+
+  convexCloud = cloud 'Convex Cloud' {
+    description 'Managed serverless backend'
+    technology 'rare-bloodhound-226.convex.cloud'
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // EXTERNAL MESSAGING
+  // ═══════════════════════════════════════════════════════════════
+
+  telegram = cloud 'Telegram' {
+    description 'External messaging platform'
+    technology 'Telegram Bot API'
+  }
+
+  mattermost = cloud 'Mattermost' {
+    description 'Self-hosted team chat'
+    technology 'localhost:8065'
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // CI/CD PIPELINE
+  // ═══════════════════════════════════════════════════════════════
+
+  cicd = system 'CI/CD Pipeline' {
+    description 'Build, test, and deployment automation'
+
+    linting = service 'ESLint' {
+      description 'Static code analysis'
+      technology 'ESLint 9 + TypeScript ESLint'
+    }
+
+    typeCheck = service 'TypeScript' {
+      description 'Type checking'
+      technology 'TypeScript 5.9'
+    }
+
+    unitTests = service 'Unit Tests' {
+      description 'Component and logic tests'
+      technology 'Vitest'
+    }
+
+    e2eTests = service 'E2E Tests' {
+      description 'End-to-end browser tests'
+      technology 'Playwright'
+    }
+
+    buildStep = service 'Vite Build' {
+      description 'Production bundle generation'
+      technology 'Vite 7.2'
+    }
+
+    convexDeploy = service 'Convex Deploy' {
+      description 'Backend deployment'
+      technology 'Convex CLI'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // KNOWLEDGE BASE / MEMORY
+  // ═══════════════════════════════════════════════════════════════
+
+  knowledgeBase = system 'Knowledge Base' {
+    description 'Document storage and semantic search'
+
+    documentIngestion = service 'Document Ingestion' {
+      description 'Processes and stores documents'
+      technology 'Convex Functions'
+    }
+
+    vectorEmbedding = service 'Vector Embedding' {
+      description 'Generates embeddings for semantic search'
+      technology 'ONNX, all-MiniLM-L6-v2'
+    }
+
+    hnswIndex = service 'HNSW Index' {
+      description 'Fast approximate nearest neighbor search'
+      technology 'HNSW Algorithm'
+    }
+
+    semanticSearch = service 'Semantic Search' {
+      description 'Query documents by meaning'
+      technology 'Vector similarity'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // ERROR HANDLING
+  // ═══════════════════════════════════════════════════════════════
+
+  errorHandling = system 'Error Handling' {
+    description 'Graceful failure and recovery mechanisms'
+
+    retryMechanism = service 'Retry Mechanism' {
+      description 'Automatic retry with exponential backoff (3x)'
+      technology 'Built-in'
+    }
+
+    deduplication = service 'Deduplication' {
+      description 'Prevents duplicate event processing'
+      technology 'Idempotency keys'
+    }
+
+    staleCleanup = service 'Stale Cleanup' {
+      description 'Auto-cleanup after 24h'
+      technology 'Scheduled job'
+    }
+
+    agentReassignment = service 'Agent Reassignment' {
+      description 'Reassign failed tasks to different agent'
+      technology 'Manual trigger'
+    }
+
+    toastNotifications = service 'Toast Notifications' {
+      description 'User-facing error messages'
+      technology 'ToastContext'
+    }
+
+    fallbackUI = service 'Fallback UI' {
+      description 'Graceful degradation when services fail'
+      technology 'ErrorBoundary'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // BROKEN / DISCONNECTED FEATURES
+  // ═══════════════════════════════════════════════════════════════
+
+  brokenFeatures = system 'Broken Features' {
+    description 'Features that are incomplete, mock-only, or disconnected'
+
+    // HIGH SEVERITY - Not working at all
+    voiceChannelsBroken = service 'Voice Channels' {
+      description 'Uses mock data only - no LiveKit integration'
+      technology 'VoiceRoom.tsx:83-88 - MOCK ONLY'
+    }
+
+    serverInvitesBroken = service 'Server Invites' {
+      description 'Placeholder - no invites table, fake server entries'
+      technology 'servers.ts:96-97 - PLACEHOLDER'
+    }
+
+    voiceMutationsBroken = service 'Voice Mutations' {
+      description 'useJoinVoiceRoom, useLeaveVoiceRoom not implemented'
+      technology 'useChannels.ts:56-59 - NOT IMPLEMENTED'
+    }
+
+    // MEDIUM SEVERITY - Fallback mode or partial
+    standupApiBroken = service 'Standup Generation' {
+      description 'Fallback to mock when ANTHROPIC_API_KEY missing'
+      technology 'standups.ts:140-284 - FALLBACK MODE'
+    }
+
+    memoryBaseBroken = service 'Memory Base Files' {
+      description 'Falls back to mock files when Convex unavailable'
+      technology 'MemoryBase.tsx:183 - MOCK FALLBACK'
+    }
+
+    claudeFlowConfigBroken = service 'Claude-Flow Config' {
+      description 'VITE_CLAUDE_FLOW_URL and API_KEY not configured'
+      technology 'claudeFlow.ts:8-9 - NOT CONFIGURED'
+    }
+
+    agentDeployBroken = service 'Agent Deployment' {
+      description 'Creates record but no Claude-Flow spawn integration'
+      technology 'AgentFactory.tsx:134-158 - PARTIAL'
+    }
+
+    streamManagementBroken = service 'Stream Management' {
+      description 'Relies on openclaw service, no timeout handling'
+      technology 'useClaudeFlow.ts:128-150 - INCOMPLETE'
+    }
+  }
+
+  // Missing environment variables
+  missingEnvVars = system 'Missing Environment' {
+    description 'Required environment variables not configured'
+
+    anthropicApiKey = service 'ANTHROPIC_API_KEY' {
+      description 'Required for standup generation via Claude API'
+      technology 'Environment Variable - MISSING'
+    }
+
+    claudeFlowUrl = service 'VITE_CLAUDE_FLOW_URL' {
+      description 'Claude-Flow API endpoint'
+      technology 'Environment Variable - MISSING'
+    }
+
+    claudeFlowApiKey = service 'VITE_CLAUDE_FLOW_API_KEY' {
+      description 'Claude-Flow authentication'
+      technology 'Environment Variable - MISSING'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // RELATIONSHIPS - Core
+  // ═══════════════════════════════════════════════════════════════
+
+  // User interactions
+  fleetCommander -> novaCommand.frontend 'manages fleet via'
+  fleetCommander -> novaCommand.frontend.channelView '@mentions agents'
+  fleetCommander -> novaCommand.frontend.taskKanban 'tracks tasks on'
+  developer -> novaCommand.testing 'runs tests'
+  developer -> cicd 'triggers builds'
+  externalUser -> telegram 'sends messages via'
+  externalUser -> mattermost 'sends messages via'
+
+  // Frontend to Backend
+  novaCommand.frontend -> novaCommand.backend.mutations 'triggers' #api
+  novaCommand.frontend -> novaCommand.backend.queries 'fetches data' #api
+  novaCommand.backend.subscriptions -> novaCommand.frontend 'pushes updates' #realtime
+
+  // Navigation flow
+  novaCommand.frontend.serverRail -> novaCommand.frontend.sidebar 'selects server'
+  novaCommand.frontend.sidebar -> novaCommand.frontend.missionControl 'navigates to'
+  novaCommand.frontend.sidebar -> novaCommand.frontend.channelView 'navigates to'
+  novaCommand.frontend.commandPalette -> novaCommand.frontend 'quick actions'
+
+  // Channel types
+  novaCommand.frontend.channelView -> novaCommand.frontend.textChannel 'renders'
+  novaCommand.frontend.channelView -> novaCommand.frontend.voiceChannel 'renders'
+  novaCommand.frontend.channelView -> novaCommand.frontend.lockedChannel 'renders'
+
+  // Page to Data relationships
+  novaCommand.frontend.agentCodex -> novaCommand.backend.agentsTable 'displays'
+  novaCommand.frontend.taskKanban -> novaCommand.backend.tasksTable 'manages'
+  novaCommand.frontend.channelView -> novaCommand.backend.messagesTable 'displays'
+  novaCommand.frontend.memoryBase -> novaCommand.backend.documentsTable 'queries'
+  novaCommand.frontend.voiceRoom -> novaCommand.backend.agentStreamsTable 'streams from'
+  novaCommand.frontend.dailyStandup -> novaCommand.backend.standupsTable 'displays'
+
+  // Backend to VPS
+  novaCommand.backend -> vpsServices.claudeFlow 'orchestrates agents' #api
+  novaCommand.backend -> vpsServices.openSpec 'generates specs' #api
+  vpsServices.claudeFlow -> novaCommand.backend 'reports progress' #webhook
+
+  // VPS internal
+  vpsServices.claudeFlow -> vpsServices.openSpec 'requests specs'
+  vpsServices.openClaw -> vpsServices.claudeFlow 'uses for execution'
+
+  // Claude-Flow hooks
+  vpsServices.claudeFlow.preTaskHook -> vpsServices.claudeFlow.modelRouter 'consults'
+  vpsServices.claudeFlow.postTaskHook -> vpsServices.claudeFlow.memoryStore 'records to'
+  vpsServices.claudeFlow.swarmCoordinator -> agentRoster 'manages'
+
+  // OpenSpec internal
+  vpsServices.openSpec.specGenerator -> vpsServices.openSpec.checklistBuilder 'feeds'
+  vpsServices.openSpec.specGenerator -> vpsServices.openSpec.activeSpecs 'writes to'
+  vpsServices.openSpec.activeSpecs -> vpsServices.openSpec.archivedSpecs 'moves to on completion'
+
+  // OpenClaw integrations
+  telegram -> vpsServices.openClaw.telegramBot 'sends messages' #api
+  mattermost -> vpsServices.openClaw.mattermostBot 'sends messages' #api
+  vpsServices.openClaw.telegramBot -> vpsServices.openClaw.messageRouter 'routes via'
+  vpsServices.openClaw.mattermostBot -> vpsServices.openClaw.messageRouter 'routes via'
+  vpsServices.openClaw.messageRouter -> vpsServices.claudeFlow 'delegates to'
+
+  // VPS to Cloud
+  vpsServices.claudeFlow -> togetherAI.kimiK25 'executes tasks via' #api
+  vpsServices -> doppler.secrets 'fetches secrets' #api
+  novaCommand.backend -> convexCloud 'hosted on'
+
+  // Agent streams
+  novaCommand.backend.agentStreamsTable -> novaCommand.backend.streamChunksTable 'contains'
+  novaCommand.backend.agentsTable -> novaCommand.backend.agentStreamsTable 'produces'
+  novaCommand.backend.agentsTable -> novaCommand.backend.agentHeartbeatsTable 'monitored by'
+
+  // Agent roster relationships
+  agentRoster.friday -> vpsServices.claudeFlow 'orchestrated by'
+  agentRoster.jarvis -> vpsServices.claudeFlow 'orchestrated by'
+  agentRoster.nova -> vpsServices.claudeFlow 'orchestrated by'
+  agentRoster.oracle -> vpsServices.claudeFlow 'orchestrated by'
+  agentRoster.sentinel -> vpsServices.claudeFlow 'orchestrated by'
+  agentRoster.architect -> vpsServices.claudeFlow 'orchestrated by'
+  agentRoster -> togetherAI.kimiK25 'powered by'
+
+  // Spec lifecycle flow
+  novaCommand.backend.specDraft -> novaCommand.backend.specApproved 'on approval'
+  novaCommand.backend.specDraft -> novaCommand.backend.specRejected 'on rejection'
+  novaCommand.backend.specApproved -> novaCommand.backend.specInProgress 'on assignment'
+  novaCommand.backend.specInProgress -> novaCommand.backend.specCompleted 'on completion'
+  novaCommand.backend.specInProgress -> novaCommand.backend.specRejected 'on failure'
+  novaCommand.backend.specCompleted -> novaCommand.backend.specArchived 'auto-archive'
+  novaCommand.backend.specRejected -> novaCommand.backend.specDraft 'on revision'
+
+  // Testing relationships
+  novaCommand.testing.vitest -> novaCommand.frontend 'tests'
+  novaCommand.testing.playwright -> novaCommand.frontend 'tests e2e'
+  novaCommand.testing.storybook -> novaCommand.frontend 'documents'
+  novaCommand.testing.axeCore -> novaCommand.testing.playwright 'powers a11y'
+  novaCommand.testing.lighthouse -> novaCommand.testing.playwright 'powers perf'
+  novaCommand.testing.testingLibrary -> novaCommand.testing.vitest 'powers'
+
+  // CI/CD flow
+  cicd.linting -> cicd.typeCheck 'then'
+  cicd.typeCheck -> cicd.unitTests 'then'
+  cicd.unitTests -> cicd.e2eTests 'then'
+  cicd.e2eTests -> cicd.buildStep 'then'
+  cicd.buildStep -> cicd.convexDeploy 'then'
+  developer -> cicd.linting 'triggers'
+
+  // Knowledge base flow
+  novaCommand.frontend.memoryBase -> knowledgeBase.semanticSearch 'queries'
+  knowledgeBase.documentIngestion -> knowledgeBase.vectorEmbedding 'processes via'
+  knowledgeBase.vectorEmbedding -> knowledgeBase.hnswIndex 'indexes in'
+  knowledgeBase.semanticSearch -> knowledgeBase.hnswIndex 'searches'
+  novaCommand.backend.documentsTable -> knowledgeBase.documentIngestion 'feeds'
+
+  // Error handling relationships
+  novaCommand.frontend.errorBoundary -> errorHandling.fallbackUI 'displays'
+  novaCommand.frontend.toastContext -> errorHandling.toastNotifications 'shows'
+  novaCommand.backend -> errorHandling.retryMechanism 'uses'
+  novaCommand.backend -> errorHandling.deduplication 'uses'
+  vpsServices.claudeFlow -> errorHandling.agentReassignment 'offers'
+  vpsServices.openSpec -> errorHandling.staleCleanup 'uses'
+
+  // Broken feature relationships
+  novaCommand.frontend.voiceRoom -> brokenFeatures.voiceChannelsBroken 'blocked by' #broken
+  novaCommand.backend.voiceRoomsTable -> brokenFeatures.voiceMutationsBroken 'blocked by' #broken
+  novaCommand.frontend.settings -> brokenFeatures.serverInvitesBroken 'blocked by' #broken
+  novaCommand.frontend.dailyStandup -> brokenFeatures.standupApiBroken 'degraded by' #mock
+  novaCommand.frontend.memoryBase -> brokenFeatures.memoryBaseBroken 'falls back to' #mock
+  novaCommand.frontend.agentFactory -> brokenFeatures.agentDeployBroken 'limited by' #incomplete
+  novaCommand.frontend.voiceRoom -> brokenFeatures.streamManagementBroken 'affected by' #incomplete
+
+  // Missing env var relationships
+  brokenFeatures.standupApiBroken -> missingEnvVars.anthropicApiKey 'requires' #notConfigured
+  brokenFeatures.claudeFlowConfigBroken -> missingEnvVars.claudeFlowUrl 'requires' #notConfigured
+  brokenFeatures.claudeFlowConfigBroken -> missingEnvVars.claudeFlowApiKey 'requires' #notConfigured
+  vpsServices.claudeFlow -> brokenFeatures.claudeFlowConfigBroken 'blocked by' #notConfigured
+}

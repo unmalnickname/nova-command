@@ -75,6 +75,11 @@ export default {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'glow-pulse': 'glow-pulse 2s ease-in-out infinite',
         'speaking': 'speaking 1.5s ease-in-out infinite',
+        'modal-enter': 'modal-enter 200ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'backdrop-enter': 'backdrop-enter 150ms ease-out',
+        'slide-in-right': 'slide-in-right 200ms ease-out',
+        'slide-in-left': 'slide-in-left 200ms ease-out',
+        'fade-in': 'fade-in 200ms ease-out',
       },
       keyframes: {
         'glow-pulse': {
@@ -84,6 +89,26 @@ export default {
         'speaking': {
           '0%, 100%': { boxShadow: '0 0 0 0 rgba(35, 165, 90, 0.4)' },
           '50%': { boxShadow: '0 0 0 8px rgba(35, 165, 90, 0)' },
+        },
+        'modal-enter': {
+          from: { opacity: '0', transform: 'scale(0.95) translateY(10px)' },
+          to: { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        'backdrop-enter': {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+        'slide-in-right': {
+          from: { opacity: '0', transform: 'translateX(16px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
+        'slide-in-left': {
+          from: { opacity: '0', transform: 'translateX(-16px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
+        'fade-in': {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
         },
       },
     },

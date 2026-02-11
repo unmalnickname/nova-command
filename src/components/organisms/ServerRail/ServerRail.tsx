@@ -14,6 +14,9 @@ export interface ServerRailProps {
   activeServerId?: string
   onServerClick?: (server: Server) => void
   onAddServer?: () => void
+  onHomeClick?: () => void
+  onSettingsClick?: () => void
+  onUserClick?: () => void
   className?: string
 }
 
@@ -22,6 +25,9 @@ export const ServerRail = ({
   activeServerId,
   onServerClick,
   onAddServer,
+  onHomeClick,
+  onSettingsClick,
+  onUserClick,
   className,
 }: ServerRailProps) => {
   return (
@@ -33,7 +39,11 @@ export const ServerRail = ({
       )}
     >
       {/* Home / Brand */}
-      <div className="size-12 rounded-xl bg-accent-primary flex items-center justify-center shadow-[0_0_15px_rgba(88,101,242,0.5)] cursor-pointer hover:bg-accent-primary/80 transition-colors">
+      <div
+        onClick={onHomeClick}
+        className="size-12 rounded-xl bg-accent-primary flex items-center justify-center shadow-[0_0_15px_rgba(88,101,242,0.5)] cursor-pointer hover:bg-accent-primary/80 transition-colors"
+        title="Home"
+      >
         <Hexagon className="h-7 w-7 text-white" />
       </div>
 
@@ -87,13 +97,18 @@ export const ServerRail = ({
 
       {/* Bottom Section */}
       <div className="mt-auto flex flex-col gap-4 items-center">
-        <div className="size-10 rounded-full bg-nova-secondary hover:bg-nova-input transition-colors flex items-center justify-center cursor-pointer text-text-muted">
+        <div
+          onClick={onSettingsClick}
+          className="size-10 rounded-full bg-nova-secondary hover:bg-nova-input transition-colors flex items-center justify-center cursor-pointer text-text-muted hover:text-white"
+          title="Settings"
+        >
           <Settings className="h-5 w-5" />
         </div>
         <Avatar
           src="https://api.dicebear.com/7.x/avataaars/svg?seed=nova"
           alt="User"
           size="md"
+          onClick={onUserClick}
           className="cursor-pointer ring-2 ring-transparent hover:ring-accent-primary transition-all"
         />
       </div>

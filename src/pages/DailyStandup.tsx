@@ -1,12 +1,18 @@
 import { useState } from 'react'
+import { useQuery, useAction } from 'convex/react'
+import { api } from '../../convex/_generated/api'
+import type { Doc, Id } from '../../convex/_generated/dataModel'
 import { cn } from '@/utils/cn'
 import {
   Rocket, Bot, CheckCircle, Circle, AlertTriangle, Clock,
-  Play, Pause, Calendar, ArrowRight
+  Play, Pause, Calendar, ArrowRight, Sparkles, History, FileText
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
+import { EmptyState } from '@/components/atoms/EmptyState'
+import { useNavigation } from '@/contexts/NavigationContext'
+import { useToast } from '@/contexts/ToastContext'
 
 interface StandupEntry {
   id: string
@@ -31,35 +37,179 @@ interface StandupItem {
   details?: string
 }
 
-const mockTimeline: StandupEntry[] = [
-  { id: '1', date: 'Feb 24', time: '09:00 AM', title: 'Operational Sync', isActive: true },
-  { id: '2', date: 'Feb 23', time: '08:45 AM', title: 'Sprint Alpha', isCompleted: true },
-  { id: '3', date: 'Feb 22', time: '09:00 AM', title: 'Weekend Review', isCompleted: true },
-]
-
-const mockAgents: AgentStatus[] = [
-  { id: '1', name: 'Lead Agent Delta', status: 'online' },
-  { id: '2', name: 'Ops-Bot Omega', status: 'online' },
-  { id: '3', name: 'Archive-Scan-1', status: 'offline' },
-]
-
-const mockCompleted: StandupItem[] = [
-  { id: '1', type: 'completed', title: 'Deployed new sentiment analysis model to production', agent: 'ML-Agent' },
-  { id: '2', type: 'completed', title: 'Completed data pipeline optimization - 40% faster ingestion', agent: 'Data-Bot' },
-  { id: '3', type: 'completed', title: 'Updated security protocols across all fleet nodes', agent: 'Security-Agent' },
-]
-
-const mockInProgress: StandupItem[] = [
-  { id: '1', type: 'in-progress', title: 'Training new NLP model on customer feedback dataset', agent: 'ML-Agent', details: '67% complete' },
-  { id: '2', type: 'in-progress', title: 'Migrating legacy database to cloud infrastructure', agent: 'Ops-Bot', details: 'ETA: 4 hours' },
-]
-
-const mockBlocked: StandupItem[] = [
-  { id: '1', type: 'blocked', title: 'API rate limiting issue with third-party vendor', agent: 'Integration-Bot', details: 'Awaiting vendor response' },
-]
+// Type for agent updates from standups (matches schema)
+interface AgentUpdate {
+  agentId: Id<'agents'>
+  agentName: string
+  status: string
+  tasksCompleted: number
+  tasksInProgress: number
+  summary: string
+}
 
 export const DailyStandup = () => {
+  const { navigate } = useNavigation()
+  const toast = useToast()
   const [isPlaying, setIsPlaying] = useState(false)
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [, setSpeechUtterance] = useState<SpeechSynthesisUtterance | null>(null)
+
+  // Convex queries
+  const todayStandup = useQuery(api.standups.getToday)
+  const recentStandups = useQuery(api.standups.listRecent, { limit: 7 })
+  const agents = useQuery(api.agents.list)
+  const tasks = useQuery(api.tasks.list)
+  const generateStandup = useAction(api.standups.generate)
+
+  // Transform recent standups to timeline format
+  const timeline: StandupEntry[] = (recentStandups || []).map((standup: Doc<'standups'>, index: number) => {
+    const date = new Date(standup.date)
+    const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    const formattedTime = standup.generatedAt
+      ? new Date(standup.generatedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+      : '09:00 AM'
+    return {
+      id: standup._id,
+      date: formattedDate,
+      time: formattedTime,
+      title: standup.summary.split('.')[0] || 'Daily Standup',
+      isActive: index === 0,
+      isCompleted: index > 0,
+    }
+  })
+
+  // Transform agents to status format
+  const agentStatuses: AgentStatus[] = (agents || []).map((agent: Doc<'agents'>) => ({
+    id: agent._id,
+    name: agent.name,
+    status: agent.status === 'active' ? 'online' : agent.status as 'online' | 'idle' | 'offline',
+  }))
+
+  // Get task counts from standup or calculate from tasks
+  const completedTasks = tasks?.filter((t: Doc<'tasks'>) => t.status === 'done') || []
+  const inProgressTasks = tasks?.filter((t: Doc<'tasks'>) => t.status === 'in_progress' || t.status === 'assigned') || []
+  const blockedTasks = tasks?.filter((t: Doc<'tasks'>) => t.status === 'blocked') || []
+
+  // Build standup items from agent updates or tasks
+  const completedItems: StandupItem[] = todayStandup?.agentUpdates
+    ?.filter((u: AgentUpdate) => u.tasksCompleted > 0)
+    .map((update: AgentUpdate, i: number) => ({
+      id: `completed-${i}`,
+      type: 'completed' as const,
+      title: update.summary,
+      agent: update.agentName,
+    })) || completedTasks.slice(0, 5).map((task: Doc<'tasks'>) => ({
+      id: `task-${task._id}`,
+      type: 'completed' as const,
+      title: task.title,
+      agent: 'Agent',
+    }))
+
+  const inProgressItems: StandupItem[] = todayStandup?.agentUpdates
+    ?.filter((u: AgentUpdate) => u.tasksInProgress > 0)
+    .map((update: AgentUpdate, i: number) => ({
+      id: `progress-${i}`,
+      type: 'in-progress' as const,
+      title: update.summary,
+      agent: update.agentName,
+      details: `${update.tasksInProgress} task${update.tasksInProgress > 1 ? 's' : ''} in progress`,
+    })) || inProgressTasks.slice(0, 5).map((task: Doc<'tasks'>) => ({
+      id: `task-${task._id}`,
+      type: 'in-progress' as const,
+      title: task.title,
+      agent: 'Agent',
+      details: task.progress ? `${task.progress}% complete` : undefined,
+    }))
+
+  const blockedItems: StandupItem[] = blockedTasks.map((task: Doc<'tasks'>) => ({
+    id: `blocked-${task._id}`,
+    type: 'blocked' as const,
+    title: task.title,
+    agent: 'Agent',
+    details: 'Blocked',
+  }))
+
+  // Handle generate standup
+  const handleGenerate = async () => {
+    setIsGenerating(true)
+    try {
+      await generateStandup({})
+      toast.success('Standup Generated', 'New standup is ready')
+    } catch (error) {
+      toast.error('Failed to Generate', error instanceof Error ? error.message : 'Please try again')
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  // Handle audio narration using Web Speech API
+  const handlePlayNarration = () => {
+    if (!window.speechSynthesis) {
+      console.error('Speech synthesis not supported')
+      return
+    }
+
+    if (isPlaying) {
+      // Stop current playback
+      window.speechSynthesis.cancel()
+      setIsPlaying(false)
+      setSpeechUtterance(null)
+      return
+    }
+
+    // Build narration text from standup data
+    const completedText = completedItems.length > 0
+      ? `Completed items: ${completedItems.map(i => i.title).join('. ')}.`
+      : 'No completed items.'
+
+    const inProgressText = inProgressItems.length > 0
+      ? `In progress: ${inProgressItems.map(i => i.title).join('. ')}.`
+      : 'No items in progress.'
+
+    const blockedText = blockedItems.length > 0
+      ? `Blockers: ${blockedItems.map(i => i.title).join('. ')}.`
+      : ''
+
+    const summaryText = todayStandup?.summary || 'No summary available yet. Generate a standup to get started.'
+
+    const narrationText = `
+      Good morning team. This is your daily standup for ${formattedToday}.
+      ${completedText}
+      ${inProgressText}
+      ${blockedText}
+      AI Summary: ${summaryText}
+    `
+
+    const utterance = new SpeechSynthesisUtterance(narrationText)
+    utterance.rate = 0.95
+    utterance.pitch = 1.0
+
+    // Try to use a more natural voice if available
+    const voices = window.speechSynthesis.getVoices()
+    const preferredVoice = voices.find(v => v.name.includes('Google') || v.name.includes('Samantha'))
+    if (preferredVoice) {
+      utterance.voice = preferredVoice
+    }
+
+    utterance.onend = () => {
+      setIsPlaying(false)
+      setSpeechUtterance(null)
+    }
+
+    utterance.onerror = (event) => {
+      setIsPlaying(false)
+      setSpeechUtterance(null)
+      toast.error('Speech Error', event.error || 'Failed to play narration')
+    }
+
+    setSpeechUtterance(utterance)
+    setIsPlaying(true)
+    window.speechSynthesis.speak(utterance)
+  }
+
+  // Format today's date
+  const today = new Date()
+  const formattedToday = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
   return (
     <div className="h-screen flex flex-col bg-nova-bg overflow-hidden">
@@ -75,13 +225,15 @@ export const DailyStandup = () => {
               <p className="text-xs text-text-muted font-medium uppercase tracking-wider">AI Fleet Management</p>
             </div>
           </div>
-          <nav className="hidden md:flex items-center gap-6 ml-10">
-            <a className="text-sm font-medium text-text-muted hover:text-accent-primary transition-colors" href="#">Dashboard</a>
-            <a className="text-sm font-bold text-accent-primary border-b-2 border-accent-primary pb-1" href="#">Daily Standup</a>
-            <a className="text-sm font-medium text-text-muted hover:text-accent-primary transition-colors" href="#">AI Agents</a>
+          <nav className="hidden md:flex items-center gap-2 ml-10">
+            <Button variant="ghost" size="sm" onClick={() => navigate('mission')}>Dashboard</Button>
+            <Button variant="ghost" size="sm" className="text-accent-primary border-b-2 border-accent-primary rounded-none pb-1">Daily Standup</Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate('agents')}>AI Agents</Button>
           </nav>
         </div>
-        <Avatar src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" alt="User" size="sm" />
+        <Button variant="ghost" size="icon-sm" onClick={() => navigate('settings')} className="p-0">
+          <Avatar src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" alt="User" size="sm" />
+        </Button>
       </header>
 
       {/* Main Content */}
@@ -94,7 +246,16 @@ export const DailyStandup = () => {
             {/* Vertical Line */}
             <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-gradient-to-b from-accent-primary to-nova-bg opacity-20" />
 
-            {mockTimeline.map((entry) => (
+            {timeline.length === 0 && (
+              <EmptyState
+                icon={<History className="h-8 w-8" />}
+                title="No standups yet"
+                description="Generate your first standup to get started"
+                actionLabel="Generate First Standup"
+                onAction={handleGenerate}
+              />
+            )}
+            {timeline.map((entry) => (
               <div key={entry.id} className={cn('relative pl-8 group cursor-pointer', !entry.isActive && 'opacity-60 hover:opacity-100 transition-opacity')}>
                 <div className={cn(
                   'absolute left-0 top-1.5 size-6 rounded-full flex items-center justify-center z-10',
@@ -118,7 +279,7 @@ export const DailyStandup = () => {
           <div className="mt-auto pt-8 border-t border-border-subtle">
             <p className="text-xs font-bold uppercase tracking-widest text-text-muted mb-4">Active Agents</p>
             <div className="space-y-3">
-              {mockAgents.map((agent) => (
+              {agentStatuses.map((agent) => (
                 <div key={agent.id} className="flex items-center gap-3">
                   <div className={cn(
                     'size-2 rounded-full',
@@ -143,20 +304,33 @@ export const DailyStandup = () => {
                   <Bot className="h-8 w-8 text-accent-primary" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold text-white tracking-tight">Automated Standup: Feb 24</h2>
+                  <h2 className="text-2xl font-bold text-white tracking-tight">Automated Standup: {formattedToday}</h2>
                   <p className="text-text-muted flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
                     Narrated by Lead Agent Delta • Sprint Alpha v2.4
                   </p>
                 </div>
               </div>
-              <Button
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="flex items-center gap-2"
-              >
-                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                {isPlaying ? 'Pause' : 'Play'} Narration
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={handleGenerate}
+                  variant="secondary"
+                  loading={isGenerating}
+                  disabled={isGenerating}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Generate
+                </Button>
+                <Button
+                  onClick={handlePlayNarration}
+                  className="flex items-center gap-2"
+                  disabled={!window.speechSynthesis}
+                  title={!window.speechSynthesis ? 'Speech synthesis not supported in this browser' : ''}
+                >
+                  {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  {isPlaying ? 'Stop' : 'Play'} Narration
+                </Button>
+              </div>
             </div>
 
             {/* Completed Section */}
@@ -164,10 +338,10 @@ export const DailyStandup = () => {
               <div className="flex items-center gap-3 mb-4">
                 <CheckCircle className="h-5 w-5 text-accent-success" />
                 <h3 className="text-lg font-bold text-white">Completed Yesterday</h3>
-                <Badge variant="success">{mockCompleted.length}</Badge>
+                <Badge variant="success">{completedItems.length}</Badge>
               </div>
               <div className="space-y-3">
-                {mockCompleted.map((item) => (
+                {completedItems.map((item) => (
                   <div key={item.id} className="flex items-start gap-3 p-3 bg-nova-bg/50 rounded-lg">
                     <CheckCircle className="h-4 w-4 text-accent-success mt-0.5 shrink-0" />
                     <div className="flex-1">
@@ -184,10 +358,10 @@ export const DailyStandup = () => {
               <div className="flex items-center gap-3 mb-4">
                 <Clock className="h-5 w-5 text-accent-primary" />
                 <h3 className="text-lg font-bold text-white">In Progress Today</h3>
-                <Badge variant="primary">{mockInProgress.length}</Badge>
+                <Badge variant="primary">{inProgressItems.length}</Badge>
               </div>
               <div className="space-y-3">
-                {mockInProgress.map((item) => (
+                {inProgressItems.map((item) => (
                   <div key={item.id} className="flex items-start gap-3 p-3 bg-nova-bg/50 rounded-lg">
                     <div className="size-4 mt-0.5 shrink-0 rounded-full border-2 border-accent-primary border-t-transparent animate-spin" />
                     <div className="flex-1">
@@ -208,15 +382,15 @@ export const DailyStandup = () => {
             </div>
 
             {/* Blocked Section */}
-            {mockBlocked.length > 0 && (
+            {blockedItems.length > 0 && (
               <div className="bg-accent-danger/5 rounded-xl border border-accent-danger/20 p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <AlertTriangle className="h-5 w-5 text-accent-danger" />
                   <h3 className="text-lg font-bold text-white">Blockers</h3>
-                  <Badge variant="danger">{mockBlocked.length}</Badge>
+                  <Badge variant="danger">{blockedItems.length}</Badge>
                 </div>
                 <div className="space-y-3">
-                  {mockBlocked.map((item) => (
+                  {blockedItems.map((item) => (
                     <div key={item.id} className="flex items-start gap-3 p-3 bg-nova-bg/50 rounded-lg border border-accent-danger/20">
                       <AlertTriangle className="h-4 w-4 text-accent-danger mt-0.5 shrink-0" />
                       <div className="flex-1">
@@ -243,15 +417,39 @@ export const DailyStandup = () => {
                 <Bot className="h-5 w-5 text-accent-primary" />
                 <h3 className="text-lg font-bold text-white">AI Summary</h3>
               </div>
-              <p className="text-text-primary leading-relaxed">
-                Fleet operations are running at <span className="text-accent-success font-bold">94% efficiency</span>.
-                The ML training pipeline is progressing well. One blocker requires attention regarding third-party API limits.
-                Recommend escalating vendor communication to unblock integration work.
-              </p>
+              {todayStandup ? (
+                <>
+                  <p className="text-text-primary leading-relaxed mb-4">
+                    {todayStandup.summary}
+                  </p>
+                  {todayStandup.highlights.length > 0 && (
+                    <ul className="space-y-2">
+                      {todayStandup.highlights.map((highlight: string, i: number) => (
+                        <li key={i} className="flex items-start gap-2 text-sm text-text-muted">
+                          <CheckCircle className="h-4 w-4 text-accent-success mt-0.5 shrink-0" />
+                          {highlight}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              ) : (
+                <EmptyState
+                  icon={<FileText className="h-8 w-8" />}
+                  title="No standup generated"
+                  description="Generate today's standup to see updates"
+                  actionLabel="Generate AI Standup"
+                  onAction={handleGenerate}
+                />
+              )}
               <div className="flex items-center gap-4 mt-4 pt-4 border-t border-border-subtle">
                 <div className="flex items-center gap-2 text-sm text-text-muted">
                   <ArrowRight className="h-4 w-4 text-accent-primary" />
-                  <span>Next standup in 23h 45m</span>
+                  <span>
+                    {todayStandup?.generatedAt
+                      ? `Generated ${new Date(todayStandup.generatedAt).toLocaleTimeString()}`
+                      : 'Next standup available now'}
+                  </span>
                 </div>
               </div>
             </div>
