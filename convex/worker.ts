@@ -278,11 +278,11 @@ export const processNextTask = action({
     });
 
     try {
-      // Get API key from environment
-      const apiKey = process.env.ANTHROPIC_API_KEY;
+      // Get OpenRouter API key from environment
+      const apiKey = process.env.OPENROUTER_API_KEY;
 
       if (!apiKey) {
-        throw new Error("ANTHROPIC_API_KEY not configured");
+        throw new Error("OPENROUTER_API_KEY not configured");
       }
 
       // Build the prompt
@@ -304,19 +304,23 @@ export const processNextTask = action({
         progress: 10,
       });
 
-      // Call Claude API
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
+      // Call OpenRouter API with Kimi K2.5
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
+          "Authorization": `Bearer ${apiKey}`,
+          "HTTP-Referer": "https://nova-command.app",
+          "X-Title": "Nova Command",
         },
         body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
+          model: "moonshotai/kimi-k2-instruct",
           max_tokens: 4096,
-          system: systemPrompt,
           messages: [
+            {
+              role: "system",
+              content: systemPrompt,
+            },
             {
               role: "user",
               content: userPrompt,
@@ -327,7 +331,7 @@ export const processNextTask = action({
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Claude API error: ${response.status} - ${errorText}`);
+        throw new Error(`OpenRouter API error: ${response.status} - ${errorText}`);
       }
 
       // Update progress
