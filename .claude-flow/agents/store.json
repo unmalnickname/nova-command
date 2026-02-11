@@ -25,6 +25,19 @@
       "createdAt": "2026-02-11T17:37:00.024Z",
       "model": "haiku",
       "modelRoutedBy": "explicit"
+    },
+    "agent-1770844817704-bqwsar": {
+      "agentId": "agent-1770844817704-bqwsar",
+      "agentType": "coder",
+      "status": "idle",
+      "health": 1,
+      "taskCount": 0,
+      "config": {
+        "model": "haiku"
+      },
+      "createdAt": "2026-02-11T21:20:17.704Z",
+      "model": "haiku",
+      "modelRoutedBy": "explicit"
     }
   },
   "version": "3.0.0"
