@@ -91,13 +91,7 @@
       }
     ]
   },
-  "statusLine": {
-    "type": "command",
-    "command": "node .claude/helpers/statusline.cjs",
-    "refreshMs": 5000,
-    "enabled": false
-  },
-  "permissions": {
+    "permissions": {
     "allow": [
       "Bash(npx @claude-flow*)",
       "Bash(npx claude-flow*)",
