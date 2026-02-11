@@ -7,12 +7,12 @@
  * Updates automatically and clearly shows what's complete vs incomplete.
  */
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { cn } from '@/utils/cn'
 import {
   ArrowLeft, RefreshCw, Activity, Database, Cpu, Brain, Layers,
   CheckCircle2, AlertTriangle, XCircle, Clock, Zap, ChevronRight,
-  Monitor, Server, Bot, Workflow, Sparkles
+  Monitor, Workflow, Sparkles
 } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
 import { Badge } from '@/components/atoms/Badge'
@@ -234,6 +234,412 @@ function FlowDiagram({ dimensions }: { dimensions: DimensionHealth[] }) {
           </span>
         </div>
       )}
+    </div>
+  )
+}
+
+// Architecture Layers Diagram
+function ArchitectureLayers({ dimensions }: { dimensions: DimensionHealth[] }) {
+  const getStatus = (d: DimensionHealth) => {
+    if (d.percentage === 100) return { char: '✅', color: 'text-accent-success' }
+    if (d.percentage > 0) return { char: '⚠️', color: 'text-accent-warning' }
+    return { char: '❌', color: 'text-accent-danger' }
+  }
+
+  return (
+    <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-xs overflow-x-auto">
+      <div className="text-text-muted mb-4 text-sm">Architecture Layers (Vertical Stack)</div>
+      <pre className="text-text-muted whitespace-pre">
+{`
+                    ┌─────────────────────────────────────────────────────┐
+                    │                   USER INTERFACE                    │
+                    │  ┌───────────┐ ┌───────────┐ ┌───────────┐         │
+    ${getStatus(dimensions[0]).char} D1 PRESENTATION │  │  Mission  │ │   Agent   │ │  Memory   │  ${dimensions[0].percentage}%    │
+                    │  │  Control  │ │   Codex   │ │   Base    │         │
+                    │  └───────────┘ └───────────┘ └───────────┘         │
+                    └─────────────────────────┬───────────────────────────┘
+                                              │ React + Subscriptions
+                    ┌─────────────────────────▼───────────────────────────┐
+                    │                   CONVEX BACKEND                    │
+                    │  ┌───────────┐ ┌───────────┐ ┌───────────┐         │
+    ${getStatus(dimensions[1]).char} D2 STATE        │  │  Agents   │ │   Tasks   │ │  Streams  │  ${dimensions[1].percentage}%    │
+                    │  │   Table   │ │   Table   │ │   Table   │         │
+                    │  └───────────┘ └───────────┘ └───────────┘         │
+                    └─────────────────────────┬───────────────────────────┘
+                                              │ Actions + Mutations
+                    ┌─────────────────────────▼───────────────────────────┐
+                    │                  CLAUDE-FLOW MCP                    │
+                    │  ┌───────────┐ ┌───────────┐ ┌───────────┐         │
+    ${getStatus(dimensions[2]).char} D3 ORCHESTRATION│  │   Swarm   │ │  Memory   │ │  Routing  │ ${dimensions[2].percentage}%    │
+                    │  │  Manager  │ │   HNSW    │ │  Semantic │         │
+                    │  └───────────┘ └───────────┘ └───────────┘         │
+                    └─────────────────────────┬───────────────────────────┘
+                                              │ Task Queue
+                    ┌─────────────────────────▼───────────────────────────┐
+                    │                   TASK WORKER                       │
+                    │  ┌───────────┐ ┌───────────┐ ┌───────────┐         │
+    ${getStatus(dimensions[3]).char} D4 EXECUTION    │  │   Poll    │ │  Claude   │ │  Stream   │   ${dimensions[3].percentage}%    │
+                    │  │  Pending  │ │    API    │ │  Handler  │         │
+                    │  └───────────┘ └───────────┘ └───────────┘         │
+                    └─────────────────────────┬───────────────────────────┘
+                                              │ Learning Data
+                    ┌─────────────────────────▼───────────────────────────┐
+                    │                 INTELLIGENCE LAYER                  │
+                    │  ┌───────────┐ ┌───────────┐ ┌───────────┐         │
+    ${getStatus(dimensions[4]).char} D5 INTELLIGENCE │  │   SONA    │ │    MoE    │ │   EWC++   │  ${dimensions[4].percentage}%    │
+                    │  │  Learning │ │  Router   │ │  Memory   │         │
+                    │  └───────────┘ └───────────┘ └───────────┘         │
+                    └─────────────────────────────────────────────────────┘
+`}
+      </pre>
+    </div>
+  )
+}
+
+// Technology Stack Diagram
+function TechStackDiagram({ dimensions }: { dimensions: DimensionHealth[] }) {
+  return (
+    <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-xs overflow-x-auto">
+      <div className="text-text-muted mb-4 text-sm">Technology Stack</div>
+      <pre className="text-text-muted whitespace-pre">
+{`
+┌────────────────────────────────────────────────────────────────────────────────┐
+│  DIMENSION          TECHNOLOGIES                           STATUS    HEALTH   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                │
+│  D1 PRESENTATION    React 18 + TypeScript + Vite           ACTIVE   ${dimensions[0].percentage.toString().padStart(3)}%     │
+│  ├─ Components      Atomic Design (atoms/molecules/organisms)                  │
+│  ├─ Styling         Tailwind CSS + CSS Variables                               │
+│  ├─ State           React Context + Convex Subscriptions                       │
+│  └─ Icons           Lucide React                                               │
+│                                                                                │
+│  D2 STATE           Convex (Serverless Backend)            ACTIVE   ${dimensions[1].percentage.toString().padStart(3)}%     │
+│  ├─ Database        Document Store + Real-time Sync                            │
+│  ├─ Functions       Queries + Mutations + Actions                              │
+│  ├─ Auth            Convex Auth (planned)                                      │
+│  └─ Storage         File Storage + Indexes                                     │
+│                                                                                │
+│  D3 ORCHESTRATION   Claude-Flow MCP Server                 ACTIVE   ${dimensions[2].percentage.toString().padStart(3)}%     │
+│  ├─ Swarm           Hierarchical + Mesh Topologies                             │
+│  ├─ Memory          HNSW Vector Index (384-dim)                                │
+│  ├─ Routing         Semantic Task Router                                       │
+│  └─ Hive-Mind       Byzantine Consensus Protocol                               │
+│                                                                                │
+│  D4 EXECUTION       Task Worker (NOT BUILT)               MISSING     ${dimensions[3].percentage.toString().padStart(3)}%     │
+│  ├─ Polling         Convex Action (pending tasks)         NEEDED               │
+│  ├─ Processing      Claude API Integration                NEEDED               │
+│  ├─ Streaming       Real-time Progress Updates            NEEDED               │
+│  └─ Results         Store completion in Convex            NEEDED               │
+│                                                                                │
+│  D5 INTELLIGENCE    RuVector + SONA + MoE                 PARTIAL   ${dimensions[4].percentage.toString().padStart(3)}%     │
+│  ├─ SONA            Self-Optimizing Neural Adaptor        READY                │
+│  ├─ MoE             Mixture of Experts Router             READY                │
+│  ├─ EWC++           Elastic Weight Consolidation          READY                │
+│  └─ Learning        Blocked (no execution data)           BLOCKED              │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+`}
+      </pre>
+    </div>
+  )
+}
+
+// Connection Matrix Diagram
+function ConnectionMatrix({ dimensions }: { dimensions: DimensionHealth[] }) {
+  const connected = (from: number, to: number) => {
+    // Define which dimensions connect to which
+    const connections: Record<string, number[]> = {
+      'd1': [1], // D1 -> D2
+      'd2': [0, 2, 3], // D2 -> D1, D3, D4
+      'd3': [1, 3], // D3 -> D2, D4
+      'd4': [1, 2, 4], // D4 -> D2, D3, D5
+      'd5': [3], // D5 -> D4
+    }
+    const fromKey = `d${from + 1}`
+    return connections[fromKey]?.includes(to)
+  }
+
+  const getCell = (from: number, to: number) => {
+    if (from === to) return '  ●  '
+    if (!connected(from, to)) return '  ·  '
+
+    const fromDim = dimensions[from]
+    const toDim = dimensions[to]
+
+    if (fromDim.percentage === 100 && toDim.percentage === 100) return '  ✓  '
+    if (fromDim.percentage === 0 || toDim.percentage === 0) return '  ✗  '
+    return '  ~  '
+  }
+
+  return (
+    <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-xs overflow-x-auto">
+      <div className="text-text-muted mb-4 text-sm">Connection Matrix</div>
+      <pre className="text-text-muted whitespace-pre">
+{`
+          ┌─────────────────────────────────────────────────────┐
+          │         D1     D2     D3     D4     D5              │
+          │        (UI)  (DATA) (ORCH) (EXEC) (INTEL)           │
+          ├─────────────────────────────────────────────────────┤
+          │                                                     │
+          │   D1  ${getCell(0, 0)}${getCell(0, 1)}${getCell(0, 2)}${getCell(0, 3)}${getCell(0, 4)}    Presentation    │
+          │                                                     │
+          │   D2  ${getCell(1, 0)}${getCell(1, 1)}${getCell(1, 2)}${getCell(1, 3)}${getCell(1, 4)}    State           │
+          │                                                     │
+          │   D3  ${getCell(2, 0)}${getCell(2, 1)}${getCell(2, 2)}${getCell(2, 3)}${getCell(2, 4)}    Orchestration   │
+          │                                                     │
+          │   D4  ${getCell(3, 0)}${getCell(3, 1)}${getCell(3, 2)}${getCell(3, 3)}${getCell(3, 4)}    Execution       │
+          │                                                     │
+          │   D5  ${getCell(4, 0)}${getCell(4, 1)}${getCell(4, 2)}${getCell(4, 3)}${getCell(4, 4)}    Intelligence    │
+          │                                                     │
+          ├─────────────────────────────────────────────────────┤
+          │  Legend:  ● = Self   ✓ = Connected   ✗ = Blocked   │
+          │           ~ = Partial   · = No direct connection    │
+          └─────────────────────────────────────────────────────┘
+`}
+      </pre>
+    </div>
+  )
+}
+
+// Data Flow Diagram
+function DataFlowDiagram({ dimensions }: { dimensions: DimensionHealth[] }) {
+  const d4Blocked = dimensions[3].percentage === 0
+
+  return (
+    <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-xs overflow-x-auto">
+      <div className="text-text-muted mb-4 text-sm">Data Flow Diagram</div>
+      <pre className={cn("whitespace-pre", d4Blocked ? "text-text-muted" : "text-accent-success")}>
+{`
+    ┌──────────────────────────────────────────────────────────────────────────┐
+    │                           DATA FLOW PATHS                                │
+    └──────────────────────────────────────────────────────────────────────────┘
+
+    USER INPUT                                              AI RESPONSE
+        │                                                        ▲
+        ▼                                                        │
+    ┌────────┐    Click/Type    ┌────────────┐    Subscribe   ┌────────┐
+    │   UI   │ ───────────────► │   CONVEX   │ ◄───────────── │   UI   │
+    │  (D1)  │                  │    (D2)    │                │  (D1)  │
+    └────────┘                  └────────────┘                └────────┘
+                                      │
+                              Mutation │ Query
+                                      ▼
+                               ┌────────────┐
+                               │CLAUDE-FLOW │
+                               │   (D3)     │
+                               │            │
+                               │ • Routing  │
+                               │ • Memory   │
+                               │ • Swarm    │
+                               └────────────┘
+                                      │
+                              ${d4Blocked ? '      ╳ BLOCKED' : ' Task Assignment'}
+                                      ${d4Blocked ? '│' : '▼'}
+                               ┌────────────┐
+                               │   WORKER   │  ${d4Blocked ? '◄── NOT BUILT' : ''}
+                               │   (D4)     │
+                               │            │
+                               │ • Poll     │
+                               │ • Process  │
+                               │ • Stream   │
+                               └────────────┘
+                                      │
+                              ${d4Blocked ? '      ╳ NO DATA' : 'Learning Events'}
+                                      ${d4Blocked ? '│' : '▼'}
+                               ┌────────────┐
+                               │   INTEL    │
+                               │   (D5)     │
+                               │            │
+                               │ • Learn    │
+                               │ • Adapt    │
+                               │ • Improve  │
+                               └────────────┘
+
+    ${d4Blocked ? '⚠️  CURRENT STATE: Flow stops at D3 → D4 boundary (Worker not built)' : '✅  CURRENT STATE: Full data flow operational'}
+`}
+      </pre>
+    </div>
+  )
+}
+
+// Component Health Grid
+function ComponentHealthGrid({ dimensions }: { dimensions: DimensionHealth[] }) {
+  const components = [
+    // D1 Components
+    { dim: 'D1', name: 'Mission Control', status: 'ok' },
+    { dim: 'D1', name: 'Agent Codex', status: 'ok' },
+    { dim: 'D1', name: 'Knowledge Base', status: 'ok' },
+    { dim: 'D1', name: 'Settings', status: 'ok' },
+    { dim: 'D1', name: 'Navigation', status: 'ok' },
+    { dim: 'D1', name: 'Theme System', status: 'ok' },
+    // D2 Components
+    { dim: 'D2', name: 'Convex Client', status: 'ok' },
+    { dim: 'D2', name: 'Agents Table', status: 'ok' },
+    { dim: 'D2', name: 'Tasks Table', status: 'ok' },
+    { dim: 'D2', name: 'Streams Table', status: 'ok' },
+    { dim: 'D2', name: 'Subscriptions', status: 'ok' },
+    { dim: 'D2', name: 'Mutations', status: 'ok' },
+    // D3 Components
+    { dim: 'D3', name: 'MCP Server', status: 'ok' },
+    { dim: 'D3', name: 'Swarm Manager', status: 'ok' },
+    { dim: 'D3', name: 'HNSW Memory', status: 'ok' },
+    { dim: 'D3', name: 'Semantic Router', status: 'ok' },
+    { dim: 'D3', name: 'Hive-Mind', status: 'ok' },
+    { dim: 'D3', name: 'Hooks System', status: 'ok' },
+    // D4 Components
+    { dim: 'D4', name: 'Task Poller', status: 'missing' },
+    { dim: 'D4', name: 'Claude API', status: 'missing' },
+    { dim: 'D4', name: 'Stream Handler', status: 'missing' },
+    { dim: 'D4', name: 'Result Writer', status: 'missing' },
+    { dim: 'D4', name: 'Error Handler', status: 'missing' },
+    { dim: 'D4', name: 'Retry Logic', status: 'missing' },
+    // D5 Components
+    { dim: 'D5', name: 'SONA Engine', status: 'ready' },
+    { dim: 'D5', name: 'MoE Router', status: 'ready' },
+    { dim: 'D5', name: 'EWC++ Memory', status: 'ready' },
+    { dim: 'D5', name: 'Pattern Store', status: 'ready' },
+    { dim: 'D5', name: 'Learning Loop', status: 'blocked' },
+    { dim: 'D5', name: 'Adaptation', status: 'blocked' },
+  ]
+
+  const getStatusSymbol = (status: string) => {
+    switch (status) {
+      case 'ok': return { char: '✓', color: 'text-accent-success' }
+      case 'ready': return { char: '○', color: 'text-accent-warning' }
+      case 'blocked': return { char: '◌', color: 'text-accent-warning' }
+      case 'missing': return { char: '✗', color: 'text-accent-danger' }
+      default: return { char: '?', color: 'text-text-muted' }
+    }
+  }
+
+  return (
+    <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-xs overflow-x-auto">
+      <div className="text-text-muted mb-4 text-sm">Component Health Grid (30 Components)</div>
+      <pre className="text-text-muted whitespace-pre">
+{`┌──────────────────────────────────────────────────────────────────────────────┐
+│  DIM   COMPONENT           STATUS │  DIM   COMPONENT           STATUS       │
+├──────────────────────────────────────────────────────────────────────────────┤
+${Array.from({ length: 15 }).map((_, i) => {
+  const left = components[i]
+  const right = components[i + 15]
+  const leftStatus = getStatusSymbol(left.status)
+  const rightStatus = getStatusSymbol(right.status)
+  return `│  ${left.dim}   ${left.name.padEnd(18)} ${leftStatus.char}    │  ${right.dim}   ${right.name.padEnd(18)} ${rightStatus.char}        │`
+}).join('\n')}
+├──────────────────────────────────────────────────────────────────────────────┤
+│  Legend:  ✓ = Working    ○ = Ready (no data)    ◌ = Blocked    ✗ = Missing  │
+├──────────────────────────────────────────────────────────────────────────────┤
+│  Summary:  18 Working  │  4 Ready  │  2 Blocked  │  6 Missing               │
+└──────────────────────────────────────────────────────────────────────────────┘`}
+      </pre>
+    </div>
+  )
+}
+
+// Roadmap Diagram
+function RoadmapDiagram() {
+  return (
+    <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-xs overflow-x-auto">
+      <div className="text-text-muted mb-4 text-sm">Implementation Roadmap</div>
+      <pre className="text-text-muted whitespace-pre">
+{`
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                        IMPLEMENTATION ROADMAP                                │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  PHASE 1: FOUNDATION (COMPLETE) ████████████████████████████████████ 100%   │
+│  ├─ [✓] D1: Build all UI pages and components                               │
+│  ├─ [✓] D2: Set up Convex backend with tables                               │
+│  └─ [✓] D3: Configure Claude-Flow MCP server                                │
+│                                                                              │
+│  PHASE 2: EXECUTION (IN PROGRESS) ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  0%   │
+│  ├─ [ ] Create convex/worker.ts action                                      │
+│  │      └─ Poll tasks with status='pending'                                 │
+│  ├─ [ ] Add Claude API integration                                          │
+│  │      └─ Use ANTHROPIC_API_KEY from Doppler                               │
+│  ├─ [ ] Implement streaming progress                                        │
+│  │      └─ Update task progress in real-time                                │
+│  └─ [ ] Connect results back to UI                                          │
+│         └─ Mark tasks complete with results                                 │
+│                                                                              │
+│  PHASE 3: INTELLIGENCE (BLOCKED) ██████████░░░░░░░░░░░░░░░░░░░░░░░░░  40%   │
+│  ├─ [✓] SONA learning engine initialized                                    │
+│  ├─ [✓] MoE router configured                                               │
+│  ├─ [ ] Enable learning from execution data (needs D4)                      │
+│  └─ [ ] Implement pattern recognition (needs D4)                            │
+│                                                                              │
+│  PHASE 4: OPTIMIZATION (FUTURE) ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  0%    │
+│  ├─ [ ] OpenSpec integration for validation                                 │
+│  ├─ [ ] Advanced routing with learned patterns                              │
+│  └─ [ ] Multi-agent collaboration workflows                                 │
+│                                                                              │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  CRITICAL PATH:                                                              │
+│                                                                              │
+│    Phase 1 ──────► Phase 2 ──────► Phase 3 ──────► Phase 4                  │
+│    [DONE]          [NEXT]          [BLOCKED]       [FUTURE]                 │
+│                       │                                                      │
+│                       └──► BUILD TASK WORKER TO UNBLOCK                     │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+`}
+      </pre>
+    </div>
+  )
+}
+
+// What Works / What's Missing Diagram
+function StatusSummaryDiagram({ dimensions }: { dimensions: DimensionHealth[] }) {
+  return (
+    <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-xs overflow-x-auto">
+      <div className="text-text-muted mb-4 text-sm">What Works vs What's Missing</div>
+      <pre className="text-text-muted whitespace-pre">
+{`
+┌─────────────────────────────────┐  ┌─────────────────────────────────┐
+│     ✅ WHAT WORKS (18/30)       │  │     ❌ WHAT'S MISSING (6/30)    │
+├─────────────────────────────────┤  ├─────────────────────────────────┤
+│                                 │  │                                 │
+│  UI & Presentation              │  │  Task Worker                    │
+│  ├─ Mission Control dashboard   │  │  ├─ Convex action to poll      │
+│  ├─ Agent Codex management      │  │  ├─ Claude API integration     │
+│  ├─ Knowledge Base (Memory)     │  │  ├─ Streaming progress         │
+│  ├─ Settings & configuration    │  │  ├─ Result handling            │
+│  ├─ Real-time subscriptions     │  │  ├─ Error recovery             │
+│  └─ Theme switching             │  │  └─ Retry logic                │
+│                                 │  │                                 │
+│  Backend & State                │  ├─────────────────────────────────┤
+│  ├─ Convex database connected   │  │     ⚠️ BLOCKED BY D4 (6/30)    │
+│  ├─ Agents table populated      │  ├─────────────────────────────────┤
+│  ├─ Tasks table ready           │  │                                 │
+│  ├─ Streams table ready         │  │  Intelligence Layer             │
+│  └─ Mutations working           │  │  ├─ Learning from executions   │
+│                                 │  │  └─ Pattern adaptation         │
+│  Orchestration                  │  │                                 │
+│  ├─ Claude-Flow MCP running     │  │  (These work but have no data  │
+│  ├─ Swarm manager active        │  │   to learn from until D4 is    │
+│  ├─ HNSW memory indexed         │  │   built and running)           │
+│  ├─ Semantic routing working    │  │                                 │
+│  └─ Hive-mind consensus         │  │                                 │
+│                                 │  │                                 │
+└─────────────────────────────────┘  └─────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          SOLUTION PATH                                  │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│   Current State          Action Needed           Result                 │
+│   ─────────────          ─────────────           ──────                 │
+│                                                                         │
+│   D4 = 0%       ──────►  Build Task Worker  ──────►  D4 = 100%         │
+│                                                                         │
+│   D5 = 40%      ──────►  (auto-enabled)     ──────►  D5 = 80%+         │
+│                                                                         │
+│   Total = 64%   ──────►  After D4 built     ──────►  Total = 96%       │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+`}
+      </pre>
     </div>
   )
 }

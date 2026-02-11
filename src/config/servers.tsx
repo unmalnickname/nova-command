@@ -25,6 +25,7 @@ export type ServerId =
   | 'voice'
   | 'settings'
   | 'arcade'
+  | 'status'
 
 export interface Channel {
   id: string
@@ -117,6 +118,15 @@ export const servers: Server[] = [
     icon: Gamepad2,
     color: '#00f0f0',
     description: 'Retro games',
+    hasChannels: false, // Full page view
+    categories: [],
+  },
+  {
+    id: 'status',
+    name: 'System Status',
+    icon: Activity,
+    color: '#5865F2',
+    description: '5D Architecture Health',
     hasChannels: false, // Full page view
     categories: [],
   },

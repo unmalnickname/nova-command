@@ -18,6 +18,7 @@ import { VoiceRoom } from '@/pages/VoiceRoom'
 import { Settings } from '@/pages/Settings'
 import { ChannelView } from '@/pages/ChannelView'
 import TetrisPage from '@/pages/TetrisPage'
+import SystemStatus from '@/pages/SystemStatus'
 
 function AppContent() {
   const { 
@@ -90,6 +91,8 @@ function AppContent() {
         return <Settings />
       case 'arcade':
         return <TetrisPage />
+      case 'status':
+        return <SystemStatus />
       default:
         return <MissionControl />
     }
