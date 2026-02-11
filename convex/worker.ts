@@ -28,27 +28,27 @@ export const getNextPendingTask = query({
 
     if (assignedTasks.length === 0) return null;
 
-    // Get the first task with an assignee
-    const task = assignedTasks.find(t => t.assigneeIds && t.assigneeIds.length > 0);
-    if (!task) return null;
+    // Find a task whose agent doesn't have a running stream
+    for (const task of assignedTasks) {
+      if (!task.assigneeIds || task.assigneeIds.length === 0) continue;
 
-    // Check if there's already a running stream for this task
-    const assigneeId = task.assigneeIds![0];
-    const existingStream = await ctx.db
-      .query("agentStreams")
-      .withIndex("by_agent", (q) => q.eq("agentId", assigneeId))
-      .filter((q) => q.eq(q.field("status"), "running"))
-      .first();
+      const assigneeId = task.assigneeIds[0];
 
-    if (existingStream) return null; // Already being processed
+      // Check if there's already a running stream for this agent
+      const existingStream = await ctx.db
+        .query("agentStreams")
+        .withIndex("by_agent", (q) => q.eq("agentId", assigneeId))
+        .filter((q) => q.eq(q.field("status"), "running"))
+        .first();
 
-    // Get agent info
-    const agent = await ctx.db.get(assigneeId);
+      if (!existingStream) {
+        // Found a task with an available agent
+        const agent = await ctx.db.get(assigneeId);
+        return { task, agent };
+      }
+    }
 
-    return {
-      task,
-      agent,
-    };
+    return null; // All assigned tasks have agents with running streams
   },
 });
 
