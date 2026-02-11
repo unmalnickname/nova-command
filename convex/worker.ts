@@ -314,7 +314,7 @@ export const processNextTask = action({
           "X-Title": "Nova Command",
         },
         body: JSON.stringify({
-          model: "moonshotai/kimi-k2-instruct",
+          model: "moonshotai/kimi-k2.5",
           max_tokens: 4096,
           messages: [
             {
