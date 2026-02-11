@@ -1,11 +1,13 @@
 import { cn } from '@/utils/cn'
 import { Settings, Plus, Hexagon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 
 export interface Server {
   id: string
   name: string
-  icon?: string
+  icon?: string | LucideIcon
+  color?: string
   isActive?: boolean
 }
 

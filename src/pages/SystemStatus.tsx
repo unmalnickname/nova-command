@@ -822,10 +822,10 @@ ${health.dimensions.map(d => {
           <TechStackDiagram dimensions={health.dimensions} />
 
           {/* Component Health Grid */}
-          <ComponentHealthGrid dimensions={health.dimensions} />
+          <ComponentHealthGrid />
 
           {/* What Works / What's Missing */}
-          <StatusSummaryDiagram dimensions={health.dimensions} />
+          <StatusSummaryDiagram />
 
           {/* Roadmap */}
           <RoadmapDiagram />
