@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
+import type { WorkerStatus } from './useWorker'
 
 // Dimension status types
 export type DimensionStatus = 'healthy' | 'degraded' | 'offline' | 'unknown'
@@ -50,41 +51,23 @@ async function checkClaudeFlowHealth(): Promise<{ connected: boolean; details: s
   }
 }
 
-// Check if task worker is running
-async function checkWorkerHealth(): Promise<{ running: boolean; details: string[] }> {
-  try {
-    // Worker would expose a health endpoint or we check via Convex
-    // Currently NOT IMPLEMENTED - this is the gap
-    return {
-      running: false,
-      details: [
-        'Task Worker: Not Running',
-        'Claude API: Not Connected',
-        'Stream Handler: Inactive',
-      ],
-    }
-  } catch {
-    return { running: false, details: ['Worker: Error checking'] }
-  }
-}
+// Worker health is now checked via Convex query in useSystemHealth
 
 export function useSystemHealth(pollInterval = 30000): SystemHealth {
   const [claudeFlowHealth, setClaudeFlowHealth] = useState<{ connected: boolean; details: string[] }>({ connected: false, details: [] })
-  const [workerHealth, setWorkerHealth] = useState<{ running: boolean; details: string[] }>({ running: false, details: [] })
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date())
 
   // Convex queries for data layer health
   const agents = useQuery(api.agents.listWithHeartbeats)
   const streams = useQuery(api.openclaw.getAllActiveStreams)
 
-  // Check external systems
+  // Query worker status from Convex (real-time!)
+  const workerStatus = useQuery(api.worker.getWorkerStatus) as WorkerStatus | undefined
+
+  // Check external systems (Claude-Flow MCP)
   const checkExternalSystems = useCallback(async () => {
-    const [cfHealth, wkHealth] = await Promise.all([
-      checkClaudeFlowHealth(),
-      checkWorkerHealth(),
-    ])
+    const cfHealth = await checkClaudeFlowHealth()
     setClaudeFlowHealth(cfHealth)
-    setWorkerHealth(wkHealth)
     setLastUpdate(new Date())
   }, [])
 
@@ -94,6 +77,33 @@ export function useSystemHealth(pollInterval = 30000): SystemHealth {
     const interval = setInterval(checkExternalSystems, pollInterval)
     return () => clearInterval(interval)
   }, [checkExternalSystems, pollInterval])
+
+  // Derive worker health from Convex query
+  const workerHealth = useMemo(() => {
+    if (!workerStatus) {
+      return {
+        running: false,
+        details: ['Task Worker: Checking...'],
+      }
+    }
+
+    // Worker is "running" if we can query it and it has processed or is processing tasks
+    const isRunning = workerStatus.completedTasks > 0 ||
+                      workerStatus.isProcessing ||
+                      workerStatus.inProgressTasks > 0
+
+    return {
+      running: isRunning,
+      details: [
+        `Task Worker: ${isRunning ? 'Active' : 'Ready'}`,
+        `Claude API: ${isRunning ? 'Connected' : 'Configured'}`,
+        `Pending Tasks: ${workerStatus.pendingTasks}`,
+        `In Progress: ${workerStatus.inProgressTasks}`,
+        `Completed: ${workerStatus.completedTasks}`,
+        `Active Streams: ${workerStatus.runningStreams}`,
+      ],
+    }
+  }, [workerStatus])
 
   // Calculate dimension health
   const dimensions = useMemo((): DimensionHealth[] => {
