@@ -193,6 +193,44 @@ export const AgentCodex = () => {
     }
   }
 
+  // Deploy new agent via claude-flow
+  const handleDeployAgent = async () => {
+    if (!newAgentName.trim()) return
+
+    setIsDeploying(true)
+    try {
+      // Call the MCP tool to spawn a new agent
+      const response = await fetch('/api/mcp/agent-spawn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          agentType: newAgentType,
+          agentId: newAgentName.toLowerCase().replace(/\s+/g, '-'),
+          config: { name: newAgentName },
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to deploy agent')
+      }
+
+      toast.success(
+        `Agent ${newAgentName} deployed`,
+        `Type: ${newAgentType}`
+      )
+      setNewAgentName('')
+      setNewAgentType('coder')
+      setShowDeployModal(false)
+    } catch (error) {
+      toast.error(
+        'Deployment failed',
+        error instanceof Error ? error.message : 'Unknown error occurred'
+      )
+    } finally {
+      setIsDeploying(false)
+    }
+  }
+
   // Force stop agent stream via claude-flow
   const handleForceStop = async () => {
     if (!activeStream || !selectedAgent) return
@@ -348,7 +386,7 @@ export const AgentCodex = () => {
           <div className="p-4 border-t border-border-subtle">
             <Button
               variant="ghost"
-              onClick={() => navigate('agents')}
+              onClick={() => setShowDeployModal(true)}
               className="w-full justify-center border border-dashed border-text-muted/30 hover:border-accent-primary/50 hover:text-accent-primary"
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -855,6 +893,81 @@ export const AgentCodex = () => {
               >
                 <StopCircle className="h-4 w-4" />
                 Force Stop
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Deploy New Agent Modal */}
+      {showDeployModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDeployModal(false)} />
+          <div className="relative w-full max-w-lg bg-nova-secondary border border-border-subtle rounded-xl shadow-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-white">Deploy New Agent</h3>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setShowDeployModal(false)}
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="text-xs font-bold uppercase text-text-muted mb-2 block">Agent Name</label>
+                <input
+                  type="text"
+                  value={newAgentName}
+                  onChange={(e) => setNewAgentName(e.target.value)}
+                  placeholder="e.g., Research-Bot-Alpha"
+                  className="w-full px-3 py-2 bg-nova-input border border-border-subtle rounded-lg text-white placeholder:text-text-muted focus:outline-none focus:border-accent-primary"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold uppercase text-text-muted mb-2 block">Agent Type</label>
+                <select
+                  value={newAgentType}
+                  onChange={(e) => setNewAgentType(e.target.value)}
+                  className="w-full px-3 py-2 bg-nova-input border border-border-subtle rounded-lg text-white focus:outline-none focus:border-accent-primary"
+                >
+                  <option value="coder">Coder - Write & edit code</option>
+                  <option value="researcher">Researcher - Gather information</option>
+                  <option value="tester">Tester - Run tests & QA</option>
+                  <option value="reviewer">Reviewer - Code review</option>
+                  <option value="planner">Planner - Task planning</option>
+                  <option value="analyst">Analyst - Code analysis</option>
+                </select>
+              </div>
+
+              <div className="bg-nova-bg rounded-lg p-3 border border-border-subtle">
+                <p className="text-xs text-text-muted">
+                  <Bot className="h-4 w-4 inline mr-1" />
+                  The agent will be spawned using Claude-Flow MCP and will appear in the agent roster once ready.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                variant="ghost"
+                onClick={() => setShowDeployModal(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleDeployAgent}
+                loading={isDeploying}
+                disabled={!newAgentName.trim() || isDeploying}
+                className="flex-1"
+              >
+                <Bot className="h-4 w-4" />
+                Deploy Agent
               </Button>
             </div>
           </div>
