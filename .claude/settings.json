@@ -95,7 +95,7 @@
     "type": "command",
     "command": "node .claude/helpers/statusline.cjs",
     "refreshMs": 5000,
-    "enabled": true
+    "enabled": false
   },
   "permissions": {
     "allow": [
