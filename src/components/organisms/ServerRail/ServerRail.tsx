@@ -69,16 +69,44 @@ export const ServerRail = ({
               className={cn(
                 'size-12 transition-all duration-300 flex items-center justify-center cursor-pointer overflow-hidden',
                 activeServerId === server.id
-                  ? 'rounded-xl bg-accent-primary'
-                  : 'rounded-full bg-nova-secondary hover:bg-accent-primary hover:rounded-xl'
+                  ? 'rounded-xl'
+                  : 'rounded-full bg-nova-secondary hover:rounded-xl'
               )}
+              style={{
+                backgroundColor: activeServerId === server.id
+                  ? server.color || 'var(--accent-primary)'
+                  : undefined,
+                ['--hover-color' as string]: server.color || 'var(--accent-primary)'
+              }}
+              onMouseEnter={(e) => {
+                if (activeServerId !== server.id) {
+                  e.currentTarget.style.backgroundColor = server.color || 'var(--accent-primary)'
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (activeServerId !== server.id) {
+                  e.currentTarget.style.backgroundColor = ''
+                }
+              }}
+              title={server.name}
             >
               {server.icon ? (
-                <img
-                  src={server.icon}
-                  alt={server.name}
-                  className="w-full h-full object-cover opacity-80 group-hover:opacity-100"
-                />
+                typeof server.icon === 'string' ? (
+                  <img
+                    src={server.icon}
+                    alt={server.name}
+                    className="w-full h-full object-cover opacity-80 group-hover:opacity-100"
+                  />
+                ) : (
+                  <server.icon
+                    className={cn(
+                      'h-6 w-6 transition-colors',
+                      activeServerId === server.id
+                        ? 'text-white'
+                        : 'text-text-muted group-hover:text-white'
+                    )}
+                  />
+                )
               ) : (
                 <span className="font-bold text-sm text-text-muted group-hover:text-white">
                   {server.name.slice(0, 2).toUpperCase()}

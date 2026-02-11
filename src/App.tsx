@@ -46,6 +46,8 @@ function AppContent() {
   const serverRailData = servers.map(s => ({
     id: s.id,
     name: s.name,
+    icon: s.icon,
+    color: s.color,
     isActive: s.id === currentServer,
   }))
 
