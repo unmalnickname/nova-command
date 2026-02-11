@@ -13,15 +13,17 @@ import {
   Settings,
   Hash,
   Volume2,
+  Gamepad2,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
-export type ServerId = 
-  | 'mission' 
-  | 'channels' 
-  | 'agents' 
-  | 'voice' 
+export type ServerId =
+  | 'mission'
+  | 'channels'
+  | 'agents'
+  | 'voice'
   | 'settings'
+  | 'arcade'
 
 export interface Channel {
   id: string
@@ -105,6 +107,15 @@ export const servers: Server[] = [
     icon: Settings,
     color: '#949BA4',
     description: 'System settings',
+    hasChannels: false, // Full page view
+    categories: [],
+  },
+  {
+    id: 'arcade',
+    name: 'Arcade',
+    icon: Gamepad2,
+    color: '#00f0f0',
+    description: 'Retro games',
     hasChannels: false, // Full page view
     categories: [],
   },

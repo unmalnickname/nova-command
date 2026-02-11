@@ -5,11 +5,10 @@
 
 import { useReducer, useCallback, useEffect, useRef } from 'react'
 import {
-  GameState,
-  GameAction,
-  Board,
-  Tetromino,
-  TetrominoType,
+  type GameState,
+  type GameAction,
+  type Board,
+  type Tetromino,
   BOARD_WIDTH,
   BOARD_HEIGHT,
   TETROMINO_SHAPES,

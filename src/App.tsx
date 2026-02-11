@@ -17,6 +17,7 @@ import { AgentCodex } from '@/pages/AgentCodex'
 import { VoiceRoom } from '@/pages/VoiceRoom'
 import { Settings } from '@/pages/Settings'
 import { ChannelView } from '@/pages/ChannelView'
+import TetrisPage from '@/pages/TetrisPage'
 
 function AppContent() {
   const { 
@@ -87,6 +88,8 @@ function AppContent() {
         return <VoiceRoom />
       case 'settings':
         return <Settings />
+      case 'arcade':
+        return <TetrisPage />
       default:
         return <MissionControl />
     }

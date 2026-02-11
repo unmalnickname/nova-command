@@ -8,9 +8,9 @@
 import { useMemo } from 'react'
 import { useTetris } from './useTetris'
 import {
-  Board,
-  Tetromino,
-  TetrominoType,
+  type Board,
+  type Tetromino,
+  type TetrominoType,
   BOARD_WIDTH,
   BOARD_HEIGHT,
   CELL_SIZE,
