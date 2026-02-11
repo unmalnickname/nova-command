@@ -395,7 +395,7 @@ struct ThemeCard: View {
 
                 Text("\(theme.components.count) components")
                     .font(.caption2)
-                    .foregroundColor(isSelected ? .white.opacity(0.6) : .tertiary)
+                    .foregroundColor(isSelected ? .white.opacity(0.6) : .gray)
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -555,7 +555,7 @@ struct ComponentRow: View {
 
             Text(component.jsonPath)
                 .font(.system(size: 10, design: .monospaced))
-                .foregroundColor(.tertiary)
+                .foregroundColor(.gray.opacity(0.6))
                 .lineLimit(1)
 
             Toggle("", isOn: $component.enabled)
