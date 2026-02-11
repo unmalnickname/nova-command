@@ -212,16 +212,39 @@ export const AgentCodex = () => {
         color: getAgentColor(newAgentType),
       })
 
-      toast.success(
-        `Agent ${newAgentName} deployed`,
-        `Type: ${newAgentType} • Ready to receive tasks`
-      )
-      setNewAgentName('')
-      setNewAgentType('coder')
-      setShowDeployModal(false)
-
       // Auto-select the new agent
       setSelectedAgentId(agentId)
+
+      // If a task was provided, delegate it immediately
+      if (newAgentTask.trim()) {
+        try {
+          const result = await delegate({
+            agentId: agentId as Id<'agents'>,
+            prompt: newAgentTask,
+          })
+          toast.success(
+            `Agent ${newAgentName} deployed & task assigned`,
+            `Run ID: ${result.runId}`
+          )
+        } catch (delegateError) {
+          // Agent created but task failed - still show success for agent
+          toast.warning(
+            `Agent ${newAgentName} deployed`,
+            'Task delegation failed - you can try again from the sidebar'
+          )
+        }
+      } else {
+        toast.success(
+          `Agent ${newAgentName} deployed`,
+          `Type: ${newAgentType} • Ready to receive tasks`
+        )
+      }
+
+      // Reset form
+      setNewAgentName('')
+      setNewAgentType('coder')
+      setNewAgentTask('')
+      setShowDeployModal(false)
     } catch (error) {
       toast.error(
         'Deployment failed',
@@ -958,10 +981,25 @@ export const AgentCodex = () => {
                 </select>
               </div>
 
+              <div>
+                <label className="text-xs font-bold uppercase text-text-muted mb-2 block">
+                  Initial Task <span className="text-text-muted/50">(Optional)</span>
+                </label>
+                <Textarea
+                  value={newAgentTask}
+                  onChange={(e) => setNewAgentTask(e.target.value)}
+                  placeholder="e.g., Build a React todo app with add, delete, and mark complete features..."
+                  rows={3}
+                />
+                <p className="text-xs text-text-muted/60 mt-1">
+                  Leave empty to deploy agent without a task
+                </p>
+              </div>
+
               <div className="bg-nova-bg rounded-lg p-3 border border-border-subtle">
                 <p className="text-xs text-text-muted">
                   <Bot className="h-4 w-4 inline mr-1" />
-                  The agent will be spawned using Claude-Flow MCP and will appear in the agent roster once ready.
+                  The agent will be created and {newAgentTask.trim() ? 'immediately start working on your task' : 'ready to receive tasks'}.
                 </p>
               </div>
             </div>
