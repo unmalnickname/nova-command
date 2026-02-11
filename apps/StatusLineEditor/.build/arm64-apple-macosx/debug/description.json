@@ -1,0 +1,277 @@
+{
+  "builtTestProducts" : [
+
+  ],
+  "copyCommands" : {
+
+  },
+  "explicitTargetDependencyImportCheckingMode" : {
+    "none" : {
+
+    }
+  },
+  "generatedSourceTargetSet" : [
+
+  ],
+  "pluginDescriptions" : [
+
+  ],
+  "swiftCommands" : {
+    "C.StatusLineEditor-arm64-apple-macosx26.0-debug.module" : {
+      "executable" : "/Library/Developer/CommandLineTools/usr/bin/swiftc",
+      "fileList" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/sources",
+      "importPath" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/ContentView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/Models.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/StatusLineEditorApp.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/swift-version--1AB21518FC5DEDBE.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/sources"
+        }
+      ],
+      "isLibrary" : false,
+      "moduleName" : "StatusLineEditor",
+      "moduleOutputPath" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/Modules/StatusLineEditor.swiftmodule",
+      "objects" : [
+        "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/ContentView.swift.o",
+        "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/Models.swift.o",
+        "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/StatusLineEditorApp.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "arm64-apple-macosx14.0",
+        "-incremental",
+        "-enable-batch-mode",
+        "-serialize-diagnostics",
+        "-index-store-path",
+        "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-j8",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+        "-module-cache-path",
+        "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/ModuleCache",
+        "-parseable-output",
+        "-Xfrontend",
+        "-entry-point-function-name",
+        "-Xfrontend",
+        "StatusLineEditor_main",
+        "-swift-version",
+        "5",
+        "-I",
+        "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+        "-L",
+        "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+        "-plugin-path",
+        "/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing",
+        "-sdk",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-g",
+        "-Xcc",
+        "-isysroot",
+        "-Xcc",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "statuslineeditor"
+      ],
+      "outputFileMapPath" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/ContentView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/Models.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/StatusLineEditorApp.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/Modules/StatusLineEditor.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/ContentView.swift",
+        "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/Models.swift",
+        "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/StatusLineEditorApp.swift"
+      ],
+      "tempsPath" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build",
+      "wholeModuleOptimization" : false
+    }
+  },
+  "swiftFrontendCommands" : {
+
+  },
+  "swiftTargetScanArgs" : {
+    "StatusLineEditor" : [
+      "/Library/Developer/CommandLineTools/usr/bin/swiftc",
+      "-module-name",
+      "StatusLineEditor",
+      "-package-name",
+      "statuslineeditor",
+      "-c",
+      "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/ContentView.swift",
+      "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/Models.swift",
+      "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/StatusLineEditorApp.swift",
+      "-I",
+      "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/Modules",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "-incremental",
+      "-enable-batch-mode",
+      "-serialize-diagnostics",
+      "-index-store-path",
+      "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-j8",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+      "-module-cache-path",
+      "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/ModuleCache",
+      "-parseable-output",
+      "-Xfrontend",
+      "-entry-point-function-name",
+      "-Xfrontend",
+      "StatusLineEditor_main",
+      "-swift-version",
+      "5",
+      "-I",
+      "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+      "-L",
+      "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+      "-plugin-path",
+      "/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing",
+      "-sdk",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "-g",
+      "-Xcc",
+      "-isysroot",
+      "-Xcc",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "statuslineeditor",
+      "-driver-use-frontend-path",
+      "/Library/Developer/CommandLineTools/usr/bin/swiftc"
+    ]
+  },
+  "targetDependencyMap" : {
+    "StatusLineEditor" : [
+
+    ]
+  },
+  "testDiscoveryCommands" : {
+
+  },
+  "testEntryPointCommands" : {
+
+  },
+  "traitConfiguration" : {
+    "default" : {
+
+    }
+  },
+  "writeCommands" : {
+    "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor-entitlement.plist" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<entitlement-plist>"
+        },
+        {
+          "kind" : "virtual",
+          "name" : "<com.apple.security.get-task-allow>"
+        }
+      ],
+      "outputFilePath" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor-entitlement.plist"
+    },
+    "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/ContentView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/Models.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/StatusLineEditorApp.swift"
+        }
+      ],
+      "outputFilePath" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/sources"
+    },
+    "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.product/Objects.LinkFileList" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<link-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/ContentView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/Models.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/StatusLineEditorApp.swift.o"
+        }
+      ],
+      "outputFilePath" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.product/Objects.LinkFileList"
+    },
+    "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/swift-version--1AB21518FC5DEDBE.txt" : {
+      "alwaysOutOfDate" : true,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<swift-get-version>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Library/Developer/CommandLineTools/usr/bin/swiftc"
+        }
+      ],
+      "outputFilePath" : "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/swift-version--1AB21518FC5DEDBE.txt"
+    }
+  }
+}

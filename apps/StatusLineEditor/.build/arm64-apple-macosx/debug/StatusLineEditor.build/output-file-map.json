@@ -1,0 +1,26 @@
+{
+  "": {
+    "swift-dependencies": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/master.swiftdeps"
+  },
+  "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/ContentView.swift": {
+    "dependencies": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/ContentView.d",
+    "object": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/ContentView.swift.o",
+    "swiftmodule": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/ContentView~partial.swiftmodule",
+    "swift-dependencies": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/ContentView.swiftdeps",
+    "diagnostics": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/ContentView.dia"
+  },
+  "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/Models.swift": {
+    "dependencies": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/Models.d",
+    "object": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/Models.swift.o",
+    "swiftmodule": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/Models~partial.swiftmodule",
+    "swift-dependencies": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/Models.swiftdeps",
+    "diagnostics": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/Models.dia"
+  },
+  "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/StatusLineEditor/StatusLineEditorApp.swift": {
+    "dependencies": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/StatusLineEditorApp.d",
+    "object": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/StatusLineEditorApp.swift.o",
+    "swiftmodule": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/StatusLineEditorApp~partial.swiftmodule",
+    "swift-dependencies": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/StatusLineEditorApp.swiftdeps",
+    "diagnostics": "/Users/nova_corp/projects/nova-command/apps/StatusLineEditor/.build/arm64-apple-macosx/debug/StatusLineEditor.build/StatusLineEditorApp.dia"
+  }
+}
