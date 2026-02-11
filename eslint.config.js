@@ -23,4 +23,9 @@ export default defineConfig([globalIgnores(['dist', 'convex/_generated', '.claud
   rules: {
     'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
   },
-}, ...storybook.configs["flat/recommended"]])
+}, ...storybook.configs["flat/recommended"], {
+  files: ['**/*.stories.@(ts|tsx|js|jsx|mjs|cjs)'],
+  rules: {
+    'storybook/no-renderer-packages': 'off',
+  },
+}])

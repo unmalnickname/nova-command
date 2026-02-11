@@ -1,5 +1,6 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
+import type { ActionCtx } from "./_generated/server";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 
@@ -24,7 +25,7 @@ interface WebhookEvent {
 }
 
 async function handleWebhook(
-  ctx: { runQuery: Function; runMutation: Function },
+  ctx: ActionCtx,
   body: WebhookEvent,
   source: string
 ): Promise<Response> {
