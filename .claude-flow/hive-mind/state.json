@@ -1,0 +1,17 @@
+{
+  "initialized": true,
+  "topology": "mesh",
+  "workers": [],
+  "consensus": {
+    "pending": [],
+    "history": []
+  },
+  "sharedMemory": {},
+  "createdAt": "2026-02-11T17:37:20.891Z",
+  "updatedAt": "2026-02-11T17:37:20.891Z",
+  "queen": {
+    "agentId": "queen-1770831440891",
+    "electedAt": "2026-02-11T17:37:20.891Z",
+    "term": 1
+  }
+}

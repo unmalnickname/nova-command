@@ -78,6 +78,10 @@ export const AgentCodex = () => {
   const [delegateTaskPrompt, setDelegateTaskPrompt] = useState('')
   const [isExporting, setIsExporting] = useState(false)
   const [showStopConfirm, setShowStopConfirm] = useState(false)
+  const [showDeployModal, setShowDeployModal] = useState(false)
+  const [newAgentName, setNewAgentName] = useState('')
+  const [newAgentType, setNewAgentType] = useState('coder')
+  const [isDeploying, setIsDeploying] = useState(false)
   const terminalRef = useRef<HTMLDivElement>(null)
 
   // Use first agent as default if none selected

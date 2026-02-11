@@ -1,0 +1,31 @@
+{
+  "agents": {
+    "test-coder-001": {
+      "agentId": "test-coder-001",
+      "agentType": "coder",
+      "status": "terminated",
+      "health": 1,
+      "taskCount": 0,
+      "config": {
+        "model": "haiku"
+      },
+      "createdAt": "2026-02-11T17:36:59.720Z",
+      "model": "haiku",
+      "modelRoutedBy": "explicit"
+    },
+    "test-tester-001": {
+      "agentId": "test-tester-001",
+      "agentType": "tester",
+      "status": "terminated",
+      "health": 1,
+      "taskCount": 0,
+      "config": {
+        "model": "haiku"
+      },
+      "createdAt": "2026-02-11T17:37:00.024Z",
+      "model": "haiku",
+      "modelRoutedBy": "explicit"
+    }
+  },
+  "version": "3.0.0"
+}

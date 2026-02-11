@@ -1,0 +1,22 @@
+{
+  "sessions": {
+    "term-1770831440237-xo7qjq": {
+      "id": "term-1770831440237-xo7qjq",
+      "name": "Default Terminal",
+      "status": "active",
+      "createdAt": "2026-02-11T17:37:20.237Z",
+      "lastActivity": "2026-02-11T17:37:20.238Z",
+      "workingDir": "/Users/nova_corp/projects/nova-command",
+      "history": [
+        {
+          "command": "echo \"Claude-Flow terminal test: $(date)\"",
+          "output": "[STATE TRACKING] Command recorded: echo \"Claude-Flow terminal test: $(date)\"",
+          "timestamp": "2026-02-11T17:37:20.238Z",
+          "exitCode": 0
+        }
+      ],
+      "env": {}
+    }
+  },
+  "version": "3.0.0"
+}

@@ -1,0 +1,21 @@
+{
+  "tasks": {
+    "task-1770831449125-1yvu9x": {
+      "taskId": "task-1770831449125-1yvu9x",
+      "type": "feature",
+      "description": "System validation test task",
+      "priority": "normal",
+      "status": "pending",
+      "progress": 0,
+      "assignedTo": [],
+      "tags": [
+        "test",
+        "validation"
+      ],
+      "createdAt": "2026-02-11T17:37:29.125Z",
+      "startedAt": null,
+      "completedAt": null
+    }
+  },
+  "version": "3.0.0"
+}

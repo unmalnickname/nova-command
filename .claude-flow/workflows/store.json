@@ -1,0 +1,35 @@
+{
+  "workflows": {
+    "workflow-1770831429030-47ary1": {
+      "workflowId": "workflow-1770831429030-47ary1",
+      "name": "test-workflow",
+      "description": "System validation workflow",
+      "steps": [
+        {
+          "stepId": "step-1",
+          "name": "validate-build",
+          "type": "task",
+          "config": {
+            "command": "npm run build"
+          },
+          "status": "pending"
+        },
+        {
+          "stepId": "step-2",
+          "name": "run-tests",
+          "type": "task",
+          "config": {
+            "command": "npm test"
+          },
+          "status": "pending"
+        }
+      ],
+      "status": "ready",
+      "currentStep": 0,
+      "variables": {},
+      "createdAt": "2026-02-11T17:37:09.030Z"
+    }
+  },
+  "templates": {},
+  "version": "3.0.0"
+}
