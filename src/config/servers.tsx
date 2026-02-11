@@ -14,6 +14,7 @@ import {
   Hash,
   Volume2,
   Gamepad2,
+  Activity,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
