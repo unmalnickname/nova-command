@@ -1,0 +1,593 @@
+/**
+ * Tetris Retro CSS
+ * CRT scanlines, neon glow, pixel-perfect aesthetics
+ */
+
+/* ============================================
+   CSS VARIABLES
+   ============================================ */
+
+.tetris-container {
+  --bg-dark: #0a0a0f;
+  --bg-medium: #12121a;
+  --bg-light: #1a1a25;
+  --border-color: #2a2a3a;
+  --text-primary: #e0e0ff;
+  --text-secondary: #8080a0;
+  --text-dim: #505070;
+  --neon-cyan: #00f0f0;
+  --neon-magenta: #f000f0;
+  --neon-yellow: #f0f000;
+  --neon-green: #00f000;
+  --font-pixel: 'Press Start 2P', 'Courier New', monospace;
+}
+
+/* ============================================
+   CONTAINER & CRT EFFECT
+   ============================================ */
+
+.tetris-container {
+  position: relative;
+  min-height: 100vh;
+  background: var(--bg-dark);
+  background-image:
+    radial-gradient(ellipse at center, #15152a 0%, #0a0a0f 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  font-family: var(--font-pixel);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.crt-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1000;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.15) 0px,
+      rgba(0, 0, 0, 0.15) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+  animation: flicker 0.15s infinite;
+}
+
+@keyframes flicker {
+  0% { opacity: 0.97; }
+  50% { opacity: 1; }
+  100% { opacity: 0.98; }
+}
+
+/* ============================================
+   HEADER / LOGO
+   ============================================ */
+
+.tetris-header {
+  text-align: center;
+  margin-bottom: 20px;
+  z-index: 1;
+}
+
+.tetris-logo {
+  font-size: 36px;
+  font-weight: bold;
+  letter-spacing: 8px;
+  text-shadow:
+    0 0 10px var(--neon-cyan),
+    0 0 20px var(--neon-cyan),
+    0 0 40px var(--neon-cyan),
+    0 0 80px var(--neon-cyan);
+  animation: logo-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes logo-glow {
+  from {
+    filter: brightness(1);
+    text-shadow:
+      0 0 10px var(--neon-cyan),
+      0 0 20px var(--neon-cyan),
+      0 0 40px var(--neon-cyan);
+  }
+  to {
+    filter: brightness(1.2);
+    text-shadow:
+      0 0 15px var(--neon-cyan),
+      0 0 30px var(--neon-cyan),
+      0 0 60px var(--neon-cyan),
+      0 0 100px var(--neon-cyan);
+  }
+}
+
+.logo-t { color: #00f0f0; }
+.logo-e { color: #f0f000; }
+.logo-t2 { color: #00f000; }
+.logo-r { color: #f00000; }
+.logo-i { color: #f0a000; }
+.logo-s { color: #a000f0; }
+
+.tetris-subtitle {
+  font-size: 10px;
+  color: var(--text-secondary);
+  letter-spacing: 4px;
+  margin-top: 8px;
+}
+
+/* ============================================
+   GAME AREA LAYOUT
+   ============================================ */
+
+.tetris-game-area {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  z-index: 1;
+}
+
+.tetris-left-panel,
+.tetris-right-panel {
+  width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ============================================
+   GAME BOARD
+   ============================================ */
+
+.tetris-board-wrapper {
+  position: relative;
+}
+
+.tetris-board {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-medium);
+  border: 3px solid var(--border-color);
+  box-shadow:
+    inset 0 0 30px rgba(0, 0, 0, 0.8),
+    0 0 20px rgba(0, 240, 240, 0.1);
+  position: relative;
+}
+
+.board-frame {
+  position: absolute;
+  inset: -8px;
+  border: 4px solid var(--border-color);
+  border-radius: 4px;
+  pointer-events: none;
+  box-shadow:
+    0 0 10px rgba(0, 240, 240, 0.2),
+    inset 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.tetris-row {
+  display: flex;
+}
+
+/* ============================================
+   CELLS / BLOCKS
+   ============================================ */
+
+.tetris-cell {
+  width: 28px;
+  height: 28px;
+  background: var(--bg-dark);
+  border: 1px solid rgba(40, 40, 60, 0.5);
+  position: relative;
+  box-sizing: border-box;
+}
+
+.tetris-cell.filled {
+  background: var(--cell-color);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 0 8px rgba(255, 255, 255, 0.4),
+    0 0 8px var(--glow-color),
+    0 0 16px var(--glow-color);
+  animation: block-pulse 1s ease-in-out infinite alternate;
+}
+
+.tetris-cell.ghost {
+  background: var(--cell-color);
+  border: 2px dashed rgba(255, 255, 255, 0.2);
+}
+
+@keyframes block-pulse {
+  from { filter: brightness(0.9); }
+  to { filter: brightness(1.1); }
+}
+
+.cell-shine {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 100%);
+  border-radius: 1px;
+}
+
+.cell-inner {
+  position: absolute;
+  inset: 4px;
+  background: linear-gradient(135deg, transparent 0%, rgba(0,0,0,0.3) 100%);
+}
+
+/* ============================================
+   PIECE PREVIEW BOXES
+   ============================================ */
+
+.piece-preview {
+  background: var(--bg-medium);
+  border: 2px solid var(--border-color);
+  padding: 12px;
+  text-align: center;
+}
+
+.preview-label {
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  letter-spacing: 2px;
+}
+
+.preview-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.preview-row {
+  display: flex;
+  gap: 2px;
+}
+
+.preview-cell {
+  width: 18px;
+  height: 18px;
+  background: var(--bg-dark);
+  border: 1px solid rgba(40, 40, 60, 0.3);
+}
+
+.preview-cell.filled {
+  background: var(--cell-color);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 6px var(--cell-color);
+}
+
+/* ============================================
+   STATS DISPLAY
+   ============================================ */
+
+.stats-display {
+  background: var(--bg-medium);
+  border: 2px solid var(--border-color);
+  padding: 12px;
+}
+
+.stat-item {
+  margin-bottom: 16px;
+}
+
+.stat-item:last-child {
+  margin-bottom: 0;
+}
+
+.stat-label {
+  font-size: 8px;
+  color: var(--text-secondary);
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 14px;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px var(--neon-cyan);
+  font-family: 'Courier New', monospace;
+  letter-spacing: 2px;
+}
+
+/* ============================================
+   CONTROLS HELP
+   ============================================ */
+
+.controls-help {
+  background: var(--bg-medium);
+  border: 2px solid var(--border-color);
+  padding: 12px;
+  font-size: 8px;
+}
+
+.controls-title {
+  color: var(--text-secondary);
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--text-dim);
+}
+
+.controls-compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  font-size: 8px;
+  color: var(--text-dim);
+  margin-top: 16px;
+}
+
+kbd {
+  background: var(--bg-light);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  padding: 2px 5px;
+  font-size: 8px;
+  color: var(--text-primary);
+  font-family: inherit;
+  box-shadow: 0 2px 0 var(--border-color);
+}
+
+/* ============================================
+   GAME OVERLAYS
+   ============================================ */
+
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 15, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  z-index: 10;
+}
+
+.overlay-text {
+  font-size: 24px;
+  text-shadow:
+    0 0 10px var(--neon-magenta),
+    0 0 20px var(--neon-magenta),
+    0 0 40px var(--neon-magenta);
+  animation: text-flicker 1.5s infinite;
+}
+
+.start-screen .start-text {
+  font-size: 18px;
+  color: var(--neon-cyan);
+  text-shadow:
+    0 0 10px var(--neon-cyan),
+    0 0 20px var(--neon-cyan);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes text-flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.8; }
+  94% { opacity: 1; }
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.overlay-score {
+  font-size: 12px;
+  color: var(--neon-yellow);
+  text-shadow: 0 0 10px var(--neon-yellow);
+}
+
+.overlay-hint {
+  font-size: 8px;
+  color: var(--text-dim);
+  margin-top: 10px;
+}
+
+/* ============================================
+   RETRO BUTTON
+   ============================================ */
+
+.retro-button {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  padding: 12px 24px;
+  background: linear-gradient(180deg, #3a3a5a 0%, #2a2a4a 100%);
+  border: 2px solid var(--neon-cyan);
+  color: var(--neon-cyan);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  box-shadow:
+    0 0 10px var(--neon-cyan),
+    0 4px 0 #1a1a3a;
+  transition: all 0.1s ease;
+}
+
+.retro-button:hover {
+  background: linear-gradient(180deg, #4a4a6a 0%, #3a3a5a 100%);
+  box-shadow:
+    0 0 15px var(--neon-cyan),
+    0 0 30px var(--neon-cyan),
+    0 4px 0 #1a1a3a;
+}
+
+.retro-button:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 0 10px var(--neon-cyan),
+    0 2px 0 #1a1a3a;
+}
+
+.retro-button.pulse {
+  animation: button-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes button-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 10px var(--neon-cyan),
+      0 4px 0 #1a1a3a;
+  }
+  50% {
+    box-shadow:
+      0 0 20px var(--neon-cyan),
+      0 0 40px var(--neon-cyan),
+      0 4px 0 #1a1a3a;
+  }
+}
+
+/* ============================================
+   MOBILE CONTROLS
+   ============================================ */
+
+.mobile-controls {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+  z-index: 1;
+}
+
+.mobile-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.mobile-btn {
+  width: 60px;
+  height: 60px;
+  font-family: var(--font-pixel);
+  font-size: 18px;
+  background: var(--bg-medium);
+  border: 2px solid var(--border-color);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: all 0.1s ease;
+}
+
+.mobile-btn.wide {
+  width: 90px;
+  font-size: 10px;
+}
+
+.mobile-btn:active {
+  background: var(--bg-light);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 10px var(--neon-cyan);
+}
+
+@media (max-width: 768px) {
+  .mobile-controls {
+    display: flex;
+  }
+
+  .tetris-left-panel,
+  .tetris-right-panel {
+    display: none;
+  }
+
+  .tetris-logo {
+    font-size: 24px;
+  }
+
+  .tetris-container {
+    padding: 10px;
+  }
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+
+.tetris-footer {
+  margin-top: 20px;
+  z-index: 1;
+}
+
+.footer-text {
+  font-size: 8px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+/* ============================================
+   LINE CLEAR ANIMATION
+   ============================================ */
+
+@keyframes line-clear {
+  0% {
+    background: white;
+    transform: scaleX(1);
+  }
+  50% {
+    background: var(--neon-cyan);
+  }
+  100% {
+    background: transparent;
+    transform: scaleX(0);
+  }
+}
+
+.tetris-row.clearing {
+  animation: line-clear 0.3s ease-out forwards;
+}
+
+/* ============================================
+   RESPONSIVE ADJUSTMENTS
+   ============================================ */
+
+@media (max-width: 600px) {
+  .tetris-cell {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tetris-board {
+    width: calc(10 * 22px) !important;
+    height: calc(20 * 22px) !important;
+  }
+}
+
+/* ============================================
+   ACCESSIBILITY
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-overlay,
+  .tetris-logo,
+  .tetris-cell.filled,
+  .retro-button.pulse,
+  .overlay-text,
+  .start-text {
+    animation: none;
+  }
+
+  .crt-overlay {
+    display: none;
+  }
+}
