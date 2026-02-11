@@ -1078,14 +1078,8 @@ function generateStatusline() {
     // HNSW enabled: show estimated speedup (150x-12500x based on vector count)
     const speedup = agentdb.vectorCount > 10000 ? '12500x' : agentdb.vectorCount > 1000 ? '150x' : '10x';
     perfIndicator = `${c.brightGreen}⚡ HNSW ${speedup}${c.reset}`;
-  } else if (progress.patternsLearned > 0) {
-    // Show patterns learned
-    const patternsK = progress.patternsLearned >= 1000
-      ? `${(progress.patternsLearned / 1000).toFixed(1)}k`
-      : String(progress.patternsLearned);
-    perfIndicator = `${c.brightYellow}📚 ${patternsK} patterns${c.reset}`;
   } else {
-    // New project: show target
+    // Show target speedup
     perfIndicator = `${c.dim}⚡ target: 150x-12500x${c.reset}`;
   }
   lines.push(
