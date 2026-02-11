@@ -343,15 +343,12 @@ export const processNextTask = action({
       });
 
       const data = await response.json() as {
-        content: Array<{ type: string; text?: string }>;
-        usage?: { input_tokens: number; output_tokens: number };
+        choices: Array<{ message: { content: string } }>;
+        usage?: { prompt_tokens: number; completion_tokens: number };
       };
 
-      // Extract the response text
-      const resultText = data.content
-        .filter((block) => block.type === "text")
-        .map((block) => block.text)
-        .join("\n");
+      // Extract the response text (OpenRouter/OpenAI format)
+      const resultText = data.choices?.[0]?.message?.content || "No response generated";
 
       // Add output chunk
       await ctx.runMutation(internal.worker.addStreamChunk, {
