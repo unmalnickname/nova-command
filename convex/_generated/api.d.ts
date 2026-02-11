@@ -11,6 +11,7 @@
 import type * as agents from "../agents.js";
 import type * as categories from "../categories.js";
 import type * as channels from "../channels.js";
+import type * as crons from "../crons.js";
 import type * as debug from "../debug.js";
 import type * as documents from "../documents.js";
 import type * as http from "../http.js";
@@ -21,6 +22,7 @@ import type * as seed from "../seed.js";
 import type * as servers from "../servers.js";
 import type * as standups from "../standups.js";
 import type * as tasks from "../tasks.js";
+import type * as worker from "../worker.js";
 
 import type {
   ApiFromModules,
@@ -32,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   agents: typeof agents;
   categories: typeof categories;
   channels: typeof channels;
+  crons: typeof crons;
   debug: typeof debug;
   documents: typeof documents;
   http: typeof http;
@@ -42,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   servers: typeof servers;
   standups: typeof standups;
   tasks: typeof tasks;
+  worker: typeof worker;
 }>;
 
 /**

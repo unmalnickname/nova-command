@@ -9,9 +9,8 @@
  */
 
 import { v } from "convex/values";
-import { action, mutation, query, internalMutation, internalAction } from "./_generated/server";
+import { action, query, internalMutation, internalAction } from "./_generated/server";
 import { api, internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
 
 // ============================================
 // QUERIES
