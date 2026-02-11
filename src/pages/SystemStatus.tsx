@@ -463,7 +463,7 @@ function DataFlowDiagram({ dimensions }: { dimensions: DimensionHealth[] }) {
 }
 
 // Component Health Grid
-function ComponentHealthGrid({ dimensions }: { dimensions: DimensionHealth[] }) {
+function ComponentHealthGrid() {
   const components = [
     // D1 Components
     { dim: 'D1', name: 'Mission Control', status: 'ok' },
@@ -590,7 +590,7 @@ function RoadmapDiagram() {
 }
 
 // What Works / What's Missing Diagram
-function StatusSummaryDiagram({ dimensions }: { dimensions: DimensionHealth[] }) {
+function StatusSummaryDiagram() {
   return (
     <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-xs overflow-x-auto">
       <div className="text-text-muted mb-4 text-sm">What Works vs What's Missing</div>
@@ -746,31 +746,14 @@ export default function SystemStatus() {
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto p-6">
-        <div className="max-w-5xl mx-auto space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6">
           {/* Overall Progress */}
           <OverallProgress percentage={health.overall} blocker={health.blocker} />
 
           {/* Flow Diagram */}
           <FlowDiagram dimensions={health.dimensions} />
 
-          {/* Dimension Cards */}
-          <div className="space-y-3">
-            <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
-              <Layers className="h-5 w-5 text-accent-primary" />
-              Dimensions
-            </h2>
-            {health.dimensions.map((dimension) => (
-              <DimensionCard
-                key={dimension.id}
-                dimension={dimension}
-                isExpanded={expandedDimension === dimension.id}
-                onToggle={() => toggleDimension(dimension.id)}
-                isBlocker={health.blocker === dimension.name}
-              />
-            ))}
-          </div>
-
-          {/* Quick Reference */}
+          {/* Quick Reference Grid */}
           <div className="bg-nova-secondary border border-border-subtle rounded-xl p-6">
             <h3 className="font-bold text-text-primary mb-4 flex items-center gap-2">
               <Zap className="h-5 w-5 text-accent-primary" />
@@ -810,6 +793,7 @@ export default function SystemStatus() {
 
           {/* ASCII Summary */}
           <div className="bg-nova-bg border border-border-subtle rounded-xl p-6 font-mono text-sm">
+            <div className="text-text-muted mb-4">System Status Summary</div>
             <pre className="text-text-muted whitespace-pre overflow-x-auto">
 {`┌──────────────────────────────────────────────────────────┐
 │  NOVA COMMAND - SYSTEM ARCHITECTURE STATUS               │
@@ -823,6 +807,44 @@ ${health.dimensions.map(d => {
 │  TOTAL            ${'█'.repeat(Math.round(health.overall / 5))}${'░'.repeat(20 - Math.round(health.overall / 5))}  ${health.overall.toString().padStart(3)}%     │
 └──────────────────────────────────────────────────────────┘`}
             </pre>
+          </div>
+
+          {/* Architecture Layers Diagram */}
+          <ArchitectureLayers dimensions={health.dimensions} />
+
+          {/* Data Flow Diagram */}
+          <DataFlowDiagram dimensions={health.dimensions} />
+
+          {/* Connection Matrix */}
+          <ConnectionMatrix dimensions={health.dimensions} />
+
+          {/* Technology Stack */}
+          <TechStackDiagram dimensions={health.dimensions} />
+
+          {/* Component Health Grid */}
+          <ComponentHealthGrid dimensions={health.dimensions} />
+
+          {/* What Works / What's Missing */}
+          <StatusSummaryDiagram dimensions={health.dimensions} />
+
+          {/* Roadmap */}
+          <RoadmapDiagram />
+
+          {/* Dimension Cards (Expandable Details) */}
+          <div className="space-y-3">
+            <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
+              <Layers className="h-5 w-5 text-accent-primary" />
+              Dimension Details (Click to Expand)
+            </h2>
+            {health.dimensions.map((dimension) => (
+              <DimensionCard
+                key={dimension.id}
+                dimension={dimension}
+                isExpanded={expandedDimension === dimension.id}
+                onToggle={() => toggleDimension(dimension.id)}
+                isBlocker={health.blocker === dimension.name}
+              />
+            ))}
           </div>
         </div>
       </main>
