@@ -21,6 +21,8 @@ import {
   useDelegateTask,
   useStopTask,
 } from '@/hooks/useClaudeFlow'
+import { useMutation } from 'convex/react'
+import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 
 interface StreamHistoryRun {
@@ -67,6 +69,7 @@ export const AgentCodex = () => {
   const agents = useCodexAgents()
   const { delegate } = useDelegateTask()
   const { stop } = useStopTask()
+  const createAgent = useMutation(api.agents.create)
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
   const [isDelegating, setIsDelegating] = useState(false)
   const [isStopping, setIsStopping] = useState(false)
@@ -81,6 +84,7 @@ export const AgentCodex = () => {
   const [showDeployModal, setShowDeployModal] = useState(false)
   const [newAgentName, setNewAgentName] = useState('')
   const [newAgentType, setNewAgentType] = useState('coder')
+  const [newAgentTask, setNewAgentTask] = useState('')
   const [isDeploying, setIsDeploying] = useState(false)
   const terminalRef = useRef<HTMLDivElement>(null)
 
@@ -193,34 +197,31 @@ export const AgentCodex = () => {
     }
   }
 
-  // Deploy new agent via claude-flow
+  // Deploy new agent via Convex
   const handleDeployAgent = async () => {
     if (!newAgentName.trim()) return
 
     setIsDeploying(true)
     try {
-      // Call the MCP tool to spawn a new agent
-      const response = await fetch('/api/mcp/agent-spawn', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agentType: newAgentType,
-          agentId: newAgentName.toLowerCase().replace(/\s+/g, '-'),
-          config: { name: newAgentName },
-        }),
+      // Create agent in Convex database
+      const agentId = await createAgent({
+        name: newAgentName,
+        role: newAgentType,
+        status: 'online',
+        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${newAgentName.toLowerCase().replace(/\s+/g, '-')}`,
+        color: getAgentColor(newAgentType),
       })
-
-      if (!response.ok) {
-        throw new Error('Failed to deploy agent')
-      }
 
       toast.success(
         `Agent ${newAgentName} deployed`,
-        `Type: ${newAgentType}`
+        `Type: ${newAgentType} • Ready to receive tasks`
       )
       setNewAgentName('')
       setNewAgentType('coder')
       setShowDeployModal(false)
+
+      // Auto-select the new agent
+      setSelectedAgentId(agentId)
     } catch (error) {
       toast.error(
         'Deployment failed',
@@ -229,6 +230,19 @@ export const AgentCodex = () => {
     } finally {
       setIsDeploying(false)
     }
+  }
+
+  // Get color based on agent type
+  const getAgentColor = (type: string): string => {
+    const colors: Record<string, string> = {
+      coder: '#3B82F6',      // Blue
+      researcher: '#8B5CF6', // Purple
+      tester: '#10B981',     // Green
+      reviewer: '#F59E0B',   // Amber
+      planner: '#EC4899',    // Pink
+      analyst: '#06B6D4',    // Cyan
+    }
+    return colors[type] || '#6B7280'
   }
 
   // Force stop agent stream via claude-flow

@@ -390,7 +390,7 @@ export const MemoryBase = () => {
             <Button variant="ghost" size="sm" onClick={() => navigate('mission')}>Dashboard</Button>
             <Button variant="ghost" size="sm" onClick={() => navigate('agents')}>Agents</Button>
             <Button variant="ghost" size="sm" className="text-accent-primary underline underline-offset-8">Memory</Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate('mission')}>Logs</Button>
+            <Button variant="ghost" size="sm" onClick={() => toast.info('Logs', 'System logs viewer coming soon')}>Logs</Button>
           </nav>
         </div>
         <div className="flex items-center gap-4">

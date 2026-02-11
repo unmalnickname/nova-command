@@ -83,6 +83,7 @@ interface RecentActivity {
 
 export const MissionControl = () => {
   const { navigate, openCommandPalette } = useNavigation()
+  const toast = useToast()
   const [activeTimeRange, setActiveTimeRange] = useState<'1h' | '24h' | '7d' | '30d'>('24h')
 
   // ============================================
@@ -243,14 +244,14 @@ export const MissionControl = () => {
               icon={<TrendingUp className="h-5 w-5" />}
               trend="-5%"
               trendUp={true}
-              onClick={() => {}}
+              onClick={() => toast.info('Cost Analytics', 'Detailed billing dashboard coming soon')}
             />
             <StatCard
               label="Uptime"
               value={stats.uptime}
               icon={<Clock className="h-5 w-5" />}
               subtext="Last 30 days"
-              onClick={() => {}}
+              onClick={() => toast.info('System Status', 'Detailed uptime monitoring coming soon')}
             />
           </div>
 
