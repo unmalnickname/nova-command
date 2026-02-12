@@ -19,4 +19,28 @@ export {
   useClearTyping,
   useTypingIndicators,
   useDMTypingIndicators,
+  // Search
+  useSearchMessages,
+  // Pagination
+  usePaginatedMessages,
+  // File uploads
+  useGenerateUploadUrl,
+  useRecordAttachment,
+  useMessageAttachments,
+  useSendWithAttachment,
+  // Unread indicators
+  useMarkChannelAsRead,
+  useUnreadCount,
+  useAllUnreadCounts,
+  useFirstUnreadMessage,
+  // Channel mute
+  useMuteChannel,
+  useUnmuteChannel,
+  useIsChannelMuted,
+  useMutedChannels,
+  // User settings
+  useUserSettings,
+  useUpdateUserSettings,
+  useSetStatusText,
+  useClearStatusText,
 } from './useMessages'

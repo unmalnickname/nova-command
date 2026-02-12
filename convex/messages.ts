@@ -494,3 +494,220 @@ export const getTyping = query({
     return [];
   },
 });
+
+// ============================================
+// MESSAGE SEARCH
+// ============================================
+
+// Search messages in a channel
+export const search = query({
+  args: {
+    channelId: v.optional(v.id("channels")),
+    query: v.string(),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const searchQuery = args.query.toLowerCase();
+    const limit = args.limit || 50;
+
+    // Get messages (filter by channel if specified)
+    let messages;
+    if (args.channelId) {
+      messages = await ctx.db
+        .query("messages")
+        .withIndex("by_channel", (q) => q.eq("channelId", args.channelId))
+        .order("desc")
+        .collect();
+    } else {
+      messages = await ctx.db
+        .query("messages")
+        .order("desc")
+        .collect();
+    }
+
+    // Filter by search query (content or author)
+    const filtered = messages.filter((m) =>
+      !m.isDeleted &&
+      (m.content.toLowerCase().includes(searchQuery) ||
+       m.authorName.toLowerCase().includes(searchQuery))
+    ).slice(0, limit);
+
+    // Get channel info for each message
+    const results = await Promise.all(
+      filtered.map(async (m) => {
+        const channel = await ctx.db.get(m.channelId);
+        return {
+          ...m,
+          channelName: channel?.name || "Unknown",
+        };
+      })
+    );
+
+    return results;
+  },
+});
+
+// ============================================
+// PAGINATION / INFINITE SCROLL
+// ============================================
+
+// Get messages with pagination (cursor-based)
+export const listPaginated = query({
+  args: {
+    channelId: v.id("channels"),
+    cursor: v.optional(v.string()), // Last message _id as cursor
+    limit: v.optional(v.number()),
+    direction: v.optional(v.union(v.literal("older"), v.literal("newer"))),
+  },
+  handler: async (ctx, args) => {
+    const limit = args.limit || 50;
+    const direction = args.direction || "older";
+
+    let query = ctx.db
+      .query("messages")
+      .withIndex("by_channel", (q) => q.eq("channelId", args.channelId));
+
+    // Order based on direction
+    if (direction === "older") {
+      query = query.order("desc");
+    } else {
+      query = query.order("asc");
+    }
+
+    const allMessages = await query.collect();
+
+    // Find cursor position if provided
+    let startIndex = 0;
+    if (args.cursor) {
+      const cursorIndex = allMessages.findIndex((m) => m._id === args.cursor);
+      if (cursorIndex !== -1) {
+        startIndex = cursorIndex + 1;
+      }
+    }
+
+    // Get page of messages
+    const pageMessages = allMessages.slice(startIndex, startIndex + limit);
+    const hasMore = startIndex + limit < allMessages.length;
+
+    // Get reactions for each message
+    const messagesWithReactions = await Promise.all(
+      pageMessages.map(async (message) => {
+        const reactions = await ctx.db
+          .query("reactions")
+          .withIndex("by_message", (q) => q.eq("messageId", message._id))
+          .collect();
+
+        const reactionCounts = reactions.reduce((acc, r) => {
+          if (!acc[r.emoji]) {
+            acc[r.emoji] = { emoji: r.emoji, count: 0, users: [] };
+          }
+          acc[r.emoji].count++;
+          acc[r.emoji].users.push(r.userId);
+          return acc;
+        }, {} as Record<string, { emoji: string; count: number; users: string[] }>);
+
+        return {
+          ...message,
+          reactions: Object.values(reactionCounts),
+          embeds: message.embeds ? JSON.parse(message.embeds) : undefined,
+        };
+      })
+    );
+
+    // Reverse if we fetched in desc order to show chronologically
+    const result = direction === "older" ? messagesWithReactions.reverse() : messagesWithReactions;
+
+    return {
+      messages: result,
+      nextCursor: hasMore ? pageMessages[pageMessages.length - 1]?._id : null,
+      hasMore,
+    };
+  },
+});
+
+// ============================================
+// FILE ATTACHMENTS
+// ============================================
+
+// Generate upload URL for file
+export const generateUploadUrl = mutation({
+  handler: async (ctx) => {
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+// Record file attachment after upload
+export const recordAttachment = mutation({
+  args: {
+    messageId: v.optional(v.id("messages")),
+    dmId: v.optional(v.id("directMessages")),
+    storageId: v.string(),
+    fileName: v.string(),
+    fileType: v.string(),
+    fileSize: v.number(),
+  },
+  handler: async (ctx, args) => {
+    // Get the URL for the stored file
+    const url = await ctx.storage.getUrl(args.storageId);
+
+    return await ctx.db.insert("fileAttachments", {
+      messageId: args.messageId,
+      dmId: args.dmId,
+      storageId: args.storageId,
+      fileName: args.fileName,
+      fileType: args.fileType,
+      fileSize: args.fileSize,
+      url: url || undefined,
+    });
+  },
+});
+
+// Get attachments for a message
+export const getAttachments = query({
+  args: { messageId: v.id("messages") },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("fileAttachments")
+      .withIndex("by_message", (q) => q.eq("messageId", args.messageId))
+      .collect();
+  },
+});
+
+// Send message with attachment
+export const sendWithAttachment = mutation({
+  args: {
+    channelId: v.id("channels"),
+    authorName: v.string(),
+    authorAvatar: v.optional(v.string()),
+    content: v.string(),
+    storageId: v.string(),
+    fileName: v.string(),
+    fileType: v.string(),
+    fileSize: v.number(),
+  },
+  handler: async (ctx, args) => {
+    // Create the message first
+    const messageId = await ctx.db.insert("messages", {
+      channelId: args.channelId,
+      authorName: args.authorName,
+      authorAvatar: args.authorAvatar,
+      isAgent: false,
+      content: args.content,
+    });
+
+    // Get the URL for the stored file
+    const url = await ctx.storage.getUrl(args.storageId);
+
+    // Record the attachment
+    await ctx.db.insert("fileAttachments", {
+      messageId,
+      storageId: args.storageId,
+      fileName: args.fileName,
+      fileType: args.fileType,
+      fileSize: args.fileSize,
+      url: url || undefined,
+    });
+
+    return messageId;
+  },
+});

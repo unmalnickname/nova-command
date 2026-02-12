@@ -76,6 +76,12 @@ export interface ActivityFeedProps {
   onSearch?: () => void
   onInbox?: () => void
   onHelp?: () => void
+  onAddAttachment?: () => void
+  onAddImage?: () => void
+  onAddCodeBlock?: () => void
+  onAddLink?: () => void
+  onAddEmoji?: (emoji: string) => void
+  onVoiceInput?: () => void
   className?: string
 }
 
@@ -801,6 +807,12 @@ export const ActivityFeed = ({
   onPin,
   onInbox,
   onHelp,
+  onAddAttachment,
+  onAddImage,
+  onAddCodeBlock,
+  onAddLink,
+  onAddEmoji,
+  onVoiceInput,
   className,
 }: ActivityFeedProps) => {
   const [inputValue, setInputValue] = useState('')
@@ -1093,30 +1105,34 @@ export const ActivityFeed = ({
                 aria-label="Message formatting"
               >
                 <button
+                  onClick={onAddAttachment}
                   className="p-1 text-text-muted hover:text-white rounded transition-colors"
                   aria-label="Add attachment"
-                  title="Add attachment (coming soon)"
+                  title="Add attachment"
                 >
                   <PlusCircle className="h-5 w-5" />
                 </button>
                 <button
+                  onClick={onAddImage}
                   className="p-1 text-text-muted hover:text-white rounded transition-colors"
                   aria-label="Add image"
-                  title="Add image (coming soon)"
+                  title="Add image"
                 >
                   <ImageIcon className="h-5 w-5" />
                 </button>
                 <button
+                  onClick={onAddCodeBlock}
                   className="p-1 text-text-muted hover:text-white rounded transition-colors"
                   aria-label="Add code block"
-                  title="Add code block (coming soon)"
+                  title="Add code block"
                 >
                   <Code className="h-5 w-5" />
                 </button>
                 <button
+                  onClick={onAddLink}
                   className="p-1 text-text-muted hover:text-white rounded transition-colors"
                   aria-label="Add link"
-                  title="Add link (coming soon)"
+                  title="Add link"
                 >
                   <Link className="h-5 w-5" />
                 </button>
@@ -1138,10 +1154,20 @@ export const ActivityFeed = ({
               />
               <div className="flex items-center justify-between px-3 py-2 border-t border-white/5">
                 <div className="flex items-center gap-2">
-                  <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+                  <button
+                    onClick={() => onAddEmoji?.('😊')}
+                    className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                    aria-label="Add emoji"
+                    title="Add emoji"
+                  >
                     <Smile className="h-5 w-5" />
                   </button>
-                  <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+                  <button
+                    onClick={onVoiceInput}
+                    className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                    aria-label="Voice input"
+                    title="Voice input"
+                  >
                     <Mic className="h-5 w-5" />
                   </button>
                 </div>

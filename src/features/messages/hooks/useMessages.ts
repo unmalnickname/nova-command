@@ -224,3 +224,139 @@ export function useDMTypingIndicators(conversationId: Id<'conversations'> | unde
     conversationId ? { conversationId } : 'skip'
   )
 }
+
+// ============================================
+// SEARCH HOOKS
+// ============================================
+
+// Search messages
+export function useSearchMessages(query: string, channelId?: Id<'channels'>) {
+  return useQuery(
+    api.messages.search,
+    query.length >= 2 ? { query, channelId, limit: 50 } : 'skip'
+  )
+}
+
+// ============================================
+// PAGINATION / INFINITE SCROLL HOOKS
+// ============================================
+
+// Get paginated messages
+export function usePaginatedMessages(
+  channelId: Id<'channels'> | undefined,
+  cursor?: string,
+  limit: number = 50
+) {
+  return useQuery(
+    api.messages.listPaginated,
+    channelId ? { channelId, cursor, limit, direction: 'older' } : 'skip'
+  )
+}
+
+// ============================================
+// FILE UPLOAD HOOKS
+// ============================================
+
+// Generate upload URL
+export function useGenerateUploadUrl() {
+  return useMutation(api.messages.generateUploadUrl)
+}
+
+// Record file attachment
+export function useRecordAttachment() {
+  return useMutation(api.messages.recordAttachment)
+}
+
+// Get attachments for a message
+export function useMessageAttachments(messageId: Id<'messages'> | undefined) {
+  return useQuery(
+    api.messages.getAttachments,
+    messageId ? { messageId } : 'skip'
+  )
+}
+
+// Send message with attachment
+export function useSendWithAttachment() {
+  return useMutation(api.messages.sendWithAttachment)
+}
+
+// ============================================
+// UNREAD INDICATORS HOOKS
+// ============================================
+
+// Mark channel as read
+export function useMarkChannelAsRead() {
+  return useMutation(api.channels.markAsRead)
+}
+
+// Get unread count for a channel
+export function useUnreadCount(channelId: Id<'channels'> | undefined, userName: string) {
+  return useQuery(
+    api.channels.getUnreadCount,
+    channelId ? { channelId, userName } : 'skip'
+  )
+}
+
+// Get all unread counts
+export function useAllUnreadCounts(userName: string) {
+  return useQuery(api.channels.getAllUnreadCounts, { userName })
+}
+
+// Get first unread message ID
+export function useFirstUnreadMessage(channelId: Id<'channels'> | undefined, userName: string) {
+  return useQuery(
+    api.channels.getFirstUnread,
+    channelId ? { channelId, userName } : 'skip'
+  )
+}
+
+// ============================================
+// CHANNEL MUTE HOOKS
+// ============================================
+
+// Mute a channel
+export function useMuteChannel() {
+  return useMutation(api.channels.mute)
+}
+
+// Unmute a channel
+export function useUnmuteChannel() {
+  return useMutation(api.channels.unmute)
+}
+
+// Check if channel is muted
+export function useIsChannelMuted(channelId: Id<'channels'> | undefined, userName: string) {
+  return useQuery(
+    api.channels.isMuted,
+    channelId ? { channelId, userName } : 'skip'
+  )
+}
+
+// Get all muted channels
+export function useMutedChannels(userName: string) {
+  return useQuery(api.channels.getMutedChannels, { userName })
+}
+
+// ============================================
+// USER SETTINGS HOOKS
+// ============================================
+
+// Get user settings
+export function useUserSettings(userName: string) {
+  return useQuery(api.settings.get, { userName })
+}
+
+// Update user settings
+export function useUpdateUserSettings() {
+  return useMutation(api.settings.update)
+}
+
+// Set status text
+export function useSetStatusText() {
+  return useMutation(api.settings.setStatusText)
+}
+
+// Clear status text
+export function useClearStatusText() {
+  return useMutation(api.settings.clearStatusText)
+}
