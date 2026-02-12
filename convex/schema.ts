@@ -247,4 +247,44 @@ export default defineSchema({
     isFromAgent: v.boolean(),
     content: v.string(),
   }).index("by_conversation", ["conversationId"]),
+
+  // Channel read status - tracks last read message per user per channel
+  channelReadStatus: defineTable({
+    channelId: v.id("channels"),
+    userName: v.string(), // Could be a user ID if we have auth
+    lastReadMessageId: v.optional(v.id("messages")),
+    lastReadAt: v.number(),
+  })
+    .index("by_channel", ["channelId"])
+    .index("by_user_channel", ["userName", "channelId"]),
+
+  // Muted channels - per user
+  mutedChannels: defineTable({
+    channelId: v.id("channels"),
+    userName: v.string(),
+    mutedAt: v.number(),
+  })
+    .index("by_user", ["userName"])
+    .index("by_user_channel", ["userName", "channelId"]),
+
+  // File attachments in messages
+  fileAttachments: defineTable({
+    messageId: v.optional(v.id("messages")),
+    dmId: v.optional(v.id("directMessages")),
+    storageId: v.string(), // Convex storage ID
+    fileName: v.string(),
+    fileType: v.string(), // MIME type
+    fileSize: v.number(), // bytes
+    url: v.optional(v.string()), // Generated URL
+  })
+    .index("by_message", ["messageId"])
+    .index("by_dm", ["dmId"]),
+
+  // User settings/preferences
+  userSettings: defineTable({
+    userName: v.string(),
+    statusText: v.optional(v.string()), // Custom status like "Working on X"
+    theme: v.optional(v.string()),
+    notifications: v.optional(v.boolean()),
+  }).index("by_user", ["userName"]),
 });
