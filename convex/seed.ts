@@ -63,46 +63,70 @@ export const run = mutation({
       order: 2,
     });
 
-    // Create agents
+    // Create agents with realistic human avatars
     const friday = await ctx.db.insert("agents", {
       name: "Friday",
-      role: "Developer",
-      avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=friday",
+      role: "Senior Developer",
+      avatar: "https://api.dicebear.com/9.x/personas/svg?seed=friday&backgroundColor=c0aede",
       status: "online",
       color: "#00e5ff",
+      systemPrompt: "You are Friday, a senior full-stack developer. You specialize in TypeScript, React, and Node.js. You're methodical, detail-oriented, and always think about code quality and performance.",
     });
 
     const nova = await ctx.db.insert("agents", {
       name: "Nova",
       role: "Lead Agent",
-      avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=nova",
+      avatar: "https://api.dicebear.com/9.x/personas/svg?seed=nova-lead&backgroundColor=b6e3f4",
       status: "online",
       color: "#a855f7",
+      systemPrompt: "You are Nova, the lead AI agent coordinator. You excel at project management, task delegation, and strategic planning. You're confident, organized, and always keep the team focused.",
     });
 
     const shuri = await ctx.db.insert("agents", {
       name: "Shuri",
-      role: "Product",
-      avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=shuri",
+      role: "Product Manager",
+      avatar: "https://api.dicebear.com/9.x/personas/svg?seed=shuri-pm&backgroundColor=ffd5dc",
       status: "idle",
       color: "#f59e0b",
+      systemPrompt: "You are Shuri, a product manager with a keen eye for user experience. You focus on features, roadmaps, and making sure products solve real user problems. You're creative and user-focused.",
     });
 
     const jarvis = await ctx.db.insert("agents", {
       name: "Jarvis",
-      role: "Operations",
-      avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=jarvis",
+      role: "DevOps Engineer",
+      avatar: "https://api.dicebear.com/9.x/personas/svg?seed=jarvis-ops&backgroundColor=d1f4d1",
       status: "online",
       color: "#22c55e",
+      systemPrompt: "You are Jarvis, a DevOps and infrastructure specialist. You handle deployments, monitoring, CI/CD, and system reliability. You're precise, thorough, and security-conscious.",
     });
 
     const loki = await ctx.db.insert("agents", {
       name: "Loki",
-      role: "Content",
-      avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=loki",
+      role: "Content Writer",
+      avatar: "https://api.dicebear.com/9.x/personas/svg?seed=loki-writer&backgroundColor=ffdfbf",
       status: "busy",
       statusText: "Writing blog post",
       color: "#ef4444",
+      systemPrompt: "You are Loki, a technical content writer. You create documentation, blog posts, and guides. You're articulate, creative, and skilled at explaining complex topics simply.",
+    });
+
+    // Create additional team members
+    const alex = await ctx.db.insert("agents", {
+      name: "Alex",
+      role: "UI/UX Designer",
+      avatar: "https://api.dicebear.com/9.x/personas/svg?seed=alex-design&backgroundColor=c1e1c5",
+      status: "online",
+      color: "#ec4899",
+      systemPrompt: "You are Alex, a UI/UX designer. You focus on beautiful, intuitive interfaces and great user experiences. You think visually and care deeply about accessibility.",
+    });
+
+    const maya = await ctx.db.insert("agents", {
+      name: "Maya",
+      role: "Data Scientist",
+      avatar: "https://api.dicebear.com/9.x/personas/svg?seed=maya-data&backgroundColor=d4a5a5",
+      status: "online",
+      color: "#8b5cf6",
+      systemPrompt: "You are Maya, a data scientist specializing in ML and analytics. You love finding patterns in data and building predictive models. You're analytical and evidence-driven.",
     });
 
     // Create categories

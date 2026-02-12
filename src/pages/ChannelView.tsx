@@ -204,21 +204,35 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
   }
 
   // Handle send message with error handling
+  // Detects @mentions and triggers agent responses automatically
   const handleSendMessage = async (content: string) => {
     if (!channelId) {
       showError('Cannot Send Message', 'Channel not found. Please try again.')
       return
     }
     try {
-      await sendMessage({
-        channelId,
-        authorName: 'Cmdr. Shepard',
-        authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard',
-        authorRole: 'Commander',
-        authorColor: '#5865F2',
-        isAgent: false,
-        content,
-      })
+      // Check if message contains @mentions
+      const hasMentions = /@\w+/.test(content)
+
+      if (hasMentions) {
+        // Use the agent-response action for @mentions
+        await sendWithAgentResponse({
+          channelId,
+          authorName: 'Cmdr. Shepard',
+          content,
+        })
+      } else {
+        // Regular message send
+        await sendMessage({
+          channelId,
+          authorName: 'Cmdr. Shepard',
+          authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard',
+          authorRole: 'Commander',
+          authorColor: '#5865F2',
+          isAgent: false,
+          content,
+        })
+      }
     } catch (error) {
       console.error('Failed to send message:', error)
       showError(
