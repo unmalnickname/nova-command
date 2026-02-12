@@ -338,4 +338,34 @@ export default defineSchema({
   })
     .index("by_user", ["userName"])
     .index("by_agent", ["agentId"]),
+
+  // Custom emoji - user-uploaded emoji
+  customEmoji: defineTable({
+    name: v.string(), // :emoji_name:
+    imageUrl: v.string(), // Convex storage URL
+    storageId: v.string(),
+    uploadedBy: v.string(),
+    category: v.optional(v.string()),
+    animated: v.optional(v.boolean()),
+  }).index("by_name", ["name"]),
+
+  // Roles - permission-based roles like Discord
+  roles: defineTable({
+    name: v.string(),
+    color: v.string(),
+    permissions: v.array(v.string()), // ["MANAGE_CHANNELS", "KICK_MEMBERS", etc.]
+    position: v.number(), // Higher = more power
+    isDefault: v.optional(v.boolean()),
+    mentionable: v.optional(v.boolean()),
+  }).index("by_position", ["position"]),
+
+  // User role assignments
+  userRoles: defineTable({
+    userName: v.string(),
+    agentId: v.optional(v.id("agents")),
+    roleId: v.id("roles"),
+  })
+    .index("by_user", ["userName"])
+    .index("by_agent", ["agentId"])
+    .index("by_role", ["roleId"]),
 });

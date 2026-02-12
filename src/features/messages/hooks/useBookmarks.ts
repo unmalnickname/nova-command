@@ -20,8 +20,13 @@ export function useBookmarks(userName: string) {
     return { data: undefined, isLoading: true }
   }
 
+  // Filter out any null bookmarks and map to typed structure
+  const validBookmarks = bookmarks.filter(
+    (bookmark): bookmark is NonNullable<typeof bookmark> => bookmark !== null
+  )
+
   return {
-    data: bookmarks.map((bookmark) => ({
+    data: validBookmarks.map((bookmark) => ({
       id: String(bookmark._id),
       messageId: String(bookmark.messageId),
       note: bookmark.note,

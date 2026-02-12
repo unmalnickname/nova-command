@@ -499,8 +499,183 @@ export const getTyping = query({
 // MESSAGE SEARCH
 // ============================================
 
-// Search messages in a channel
+// URL detection regex (matches most URLs)
+const URL_REGEX = /https?:\/\/[^\s<>"{}|\\^`[\]]+/i;
+
+// Image URL detection (common image formats)
+const IMAGE_REGEX = /https?:\/\/[^\s<>"{}|\\^`[\]]+\.(png|jpg|jpeg|gif|webp|svg|bmp)/i;
+
+// Search messages with advanced Discord-style filters
 export const search = query({
+  args: {
+    channelId: v.optional(v.id("channels")),
+    query: v.string(),
+    limit: v.optional(v.number()),
+    // Advanced filters
+    filters: v.optional(v.object({
+      from: v.optional(v.string()),         // Author username
+      hasLink: v.optional(v.boolean()),     // Contains URL
+      hasImage: v.optional(v.boolean()),    // Contains image URL
+      hasFile: v.optional(v.boolean()),     // Has file attachment
+      before: v.optional(v.number()),       // Before timestamp
+      after: v.optional(v.number()),        // After timestamp
+      inChannel: v.optional(v.string()),    // Channel name filter
+    })),
+  },
+  handler: async (ctx, args) => {
+    const searchText = args.query.toLowerCase();
+    const limit = args.limit || 50;
+    const filters = args.filters || {};
+
+    // Get all channels for name lookup
+    const allChannels = await ctx.db.query("channels").collect();
+    const channelsByName = new Map(allChannels.map(c => [c.name.toLowerCase(), c]));
+    const channelsById = new Map(allChannels.map(c => [c._id, c]));
+
+    // Determine which channel(s) to search
+    let targetChannelId = args.channelId;
+
+    // If in:channel filter is specified, find that channel
+    if (filters.inChannel) {
+      const channelName = filters.inChannel.toLowerCase().replace(/^#/, '');
+      const matchedChannel = channelsByName.get(channelName);
+      if (matchedChannel) {
+        targetChannelId = matchedChannel._id;
+      }
+    }
+
+    // Get messages (filter by channel if specified)
+    let messages;
+    if (targetChannelId !== undefined) {
+      messages = await ctx.db
+        .query("messages")
+        .withIndex("by_channel", (q) => q.eq("channelId", targetChannelId!))
+        .order("desc")
+        .collect();
+    } else {
+      messages = await ctx.db
+        .query("messages")
+        .order("desc")
+        .collect();
+    }
+
+    // Get file attachments for has:file filter
+    let attachmentsByMessage: Map<string, boolean> = new Map();
+    if (filters.hasFile) {
+      const attachments = await ctx.db.query("fileAttachments").collect();
+      for (const att of attachments) {
+        if (att.messageId) {
+          attachmentsByMessage.set(att.messageId, true);
+        }
+      }
+    }
+
+    // Apply all filters
+    const filtered = messages.filter((m) => {
+      // Skip deleted messages
+      if (m.isDeleted) return false;
+
+      // Text search (if provided)
+      if (searchText.length > 0) {
+        const contentMatch = m.content.toLowerCase().includes(searchText);
+        const authorMatch = m.authorName.toLowerCase().includes(searchText);
+        if (!contentMatch && !authorMatch) return false;
+      }
+
+      // from:username filter
+      if (filters.from) {
+        const fromLower = filters.from.toLowerCase();
+        const authorLower = m.authorName.toLowerCase();
+        // Match if author name contains or equals the filter
+        if (!authorLower.includes(fromLower) && authorLower !== fromLower) {
+          return false;
+        }
+      }
+
+      // has:link filter
+      if (filters.hasLink) {
+        if (!URL_REGEX.test(m.content)) {
+          return false;
+        }
+      }
+
+      // has:image filter
+      if (filters.hasImage) {
+        // Check for image URLs in content
+        const hasImageUrl = IMAGE_REGEX.test(m.content);
+        // Also check embeds for images
+        let hasEmbedImage = false;
+        if (m.embeds) {
+          try {
+            const embeds = JSON.parse(m.embeds);
+            hasEmbedImage = Array.isArray(embeds) && embeds.some((e: { type?: string }) => e.type === 'image');
+          } catch {
+            // Ignore parse errors
+          }
+        }
+        if (!hasImageUrl && !hasEmbedImage) {
+          return false;
+        }
+      }
+
+      // has:file filter
+      if (filters.hasFile) {
+        if (!attachmentsByMessage.has(m._id)) {
+          return false;
+        }
+      }
+
+      // before:date filter
+      if (filters.before !== undefined) {
+        if (m._creationTime >= filters.before) {
+          return false;
+        }
+      }
+
+      // after:date filter
+      if (filters.after !== undefined) {
+        if (m._creationTime < filters.after) {
+          return false;
+        }
+      }
+
+      return true;
+    }).slice(0, limit);
+
+    // Get channel info for each message
+    const results = await Promise.all(
+      filtered.map(async (m) => {
+        const channel = channelsById.get(m.channelId);
+
+        // Get attachment info if message has files
+        let attachments: { fileName: string; fileType: string }[] = [];
+        if (filters.hasFile || true) { // Always include attachment info
+          const msgAttachments = await ctx.db
+            .query("fileAttachments")
+            .withIndex("by_message", (q) => q.eq("messageId", m._id))
+            .collect();
+          attachments = msgAttachments.map(a => ({
+            fileName: a.fileName,
+            fileType: a.fileType,
+          }));
+        }
+
+        return {
+          ...m,
+          channelName: channel?.name || "Unknown",
+          attachments,
+          hasLink: URL_REGEX.test(m.content),
+          hasImage: IMAGE_REGEX.test(m.content),
+        };
+      })
+    );
+
+    return results;
+  },
+});
+
+// Simple search (backward compatible, no filters)
+export const searchSimple = query({
   args: {
     channelId: v.optional(v.id("channels")),
     query: v.string(),

@@ -1,8 +1,9 @@
 import { cn } from '@/utils/cn'
-import { X, Mail, Briefcase } from 'lucide-react'
+import { X, Mail, Briefcase, Clock } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { Badge } from '@/components/atoms/Badge'
+import { formatDistanceToNow } from '@/utils/formatDistanceToNow'
 
 interface ProfileModalProps {
   name: string
@@ -13,6 +14,8 @@ interface ProfileModalProps {
   color?: string
   isAgent?: boolean
   systemPrompt?: string
+  /** Last seen timestamp in milliseconds */
+  lastSeen?: number
   onClose: () => void
   onMessage?: () => void
   className?: string
@@ -27,6 +30,7 @@ export const ProfileModal = ({
   color,
   isAgent = true,
   systemPrompt,
+  lastSeen,
   onClose,
   onMessage,
   className,
@@ -122,13 +126,24 @@ export const ProfileModal = ({
           </div>
 
           {/* Status */}
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex items-center gap-2 mb-2">
             <span className={cn('w-3 h-3 rounded-full', getStatusColor())} />
             <span className="text-sm text-text-primary">{getStatusLabel()}</span>
             {statusText && (
               <span className="text-sm text-text-muted">— {statusText}</span>
             )}
           </div>
+
+          {/* Last Seen */}
+          {status === 'offline' && lastSeen && (
+            <div className="flex items-center gap-2 mb-4 text-text-muted">
+              <Clock className="h-3.5 w-3.5" />
+              <span className="text-xs">
+                Last seen {formatDistanceToNow(lastSeen)}
+              </span>
+            </div>
+          )}
+          {(status !== 'offline' || !lastSeen) && <div className="mb-2" />}
 
           {/* System Prompt (for agents) */}
           {isAgent && systemPrompt && (

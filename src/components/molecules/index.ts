@@ -1,5 +1,6 @@
 // Molecules - combinations of atoms
 export * from './AgentBadge'
+export * from './BookmarksPanel'
 export * from './ChannelItem'
 export * from './TaskCard'
 export * from './MessageBubble'
