@@ -3,7 +3,9 @@ import { X, Mail, Briefcase, Clock } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { Badge } from '@/components/atoms/Badge'
+import { ModerationPanel } from '@/components/molecules/ModerationPanel'
 import { formatDistanceToNow } from '@/utils/formatDistanceToNow'
+import type { Id } from '../../../../convex/_generated/dataModel'
 
 interface ProfileModalProps {
   name: string
@@ -16,6 +18,14 @@ interface ProfileModalProps {
   systemPrompt?: string
   /** Last seen timestamp in milliseconds */
   lastSeen?: number
+  /** Agent ID for moderation */
+  agentId?: Id<'agents'>
+  /** Channel ID for channel-scoped moderation */
+  channelId?: Id<'channels'>
+  /** Name of the moderator performing actions */
+  moderatorName?: string
+  /** Show moderation panel */
+  showModeration?: boolean
   onClose: () => void
   onMessage?: () => void
   className?: string
@@ -31,6 +41,10 @@ export const ProfileModal = ({
   isAgent = true,
   systemPrompt,
   lastSeen,
+  agentId,
+  channelId,
+  moderatorName = 'Moderator',
+  showModeration = false,
   onClose,
   onMessage,
   className,
@@ -154,6 +168,18 @@ export const ProfileModal = ({
               <p className="text-sm text-text-primary line-clamp-3">
                 {systemPrompt}
               </p>
+            </div>
+          )}
+
+          {/* Moderation Panel */}
+          {showModeration && (
+            <div className="mb-4">
+              <ModerationPanel
+                targetUserName={name}
+                targetAgentId={agentId}
+                moderatorName={moderatorName}
+                channelId={channelId}
+              />
             </div>
           )}
 

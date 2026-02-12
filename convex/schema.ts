@@ -368,4 +368,24 @@ export default defineSchema({
     .index("by_user", ["userName"])
     .index("by_agent", ["agentId"])
     .index("by_role", ["roleId"]),
+
+  // Moderation actions - warnings, mutes, kicks, bans, timeouts
+  moderationActions: defineTable({
+    targetUserName: v.string(),
+    targetAgentId: v.optional(v.id("agents")),
+    moderatorName: v.string(),
+    action: v.union(
+      v.literal("warn"),
+      v.literal("mute"),
+      v.literal("kick"),
+      v.literal("ban"),
+      v.literal("timeout")
+    ),
+    reason: v.optional(v.string()),
+    duration: v.optional(v.number()), // For timeout/mute in seconds
+    expiresAt: v.optional(v.number()),
+    channelId: v.optional(v.id("channels")),
+  })
+    .index("by_target", ["targetUserName"])
+    .index("by_action", ["action"]),
 });

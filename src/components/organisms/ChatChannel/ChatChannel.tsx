@@ -12,6 +12,14 @@ import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { EmojiPicker } from '@/components/molecules/EmojiPicker'
 import { MessageFormatter } from '@/components/molecules/MessageFormatter'
+import { SlashCommandDropdown } from '@/components/molecules/SlashCommandDropdown'
+import {
+  useSlashCommandAutocomplete,
+  useCommandParser,
+  executeCommand,
+  type SlashCommand,
+  type CommandContext,
+} from '@/features/slashCommands'
 
 // A2UI-inspired message types
 interface MessageEmbed {
@@ -69,6 +77,7 @@ export interface ChatChannelProps {
   messages?: Message[]
   members?: MentionableMember[]
   currentUserId?: string
+  currentUserName?: string
   onSendMessage?: (content: string, replyToId?: string) => void
   onReact?: (messageId: string, emoji: string) => void
   onPin?: (messageId: string) => void
@@ -88,6 +97,14 @@ export interface ChatChannelProps {
   onAddCodeBlock?: () => void
   onAddLink?: () => void
   onVoiceInput?: () => void
+  /** Show toast notification */
+  showToast?: (message: string, type?: 'success' | 'error' | 'info') => void
+  /** Clear local chat messages */
+  onClearChat?: () => void
+  /** Update user status */
+  onSetStatus?: (status: string) => void | Promise<void>
+  /** Update user nickname */
+  onSetNickname?: (nickname: string) => void | Promise<void>
   className?: string
 }
 

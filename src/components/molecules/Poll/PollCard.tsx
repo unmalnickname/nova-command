@@ -1,7 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/utils/cn'
 import { Badge } from '@/components/atoms/Badge'
-import { Button } from '@/components/atoms/Button'
 import {
   BarChart3,
   Clock,
@@ -9,7 +8,6 @@ import {
   Lock,
   EyeOff,
   CheckSquare,
-  X,
   MoreVertical,
   Trash2,
 } from 'lucide-react'
@@ -21,7 +19,8 @@ export interface PollOption {
 }
 
 export interface PollCardProps {
-  pollId: string
+  /** Poll ID - used for keying */
+  _pollId?: string
   question: string
   options: PollOption[]
   voteCounts: Record<string, number>
