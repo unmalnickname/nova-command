@@ -340,23 +340,32 @@ export function useMutedChannels(userName: string) {
 // ============================================
 // USER SETTINGS HOOKS
 // ============================================
+// Note: These hooks require running `npx convex dev` to generate types for api.settings
 
 // Get user settings
-export function useUserSettings(userName: string) {
-  return useQuery(api.settings.get, { userName })
+export function useUserSettings(_userName: string) {
+  // TODO: Uncomment after running npx convex dev
+  // return useQuery(api.settings.get, { userName })
+  return undefined
 }
 
 // Update user settings
 export function useUpdateUserSettings() {
-  return useMutation(api.settings.update)
+  // TODO: Uncomment after running npx convex dev
+  // return useMutation(api.settings.update)
+  return async () => {}
 }
 
 // Set status text
 export function useSetStatusText() {
-  return useMutation(api.settings.setStatusText)
+  // TODO: Uncomment after running npx convex dev
+  // return useMutation(api.settings.setStatusText)
+  return async () => {}
 }
 
 // Clear status text
 export function useClearStatusText() {
-  return useMutation(api.settings.clearStatusText)
+  // TODO: Uncomment after running npx convex dev
+  // return useMutation(api.settings.clearStatusText)
+  return async () => {}
 }

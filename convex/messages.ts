@@ -512,10 +512,10 @@ export const search = query({
 
     // Get messages (filter by channel if specified)
     let messages;
-    if (args.channelId) {
+    if (args.channelId !== undefined) {
       messages = await ctx.db
         .query("messages")
-        .withIndex("by_channel", (q) => q.eq("channelId", args.channelId))
+        .withIndex("by_channel", (q) => q.eq("channelId", args.channelId!))
         .order("desc")
         .collect();
     } else {
@@ -563,18 +563,12 @@ export const listPaginated = query({
     const limit = args.limit || 50;
     const direction = args.direction || "older";
 
-    let query = ctx.db
+    // Get messages - always fetch descending, then reverse if needed
+    const allMessages = await ctx.db
       .query("messages")
-      .withIndex("by_channel", (q) => q.eq("channelId", args.channelId));
-
-    // Order based on direction
-    if (direction === "older") {
-      query = query.order("desc");
-    } else {
-      query = query.order("asc");
-    }
-
-    const allMessages = await query.collect();
+      .withIndex("by_channel", (q) => q.eq("channelId", args.channelId))
+      .order(direction === "older" ? "desc" : "asc")
+      .collect();
 
     // Find cursor position if provided
     let startIndex = 0;

@@ -31,8 +31,6 @@ import {
   useMuteChannel,
   useUnmuteChannel,
   useIsChannelMuted,
-  useSendWithAttachment,
-  useGenerateUploadUrl,
 } from '@/features/messages/hooks'
 import type { Id } from '../../convex/_generated/dataModel'
 

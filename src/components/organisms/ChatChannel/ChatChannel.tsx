@@ -3,7 +3,7 @@ import { cn } from '@/utils/cn'
 import { formatDateDivider } from '@/utils/date'
 import {
   Hash, Search, Bell, Pin, Users, PlusCircle, Smile,
-  Send, Mic, Bot, Sparkles, MoreHorizontal,
+  Send, Mic, Bot, Sparkles, MessageCircle,
   Reply, Copy, Loader2, Edit3, Trash2, X, Check,
   Code, FileText, Image as ImageIcon, Link, ExternalLink
 } from 'lucide-react'
@@ -369,6 +369,7 @@ const MessageItem = ({
   onEdit,
   onDelete,
   onAuthorClick,
+  onThread,
 }: {
   message: Message
   isGrouped: boolean
@@ -379,6 +380,7 @@ const MessageItem = ({
   onEdit?: (messageId: string, newContent: string) => void
   onDelete?: (messageId: string) => void
   onAuthorClick?: () => void
+  onThread?: (message: Message) => void
 }) => {
   const [showActions, setShowActions] = useState(false)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
@@ -630,12 +632,12 @@ const MessageItem = ({
           )}
 
           <button
-            onClick={() => onReply?.(message.id)}
+            onClick={() => onThread?.(message)}
             className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
-            aria-label="More options"
-            title="More options"
+            aria-label="View thread"
+            title="View thread"
           >
-            <MoreHorizontal className="h-4 w-4" />
+            <MessageCircle className="h-4 w-4" />
           </button>
         </div>
       )}
@@ -658,7 +660,7 @@ export const ChatChannel = ({
   onEdit,
   onDelete,
   onMemberClick,
-  onThreadClick,
+  onThreadClick: _onThreadClick,
   typingAgents = [],
   isProcessing = false,
   onNotifications,
@@ -852,6 +854,15 @@ export const ChatChannel = ({
                   status: message.author.status,
                 }
                 onMemberClick?.(member)
+              }}
+              onThread={(msg) => {
+                _onThreadClick?.({
+                  id: msg.id,
+                  authorName: msg.author.name,
+                  authorAvatar: msg.author.avatar,
+                  content: msg.content,
+                  timestamp: msg.timestamp,
+                })
               }}
             />
           )

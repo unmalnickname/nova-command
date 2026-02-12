@@ -196,6 +196,7 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
               <Reply className="h-4 w-4" />
             </button>
             <button
+              onClick={onMore}
               className="p-1.5 text-text-muted hover:text-text-primary hover:bg-nova-hover rounded transition-colors"
               title="More options"
             >
