@@ -287,4 +287,25 @@ export default defineSchema({
     theme: v.optional(v.string()),
     notifications: v.optional(v.boolean()),
   }).index("by_user", ["userName"]),
+
+  // Message bookmarks - personal bookmarks for messages
+  bookmarks: defineTable({
+    messageId: v.id("messages"),
+    userName: v.string(),
+    note: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userName"])
+    .index("by_message", ["messageId"]),
+
+  // User presence - tracks online status and last seen
+  userPresence: defineTable({
+    agentId: v.optional(v.id("agents")),
+    userName: v.optional(v.string()),
+    lastSeen: v.number(),
+    isOnline: v.boolean(),
+    currentChannel: v.optional(v.id("channels")),
+  })
+    .index("by_user", ["userName"])
+    .index("by_agent", ["agentId"]),
 });
