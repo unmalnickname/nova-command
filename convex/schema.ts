@@ -68,9 +68,30 @@ export default defineSchema({
     isPinned: v.optional(v.boolean()),
     // Embeds stored as JSON string
     embeds: v.optional(v.string()),
+    // Edit/Delete support
+    editedAt: v.optional(v.number()),
+    isDeleted: v.optional(v.boolean()),
+    // Reply support
+    replyToId: v.optional(v.id("messages")),
+    replyToPreview: v.optional(v.string()), // Cached preview of replied message
   })
     .index("by_channel", ["channelId"])
-    .index("by_thread", ["threadId"]),
+    .index("by_thread", ["threadId"])
+    .index("by_reply", ["replyToId"]),
+
+  // Typing indicators - who is currently typing
+  typingIndicators: defineTable({
+    channelId: v.optional(v.id("channels")),
+    conversationId: v.optional(v.id("conversations")),
+    oderId: v.optional(v.id("agents")), // For agents typing
+    typerName: v.string(),
+    typerAvatar: v.optional(v.string()),
+    isAgent: v.boolean(),
+    startedAt: v.number(),
+    expiresAt: v.number(), // Auto-expire after 5 seconds
+  })
+    .index("by_channel", ["channelId"])
+    .index("by_conversation", ["conversationId"]),
 
   // Reactions on messages
   reactions: defineTable({
