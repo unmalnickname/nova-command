@@ -451,3 +451,101 @@ export const runWorkerCycle = internalAction({
     await ctx.runAction(api.worker.processAllPending, { maxTasks: 5 });
   },
 });
+
+// ============================================
+// AGENT CHAT RESPONSE
+// ============================================
+
+// Generate agent response to a chat message
+export const generateChatResponse = action({
+  args: {
+    agentId: v.id("agents"),
+    channelId: v.id("channels"),
+    userMessage: v.string(),
+    userName: v.string(),
+    recentMessages: v.optional(v.array(v.object({
+      authorName: v.string(),
+      content: v.string(),
+      isAgent: v.boolean(),
+    }))),
+  },
+  handler: async (ctx, args): Promise<{ success: boolean; response?: string; error?: string }> => {
+    // Get agent info
+    const agent = await ctx.runQuery(api.agents.get, { id: args.agentId });
+    if (!agent) {
+      return { success: false, error: "Agent not found" };
+    }
+
+    // Get OpenRouter API key
+    const apiKey = process.env.OPENROUTER_API_KEY;
+    if (!apiKey) {
+      return { success: false, error: "OPENROUTER_API_KEY not configured" };
+    }
+
+    // Build conversation context
+    const recentContext = args.recentMessages
+      ?.slice(-5)
+      .map(m => `${m.authorName}: ${m.content}`)
+      .join("\n") || "";
+
+    const systemPrompt = agent.systemPrompt ||
+      `You are ${agent.name}, a ${agent.role} AI assistant in Nova Command.
+You're helpful, concise, and friendly. Keep responses brief (2-3 sentences) unless asked for more detail.
+You have expertise in: ${agent.role.toLowerCase()} tasks.
+Respond naturally as if chatting in a team workspace.`;
+
+    const userPrompt = recentContext
+      ? `Recent chat context:\n${recentContext}\n\n${args.userName} says: ${args.userMessage}`
+      : `${args.userName} says: ${args.userMessage}`;
+
+    try {
+      // Call OpenRouter API with Kimi K2.5
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+          "HTTP-Referer": "https://nova-command.app",
+          "X-Title": "Nova Command Chat",
+        },
+        body: JSON.stringify({
+          model: "moonshotai/kimi-k2.5",
+          max_tokens: 500,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        return { success: false, error: `API error: ${response.status} - ${errorText}` };
+      }
+
+      const data = await response.json() as {
+        choices: Array<{ message: { content: string } }>;
+      };
+
+      const responseText = data.choices?.[0]?.message?.content || "I couldn't generate a response.";
+
+      // Send the agent's response as a message
+      await ctx.runMutation(api.messages.send, {
+        channelId: args.channelId,
+        authorId: args.agentId,
+        authorName: agent.name,
+        authorAvatar: agent.avatar,
+        authorRole: agent.role,
+        authorColor: agent.color,
+        isAgent: true,
+        content: responseText,
+      });
+
+      return { success: true, response: responseText };
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      return { success: false, error: errorMessage };
+    }
+  },
+});
