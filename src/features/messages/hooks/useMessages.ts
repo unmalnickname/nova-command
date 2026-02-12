@@ -369,3 +369,43 @@ export function useClearStatusText() {
   // return useMutation(api.settings.clearStatusText)
   return async () => {}
 }
+
+// ============================================
+// USER PRESENCE HOOKS
+// ============================================
+
+// Update presence - call on user activity
+export function useUpdatePresence() {
+  return useMutation(api.presence.updatePresence)
+}
+
+// Get presence for a single user
+export function useUserPresence(userName?: string, agentId?: Id<'agents'>) {
+  return useQuery(
+    api.presence.getPresence,
+    userName || agentId ? { userName, agentId } : 'skip'
+  )
+}
+
+// Get all online users
+export function useOnlineUsers() {
+  return useQuery(api.presence.getOnlineUsers, {})
+}
+
+// Heartbeat mutation for keepalive
+export function usePresenceHeartbeat() {
+  return useMutation(api.presence.heartbeat)
+}
+
+// Set user offline
+export function useSetOffline() {
+  return useMutation(api.presence.setOffline)
+}
+
+// Get users in a specific channel
+export function useUsersInChannel(channelId: Id<'channels'> | undefined) {
+  return useQuery(
+    api.presence.getUsersInChannel,
+    channelId ? { channelId } : 'skip'
+  )
+}

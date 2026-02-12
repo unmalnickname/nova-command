@@ -280,12 +280,42 @@ export default defineSchema({
     .index("by_message", ["messageId"])
     .index("by_dm", ["dmId"]),
 
+  // Polls - channel polls for voting
+  polls: defineTable({
+    channelId: v.id("channels"),
+    creatorName: v.string(),
+    question: v.string(),
+    options: v.array(v.object({
+      id: v.string(),
+      text: v.string(),
+    })),
+    multipleChoice: v.optional(v.boolean()),
+    anonymous: v.optional(v.boolean()),
+    endsAt: v.optional(v.number()),
+    isClosed: v.optional(v.boolean()),
+  }).index("by_channel", ["channelId"]),
+
+  // Poll votes - individual votes on polls
+  pollVotes: defineTable({
+    pollId: v.id("polls"),
+    optionId: v.string(),
+    voterName: v.string(),
+  })
+    .index("by_poll", ["pollId"])
+    .index("by_voter", ["pollId", "voterName"]),
+
   // User settings/preferences
   userSettings: defineTable({
     userName: v.string(),
     statusText: v.optional(v.string()), // Custom status like "Working on X"
     theme: v.optional(v.string()),
     notifications: v.optional(v.boolean()),
+    // Notification preferences
+    notifyAllMessages: v.optional(v.boolean()),
+    notifyMentions: v.optional(v.boolean()),
+    notifyDMs: v.optional(v.boolean()),
+    soundEnabled: v.optional(v.boolean()),
+    desktopNotifications: v.optional(v.boolean()),
   }).index("by_user", ["userName"]),
 
   // Message bookmarks - personal bookmarks for messages

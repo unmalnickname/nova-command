@@ -44,3 +44,12 @@ export {
   useSetStatusText,
   useClearStatusText,
 } from './useMessages'
+
+// Bookmarks
+export {
+  useAddBookmark,
+  useRemoveBookmark,
+  useBookmarks,
+  useIsBookmarked,
+  useUpdateBookmarkNote,
+} from './useBookmarks'
