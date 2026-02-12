@@ -226,15 +226,25 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
     }
     try {
       // Check if message contains @mentions
-      const hasMentions = /@\w+/.test(content)
+      const mentionMatch = content.match(/@(\w+)/)
+      const hasMentions = mentionMatch !== null
 
       if (hasMentions) {
+        // Extract agent name from mention for processing feedback
+        const agentName = mentionMatch[1]
+        setProcessingAgentName(agentName)
+        setIsProcessing(true)
+
         // Use the agent-response action for @mentions
         await sendWithAgentResponse({
           channelId,
           authorName: 'Luis',
           content,
         })
+
+        // Clear processing state after response
+        setIsProcessing(false)
+        setProcessingAgentName(null)
       } else {
         // Regular message send
         await sendMessage({
@@ -249,6 +259,8 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
       }
     } catch (error) {
       console.error('Failed to send message:', error)
+      setIsProcessing(false)
+      setProcessingAgentName(null)
       showError(
         'Failed to Send Message',
         error instanceof Error ? error.message : 'Please try again.'
@@ -284,6 +296,8 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
           onSendMessage={handleSendMessage}
           onReact={handleReact}
           onPin={handlePin}
+          typingAgents={isProcessing && processingAgentName ? [processingAgentName] : []}
+          isProcessing={isProcessing}
         />
       </div>
 

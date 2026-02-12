@@ -61,6 +61,7 @@ export interface ChatChannelProps {
   onPin?: (messageId: string) => void
   onReply?: (messageId: string) => void
   typingAgents?: string[]
+  isProcessing?: boolean
   className?: string
 }
 
@@ -131,19 +132,38 @@ const processData = async (items: Item[]) => {
   }
 ]
 
-// Typing indicator component
-const TypingIndicator = ({ agents }: { agents: string[] }) => (
-  <div className="flex items-center gap-2 px-4 py-2 text-sm text-text-muted">
-    <div className="flex gap-1">
-      {[0, 1, 2].map(i => (
-        <div
-          key={i}
-          className="size-2 rounded-full bg-accent-primary animate-bounce"
-          style={{ animationDelay: `${i * 150}ms` }}
-        />
-      ))}
+// Typing indicator component with processing feedback
+const TypingIndicator = ({ agents, isProcessing }: { agents: string[]; isProcessing?: boolean }) => (
+  <div className="flex items-center gap-3 px-4 py-3 mx-4 mb-2 text-sm bg-nova-secondary/50 rounded-lg border border-border-subtle">
+    <div className="flex items-center gap-2">
+      <div className="relative">
+        <Bot className="h-5 w-5 text-accent-primary" />
+        <div className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-accent-success animate-pulse" />
+      </div>
+      <div className="flex gap-1">
+        {[0, 1, 2].map(i => (
+          <div
+            key={i}
+            className="size-1.5 rounded-full bg-accent-cyan animate-bounce"
+            style={{ animationDelay: `${i * 150}ms` }}
+          />
+        ))}
+      </div>
     </div>
-    <span>{agents.join(', ')} {agents.length === 1 ? 'is' : 'are'} typing...</span>
+    <div className="flex-1">
+      <span className="text-white font-medium">
+        {agents.join(', ')}
+      </span>
+      <span className="text-text-muted ml-1">
+        {isProcessing ? 'is thinking...' : agents.length === 1 ? 'is typing...' : 'are typing...'}
+      </span>
+    </div>
+    {isProcessing && (
+      <div className="flex items-center gap-1.5 text-xs text-accent-cyan">
+        <Loader2 className="h-3 w-3 animate-spin" />
+        <span>Processing</span>
+      </div>
+    )}
   </div>
 )
 
@@ -401,6 +421,7 @@ export const ChatChannel = ({
   onPin,
   onReply,
   typingAgents = [],
+  isProcessing = false,
   className,
 }: ChatChannelProps) => {
   const [inputValue, setInputValue] = useState('')
@@ -487,8 +508,8 @@ export const ChatChannel = ({
           )
         })}
 
-        {/* Typing indicator */}
-        {isTyping && <TypingIndicator agents={typingAgents} />}
+        {/* Typing indicator with processing feedback */}
+        {isTyping && <TypingIndicator agents={typingAgents} isProcessing={isProcessing} />}
 
         <div ref={messagesEndRef} className="h-4" />
       </div>
