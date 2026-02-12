@@ -30,6 +30,11 @@ export interface ThreadPanelProps {
   replies?: ThreadReply[]
   channelName?: string
   onSendReply?: (content: string) => void
+  onAddAttachment?: () => void
+  onAddImage?: () => void
+  onAddCodeBlock?: () => void
+  onAddLink?: () => void
+  onAddEmoji?: (emoji: string) => void
   className?: string
 }
 
@@ -118,6 +123,11 @@ export const ThreadPanel = ({
   replies = [],
   channelName = 'thread',
   onSendReply,
+  onAddAttachment,
+  onAddImage,
+  onAddCodeBlock,
+  onAddLink,
+  onAddEmoji,
   className,
 }: ThreadPanelProps) => {
   const [inputValue, setInputValue] = useState('')
@@ -247,16 +257,36 @@ export const ThreadPanel = ({
         {(isInputFocused || inputValue) && (
           <div className="bg-nova-secondary/90 backdrop-blur-md rounded-xl border border-white/10 focus-within:ring-2 focus-within:ring-accent-primary/50 focus-within:border-accent-primary transition-all">
             <div className="flex items-center gap-2 px-3 py-2 border-b border-white/5">
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={onAddAttachment}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add attachment"
+                title="Add attachment"
+              >
                 <PlusCircle className="h-4 w-4" />
               </button>
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={onAddImage}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add image"
+                title="Add image"
+              >
                 <ImageIcon className="h-4 w-4" />
               </button>
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={onAddCodeBlock}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add code block"
+                title="Add code block"
+              >
                 <Code className="h-4 w-4" />
               </button>
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={onAddLink}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add link"
+                title="Add link"
+              >
                 <Link className="h-4 w-4" />
               </button>
             </div>
@@ -274,7 +304,12 @@ export const ThreadPanel = ({
               className="w-full bg-transparent border-none text-white px-4 py-3 focus:ring-0 focus:outline-none placeholder-text-muted/60 font-medium resize-none text-sm"
             />
             <div className="flex items-center justify-between px-3 py-2 border-t border-white/5">
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={() => onAddEmoji?.('😊')}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add emoji"
+                title="Add emoji"
+              >
                 <Smile className="h-4 w-4" />
               </button>
               <Button size="sm" onClick={handleSubmit} disabled={!inputValue.trim()}>

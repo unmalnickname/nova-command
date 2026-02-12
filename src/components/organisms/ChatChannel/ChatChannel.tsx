@@ -77,6 +77,15 @@ export interface ChatChannelProps {
   onMemberClick?: (member: MentionableMember) => void
   typingAgents?: string[]
   isProcessing?: boolean
+  onNotifications?: () => void
+  onViewPinned?: () => void
+  onViewMembers?: () => void
+  onSearch?: (query: string) => void
+  onAddAttachment?: () => void
+  onAddImage?: () => void
+  onAddCodeBlock?: () => void
+  onAddLink?: () => void
+  onVoiceInput?: () => void
   className?: string
 }
 

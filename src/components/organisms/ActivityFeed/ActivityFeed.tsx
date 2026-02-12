@@ -624,13 +624,10 @@ const MessageItem = ({
             <Pin className="h-4 w-4" />
           </button>
           <button
-            onClick={() => {
-              // TODO: Implement message context menu
-              // For now, show a tooltip that feature is coming
-            }}
+            onClick={() => onReply?.()}
             className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
             aria-label="More options"
-            title="More options (coming soon)"
+            title="More options"
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>
