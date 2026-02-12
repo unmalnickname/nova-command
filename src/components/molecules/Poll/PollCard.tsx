@@ -11,6 +11,8 @@ import {
   MoreVertical,
   Trash2,
 } from 'lucide-react'
+
+// pollId is used via props destructuring
 import { PollResults } from './PollResults'
 
 export interface PollOption {
@@ -19,8 +21,6 @@ export interface PollOption {
 }
 
 export interface PollCardProps {
-  /** Poll ID - used for keying */
-  _pollId?: string
   question: string
   options: PollOption[]
   voteCounts: Record<string, number>
@@ -43,7 +43,6 @@ export interface PollCardProps {
 }
 
 export function PollCard({
-  pollId,
   question,
   options,
   voteCounts,

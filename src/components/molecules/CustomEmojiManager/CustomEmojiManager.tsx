@@ -4,7 +4,7 @@ import { api } from '../../../../convex/_generated/api'
 import { cn } from '@/utils/cn'
 import { Plus, Trash2, Search, Loader2 } from 'lucide-react'
 import { EmojiUploadModal } from './EmojiUploadModal'
-import { Id } from '../../../../convex/_generated/dataModel'
+import type { Id } from '../../../../convex/_generated/dataModel'
 
 interface CustomEmojiManagerProps {
   userName: string

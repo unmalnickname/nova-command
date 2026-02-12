@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { cn } from '@/utils/cn'
 import { Button } from '@/components/atoms/Button'
 import { Textarea } from '@/components/atoms/Input'
 import { X, AlertTriangle } from 'lucide-react'

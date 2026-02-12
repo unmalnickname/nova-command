@@ -117,3 +117,12 @@ export * from './useTaskKanban'
 export * from './useClaudeFlow'
 export * from './useSystemHealth'
 export * from './useWorker'
+
+// Slash commands
+export {
+  useSlashCommands,
+  useCommandParser,
+  useCommandExecution,
+  useSlashCommandAutocomplete,
+  useSlashCommandInput,
+} from '@/features/slashCommands'

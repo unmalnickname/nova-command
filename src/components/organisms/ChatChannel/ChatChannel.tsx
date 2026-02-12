@@ -674,6 +674,7 @@ export const ChatChannel = ({
   messages,
   members = [],
   currentUserId = 'user',
+  currentUserName = 'User',
   onSendMessage,
   onReact,
   onPin,
@@ -693,6 +694,10 @@ export const ChatChannel = ({
   onAddCodeBlock,
   onAddLink,
   onVoiceInput,
+  showToast,
+  onClearChat,
+  onSetStatus,
+  onSetNickname,
   className,
 }: ChatChannelProps) => {
   const [inputValue, setInputValue] = useState('')
@@ -707,6 +712,37 @@ export const ChatChannel = ({
   // Use provided messages or fall back to mock for Storybook
   const displayMessages = messages || mockMessages
   const isTyping = typingAgents.length > 0
+
+  // Slash command autocomplete
+  const { isCommand, isTyping: isTypingCommand, parsedCommand } = useCommandParser(inputValue)
+
+  const handleCommandSelect = useCallback((command: SlashCommand) => {
+    const hasRequiredArgs = command.options?.some(o => o.required)
+    setInputValue(`/${command.name}${hasRequiredArgs ? ' ' : ''}`)
+    setTimeout(() => inputRef.current?.focus(), 0)
+  }, [])
+
+  const {
+    isOpen: showSlashDropdown,
+    filteredCommands,
+    handleKeyDown: handleSlashKeyDown,
+    close: closeSlashDropdown,
+    selectCommand,
+    filter: slashFilter,
+  } = useSlashCommandAutocomplete(inputValue, handleCommandSelect)
+
+  // Command context for execution
+  const commandContext: CommandContext = {
+    channelId: currentUserId,
+    channelName,
+    userId: currentUserId,
+    userName: currentUserName,
+    sendMessage: (content) => onSendMessage?.(content),
+    showToast,
+    clearChat: onClearChat,
+    setStatus: onSetStatus,
+    setNickname: onSetNickname,
+  }
 
   // Handle @ mention detection
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -764,8 +800,30 @@ export const ChatChannel = ({
     setReplyingTo(null)
   }, [])
 
-  const handleSend = () => {
-    if (inputValue.trim() && onSendMessage) {
+  const handleSend = async () => {
+    if (!inputValue.trim()) return
+
+    // Check if it's a slash command
+    if (isCommand && parsedCommand?.isValid && parsedCommand.matchedCommand) {
+      try {
+        await executeCommand(parsedCommand.command, parsedCommand.args, commandContext)
+        setInputValue('')
+        setReplyingTo(null)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Command failed'
+        showToast?.(message, 'error')
+      }
+      return
+    }
+
+    // Invalid command - show error
+    if (isCommand && parsedCommand && !parsedCommand.isValid) {
+      showToast?.(parsedCommand.error || 'Invalid command', 'error')
+      return
+    }
+
+    // Regular message
+    if (onSendMessage) {
       onSendMessage(inputValue.trim(), replyingTo?.id)
       setInputValue('')
       setReplyingTo(null)
@@ -773,12 +831,18 @@ export const ChatChannel = ({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Let slash command dropdown handle navigation
+    if (showSlashDropdown && handleSlashKeyDown(e)) {
+      return
+    }
+
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       handleSend()
     }
     if (e.key === 'Escape') {
       setShowMentionDropdown(false)
+      closeSlashDropdown()
       setReplyingTo(null)
     }
   }
@@ -945,6 +1009,15 @@ export const ChatChannel = ({
               />
             )}
 
+            {/* Slash command dropdown */}
+            <SlashCommandDropdown
+              commands={filteredCommands}
+              filter={slashFilter}
+              isOpen={showSlashDropdown}
+              onSelect={selectCommand}
+              onClose={closeSlashDropdown}
+            />
+
             {/* Attachment toolbar */}
             <div className="flex items-center gap-2 px-3 py-2 border-b border-white/5">
               <button
@@ -1029,7 +1102,7 @@ export const ChatChannel = ({
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-text-muted hidden sm:block">
-                  Type <kbd className="px-1 py-0.5 bg-nova-bg rounded text-[10px]">@</kbd> to mention
+                  Type <kbd className="px-1 py-0.5 bg-nova-bg rounded text-[10px]">@</kbd> to mention, <kbd className="px-1 py-0.5 bg-nova-bg rounded text-[10px]">/</kbd> for commands
                 </span>
                 <Button size="sm" disabled={!inputValue.trim()} onClick={handleSend}>
                   <Send className="h-4 w-4" />

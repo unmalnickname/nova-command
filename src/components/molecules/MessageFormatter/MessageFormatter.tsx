@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { useQuery } from 'convex/react'
+import { api } from '../../../../convex/_generated/api'
 import { cn } from '@/utils/cn'
 import { LinkPreview, extractUrls } from '@/components/molecules/LinkPreview'
 
@@ -19,8 +21,63 @@ type Token =
   | { type: 'link'; url: string; text?: string }
   | { type: 'mention'; name: string }
   | { type: 'emoji'; emoji: string }
+  | { type: 'custom_emoji'; name: string }
   | { type: 'linebreak' }
   | { type: 'quote'; content: string }
+
+// Common emoji shortcodes
+const EMOJI_MAP: Record<string, string> = {
+  'smile': '😊',
+  'grin': '😀',
+  'joy': '😂',
+  'rofl': '🤣',
+  'wink': '😉',
+  'thinking': '🤔',
+  'thumbsup': '👍',
+  '+1': '👍',
+  'thumbsdown': '👎',
+  '-1': '👎',
+  'heart': '❤️',
+  'fire': '🔥',
+  'rocket': '🚀',
+  'star': '⭐',
+  'check': '✅',
+  'x': '❌',
+  'warning': '⚠️',
+  'bug': '🐛',
+  'sparkles': '✨',
+  'tada': '🎉',
+  'eyes': '👀',
+  'pray': '🙏',
+  'clap': '👏',
+  'muscle': '💪',
+  'brain': '🧠',
+  'bulb': '💡',
+  'zap': '⚡',
+  'gear': '⚙️',
+  'wrench': '🔧',
+  'hammer': '🔨',
+  'computer': '💻',
+  'robot': '🤖',
+  '100': '💯',
+}
+
+// Extract custom emoji shortcodes from text
+function extractCustomEmojiNames(text: string): string[] {
+  const regex = /:([a-zA-Z0-9_]+):/g
+  const names: string[] = []
+  let match
+
+  while ((match = regex.exec(text)) !== null) {
+    const name = match[1].toLowerCase()
+    // Only include if NOT a standard emoji
+    if (!EMOJI_MAP[name] && !names.includes(name)) {
+      names.push(name)
+    }
+  }
+
+  return names
+}
 
 // Parse message content into tokens
 function parseContent(text: string): Token[] {
@@ -98,12 +155,18 @@ function parseContent(text: string): Token[] {
     // Emoji shortcodes :emoji:
     const emojiMatch = remaining.match(/^:([a-zA-Z0-9_+-]+):/)
     if (emojiMatch) {
-      const emoji = emojiShortcodeToEmoji(emojiMatch[1])
-      if (emoji) {
-        tokens.push({ type: 'emoji', emoji })
-        remaining = remaining.slice(emojiMatch[0].length)
-        continue
+      const shortcode = emojiMatch[1].toLowerCase()
+      const standardEmoji = EMOJI_MAP[shortcode]
+
+      if (standardEmoji) {
+        // Standard emoji - render as unicode
+        tokens.push({ type: 'emoji', emoji: standardEmoji })
+      } else {
+        // Might be custom emoji - mark for lookup
+        tokens.push({ type: 'custom_emoji', name: shortcode })
       }
+      remaining = remaining.slice(emojiMatch[0].length)
+      continue
     }
 
     // Quote (> text at start of line)
@@ -139,47 +202,19 @@ function parseContent(text: string): Token[] {
   return tokens
 }
 
-// Common emoji shortcodes
-function emojiShortcodeToEmoji(shortcode: string): string | null {
-  const emojiMap: Record<string, string> = {
-    'smile': '😊',
-    'grin': '😀',
-    'joy': '😂',
-    'rofl': '🤣',
-    'wink': '😉',
-    'thinking': '🤔',
-    'thumbsup': '👍',
-    '+1': '👍',
-    'thumbsdown': '👎',
-    '-1': '👎',
-    'heart': '❤️',
-    'fire': '🔥',
-    'rocket': '🚀',
-    'star': '⭐',
-    'check': '✅',
-    'x': '❌',
-    'warning': '⚠️',
-    'bug': '🐛',
-    'sparkles': '✨',
-    'tada': '🎉',
-    'eyes': '👀',
-    'pray': '🙏',
-    'clap': '👏',
-    'muscle': '💪',
-    'brain': '🧠',
-    'bulb': '💡',
-    'zap': '⚡',
-    'gear': '⚙️',
-    'wrench': '🔧',
-    'hammer': '🔨',
-    'computer': '💻',
-    'robot': '🤖',
-  }
-  return emojiMap[shortcode.toLowerCase()] || null
+// Custom emoji data type
+interface CustomEmojiData {
+  name: string
+  imageUrl: string
+  animated?: boolean
 }
 
 // Render a single token
-function renderToken(token: Token, index: number) {
+function renderToken(
+  token: Token,
+  index: number,
+  customEmojiMap: Record<string, CustomEmojiData>
+) {
   switch (token.type) {
     case 'text':
       return <span key={index}>{token.content}</span>
@@ -246,6 +281,26 @@ function renderToken(token: Token, index: number) {
     case 'emoji':
       return <span key={index} className="text-lg">{token.emoji}</span>
 
+    case 'custom_emoji': {
+      const customEmoji = customEmojiMap[token.name]
+      if (customEmoji) {
+        return (
+          <img
+            key={index}
+            src={customEmoji.imageUrl}
+            alt={`:${token.name}:`}
+            title={`:${token.name}:`}
+            className={cn(
+              'inline-block h-5 w-5 align-middle object-contain',
+              customEmoji.animated && 'animate-pulse'
+            )}
+          />
+        )
+      }
+      // Fallback: render as plain text if custom emoji not found
+      return <span key={index} className="text-text-muted">:{token.name}:</span>
+    }
+
     case 'linebreak':
       return <br key={index} />
 
@@ -269,6 +324,20 @@ export const MessageFormatter = ({
   showLinkPreviews = true,
   className,
 }: MessageFormatterProps) => {
+  // Extract custom emoji names for batch lookup
+  const customEmojiNames = useMemo(() => extractCustomEmojiNames(content), [content])
+
+  // Fetch custom emoji data (only if there are potential custom emoji)
+  const customEmojiData = useQuery(
+    api.emoji.getByNames,
+    customEmojiNames.length > 0 ? { names: customEmojiNames } : 'skip'
+  )
+
+  // Build custom emoji lookup map
+  const customEmojiMap = useMemo(() => {
+    return customEmojiData || {}
+  }, [customEmojiData])
+
   const tokens = useMemo(() => parseContent(content), [content])
   const urls = useMemo(() => (showLinkPreviews ? extractUrls(content) : []), [content, showLinkPreviews])
 
@@ -276,7 +345,7 @@ export const MessageFormatter = ({
     <div className={cn('space-y-2', className)}>
       {/* Formatted message content */}
       <div className="break-words">
-        {tokens.map((token, index) => renderToken(token, index))}
+        {tokens.map((token, index) => renderToken(token, index, customEmojiMap))}
       </div>
 
       {/* Link previews */}
