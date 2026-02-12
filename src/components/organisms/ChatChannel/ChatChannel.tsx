@@ -637,6 +637,15 @@ export const ChatChannel = ({
   onMemberClick,
   typingAgents = [],
   isProcessing = false,
+  onNotifications,
+  onViewPinned,
+  onViewMembers,
+  onSearch,
+  onAddAttachment,
+  onAddImage,
+  onAddCodeBlock,
+  onAddLink,
+  onVoiceInput,
   className,
 }: ChatChannelProps) => {
   const [inputValue, setInputValue] = useState('')
@@ -744,14 +753,29 @@ export const ChatChannel = ({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors relative">
+          <button
+            onClick={onNotifications}
+            className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors relative"
+            aria-label="Notifications"
+            title="Notifications"
+          >
             <Bell className="h-5 w-5" />
           </button>
-          <button className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors flex items-center gap-1">
+          <button
+            onClick={onViewPinned}
+            className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors flex items-center gap-1"
+            aria-label="View pinned messages"
+            title="View pinned messages"
+          >
             <Pin className="h-5 w-5" />
             <span className="text-xs">{pinnedCount}</span>
           </button>
-          <button className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors flex items-center gap-1">
+          <button
+            onClick={onViewMembers}
+            className="p-2 text-text-muted hover:text-white hover:bg-nova-input rounded-lg transition-colors flex items-center gap-1"
+            aria-label="View members"
+            title="View members"
+          >
             <Users className="h-5 w-5" />
             <span className="text-xs">{memberCount}</span>
           </button>
@@ -760,6 +784,7 @@ export const ChatChannel = ({
             <input
               type="text"
               placeholder="Search"
+              onChange={(e) => onSearch?.(e.target.value)}
               className="w-40 bg-nova-input border-none rounded-lg py-1.5 pl-9 pr-3 text-sm text-white placeholder-text-muted focus:ring-1 focus:ring-accent-primary focus:outline-none"
             />
           </div>
@@ -866,16 +891,36 @@ export const ChatChannel = ({
 
             {/* Attachment toolbar */}
             <div className="flex items-center gap-2 px-3 py-2 border-b border-white/5">
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={onAddAttachment}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add attachment"
+                title="Add attachment"
+              >
                 <PlusCircle className="h-5 w-5" />
               </button>
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={onAddImage}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add image"
+                title="Add image"
+              >
                 <ImageIcon className="h-5 w-5" />
               </button>
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={onAddCodeBlock}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add code block"
+                title="Add code block"
+              >
                 <Code className="h-5 w-5" />
               </button>
-              <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <button
+                onClick={onAddLink}
+                className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                aria-label="Add link"
+                title="Add link"
+              >
                 <Link className="h-5 w-5" />
               </button>
             </div>
@@ -917,7 +962,12 @@ export const ChatChannel = ({
                     />
                   </div>
                 )}
-                <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+                <button
+                  onClick={onVoiceInput}
+                  className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                  aria-label="Voice input"
+                  title="Voice input"
+                >
                   <Mic className="h-5 w-5" />
                 </button>
               </div>

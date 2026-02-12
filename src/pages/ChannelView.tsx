@@ -1,12 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { cn } from '@/utils/cn'
-import { Hash, Volume2 } from 'lucide-react'
+import { Hash, Volume2, Search, Pin, BellOff, Bell } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
 import { Skeleton, AvatarSkeleton } from '@/components/atoms/Skeleton'
 import { ChatChannel, type MentionableMember } from '@/components/organisms/ChatChannel'
 import { ProfileModal } from '@/components/molecules/ProfileModal'
+import { SearchModal } from '@/components/molecules/SearchModal'
+import { PinnedMessagesPanel } from '@/components/molecules/PinnedMessagesPanel'
+import { ThreadPanel } from '@/components/molecules/ThreadPanel'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { useToast } from '@/contexts/ToastContext'
 import {
@@ -23,6 +26,13 @@ import { useCreateChannel } from '@/hooks/useConvex'
 import {
   useEditMessage,
   useDeleteMessage,
+  useMarkChannelAsRead,
+  useUnreadCount,
+  useMuteChannel,
+  useUnmuteChannel,
+  useIsChannelMuted,
+  useSendWithAttachment,
+  useGenerateUploadUrl,
 } from '@/features/messages/hooks'
 import type { Id } from '../../convex/_generated/dataModel'
 
@@ -86,6 +96,18 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
   const [selectedMember, setSelectedMember] = useState<MemberInfo | null>(null)
   const [showMemberModal, setShowMemberModal] = useState(false)
 
+  // New feature state
+  const [showSearchModal, setShowSearchModal] = useState(false)
+  const [showPinnedPanel, setShowPinnedPanel] = useState(false)
+  const [showThreadPanel, setShowThreadPanel] = useState(false)
+  const [activeThread, setActiveThread] = useState<{
+    id: string
+    authorName: string
+    authorAvatar?: string
+    content: string
+    timestamp: string
+  } | null>(null)
+
   // Processing feedback state
   const [isProcessing, setIsProcessing] = useState(false)
   const [processingAgentName, setProcessingAgentName] = useState<string | null>(null)
@@ -107,6 +129,15 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
   const editMessage = useEditMessage()
   const deleteMessage = useDeleteMessage()
   const members = useAgentsAsMembers()
+
+  // New feature hooks
+  const markAsRead = useMarkChannelAsRead()
+  const unreadCount = useUnreadCount(channelId, 'Luis')
+  const muteChannel = useMuteChannel()
+  const unmuteChannel = useUnmuteChannel()
+  const isMuted = useIsChannelMuted(channelId, 'Luis')
+  const sendWithAttachment = useSendWithAttachment()
+  const generateUploadUrl = useGenerateUploadUrl()
 
   // Transform members for mention autocomplete
   const mentionableMembers: MentionableMember[] = [
@@ -208,6 +239,58 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
     })
     setShowMemberModal(true)
   }
+
+  // Handle channel mute toggle
+  const handleToggleMute = async () => {
+    if (!channelId) return
+    try {
+      if (isMuted) {
+        await unmuteChannel({ channelId, userName: 'Luis' })
+        showSuccess('Channel Unmuted', 'You will now receive notifications from this channel.')
+      } else {
+        await muteChannel({ channelId, userName: 'Luis' })
+        showSuccess('Channel Muted', 'You will no longer receive notifications from this channel.')
+      }
+    } catch (error) {
+      showError('Error', 'Failed to update mute settings.')
+    }
+  }
+
+  // Mark channel as read when viewing
+  useEffect(() => {
+    if (channelId) {
+      markAsRead({ channelId, userName: 'Luis' })
+    }
+  }, [channelId, markAsRead])
+
+  // Keyboard shortcut for search (Ctrl+K / Cmd+K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        setShowSearchModal(true)
+      }
+      if (e.key === 'Escape') {
+        setShowSearchModal(false)
+        setShowPinnedPanel(false)
+        setShowThreadPanel(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  // Handle thread click
+  const handleThreadClick = useCallback((message: {
+    id: string
+    authorName: string
+    authorAvatar?: string
+    content: string
+    timestamp: string
+  }) => {
+    setActiveThread(message)
+    setShowThreadPanel(true)
+  }, [])
 
   // Handle server switch
   /*
