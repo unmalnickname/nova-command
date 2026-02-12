@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { cn } from '@/utils/cn'
-import { ExternalLink, Image as ImageIcon, Globe, X } from 'lucide-react'
+import { ExternalLink, Globe, X } from 'lucide-react'
 
 interface LinkPreviewData {
   url: string
@@ -30,11 +30,6 @@ function getDomain(url: string): string {
 // Check if URL is an image
 function isImageUrl(url: string): boolean {
   return /\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(url)
-}
-
-// Check if URL is a video (YouTube, Vimeo, etc.)
-function isVideoUrl(url: string): boolean {
-  return /youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com/i.test(url)
 }
 
 // Get YouTube video ID
