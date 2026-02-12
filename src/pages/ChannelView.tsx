@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react'
 import { cn } from '@/utils/cn'
-import {
-  Hash, Volume2, MessageCircle, Bot, Crown, X
-} from 'lucide-react'
+import { Hash, Volume2 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
 import { Skeleton, AvatarSkeleton } from '@/components/atoms/Skeleton'
-import { ChatChannel } from '@/components/organisms/ChatChannel'
+import { ChatChannel, type MentionableMember } from '@/components/organisms/ChatChannel'
+import { ProfileModal } from '@/components/molecules/ProfileModal'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { useToast } from '@/contexts/ToastContext'
 import {
@@ -21,8 +20,10 @@ import {
 } from '@/hooks/useMissionControl'
 import { useSendWithAgentResponse } from '@/hooks'
 import { useCreateChannel } from '@/hooks/useConvex'
-// Note: Edit/Delete/Reply hooks are available from '@/features/messages/hooks'
-// Import as needed when implementing message editing/deletion UI
+import {
+  useEditMessage,
+  useDeleteMessage,
+} from '@/features/messages/hooks'
 import type { Id } from '../../convex/_generated/dataModel'
 
 interface Channel {
@@ -103,7 +104,21 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
   const sendWithAgentResponse = useSendWithAgentResponse()
   const addReaction = useAddMessageReaction()
   const pinMessage = usePinMessageMutation()
+  const editMessage = useEditMessage()
+  const deleteMessage = useDeleteMessage()
   const members = useAgentsAsMembers()
+
+  // Transform members for mention autocomplete
+  const mentionableMembers: MentionableMember[] = [
+    { id: 'user-luis', name: 'Luis', avatar: 'https://api.dicebear.com/9.x/personas/svg?seed=luis-commander&backgroundColor=b6e3f4', isAgent: false, status: 'online' },
+    ...(members.data || []).map(m => ({
+      id: m.name.toLowerCase().replace(/\s+/g, '-'),
+      name: m.name,
+      avatar: m.avatar,
+      isAgent: m.isAgent,
+      status: m.status as 'online' | 'idle' | 'busy' | 'offline' | undefined,
+    }))
+  ]
 
   /*
   const toggleCategory = (id: string) => {
@@ -148,6 +163,50 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
         error instanceof Error ? error.message : 'Please try again.'
       )
     }
+  }
+
+  const handleEdit = async (messageId: string, newContent: string) => {
+    try {
+      await editMessage({
+        messageId: messageId as Id<"messages">,
+        content: newContent,
+        editorName: 'Luis',
+      })
+      showSuccess('Message Edited', 'Your message has been updated.')
+    } catch (error) {
+      console.error('Failed to edit message:', error)
+      showError(
+        'Failed to Edit Message',
+        error instanceof Error ? error.message : 'Please try again.'
+      )
+    }
+  }
+
+  const handleDelete = async (messageId: string) => {
+    try {
+      await deleteMessage({
+        messageId: messageId as Id<"messages">,
+        deleterName: 'Luis',
+      })
+      showSuccess('Message Deleted', 'Your message has been removed.')
+    } catch (error) {
+      console.error('Failed to delete message:', error)
+      showError(
+        'Failed to Delete Message',
+        error instanceof Error ? error.message : 'Please try again.'
+      )
+    }
+  }
+
+  const handleMemberClickFromChat = (member: MentionableMember) => {
+    setSelectedMember({
+      name: member.name,
+      role: member.isAgent ? 'AI Agent' : 'Member',
+      avatar: member.avatar || `https://api.dicebear.com/9.x/personas/svg?seed=${member.name.toLowerCase()}`,
+      status: member.status,
+      isAgent: member.isAgent,
+    })
+    setShowMemberModal(true)
   }
 
   // Handle server switch
@@ -285,9 +344,14 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
             reactions: m.reactions,
             isPinned: m.isPinned,
           }))}
+          members={mentionableMembers}
+          currentUserId="user-luis"
           onSendMessage={handleSendMessage}
           onReact={handleReact}
           onPin={handlePin}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          onMemberClick={handleMemberClickFromChat}
           typingAgents={isProcessing && processingAgentName ? [processingAgentName] : []}
           isProcessing={isProcessing}
         />
@@ -507,95 +571,20 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
 
       {/* Member Profile Modal */}
       {showMemberModal && selectedMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowMemberModal(false)} />
-          <div className="relative w-full max-w-sm bg-nova-secondary border border-border-subtle rounded-xl shadow-2xl overflow-hidden">
-            {/* Header Banner */}
-            <div className={cn(
-              'h-24 relative',
-              selectedMember.isAgent ? 'bg-gradient-to-br from-accent-primary to-accent-cyan' : 'bg-gradient-to-br from-accent-success to-accent-primary'
-            )}>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setShowMemberModal(false)}
-                className="absolute top-2 right-2 bg-black/20 hover:bg-black/40 rounded-full"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {/* Profile Info */}
-            <div className="px-6 pb-6">
-              <div className="relative -mt-12 mb-4">
-                <div className="size-20 rounded-full border-4 border-nova-secondary overflow-hidden bg-nova-bg">
-                  <img
-                    src={`https://api.dicebear.com/7.x/${selectedMember.isAgent ? 'bottts' : 'avataaars'}/svg?seed=${selectedMember.name.toLowerCase().replace(/\s+/g, '-')}`}
-                    alt={selectedMember.name}
-                    className="w-full h-full"
-                  />
-                </div>
-                <div className={cn(
-                  'absolute bottom-1 right-1 size-5 rounded-full border-4 border-nova-secondary',
-                  selectedMember.status === 'online' && 'bg-accent-success',
-                  selectedMember.status === 'idle' && 'bg-accent-warning',
-                  selectedMember.status === 'offline' && 'bg-text-muted'
-                )} />
-              </div>
-
-              <div className="mb-4">
-                <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                  {selectedMember.name}
-                  {selectedMember.isAgent && <Bot className="h-5 w-5 text-accent-primary" />}
-                </h3>
-                <p className="text-text-muted text-sm">{selectedMember.role}</p>
-              </div>
-
-              {/* Divider */}
-              <div className="h-px bg-border-subtle mb-4" />
-
-              {/* About Section */}
-              <div className="bg-nova-bg rounded-lg p-3 mb-4">
-                <h4 className="text-xs font-bold uppercase text-text-muted mb-2">About</h4>
-                <p className="text-sm text-text-primary">
-                  {selectedMember.isAgent
-                    ? `${selectedMember.name} is an AI agent specialized in autonomous task execution and fleet operations.`
-                    : `${selectedMember.name} is a member of Nova Command with full access to fleet operations.`
-                  }
-                </p>
-              </div>
-
-              {/* Actions */}
-              <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setShowMemberModal(false)
-                    // Could open DM here
-                  }}
-                  className="w-full h-auto py-3 justify-start border-accent-primary/20 text-accent-primary hover:bg-accent-primary/10"
-                >
-                  <MessageCircle className="h-5 w-5" />
-                  <span className="font-medium">Send Message</span>
-                </Button>
-
-                {selectedMember.isAgent && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setShowMemberModal(false)
-                      navigate('agents')
-                    }}
-                    className="w-full h-auto py-3 justify-start"
-                  >
-                    <Crown className="h-5 w-5 text-accent-primary" />
-                    <span className="font-medium">View in Agent Codex</span>
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <ProfileModal
+          name={selectedMember.name}
+          role={selectedMember.role}
+          avatar={selectedMember.avatar}
+          status={selectedMember.status as 'online' | 'idle' | 'busy' | 'offline' | 'active' | undefined}
+          color={selectedMember.isAgent ? '#5865F2' : '#43b581'}
+          isAgent={selectedMember.isAgent}
+          systemPrompt={selectedMember.isAgent ? `${selectedMember.name} is an AI agent specialized in autonomous task execution and fleet operations.` : undefined}
+          onClose={() => setShowMemberModal(false)}
+          onMessage={() => {
+            setShowMemberModal(false)
+            navigate('direct-messages')
+          }}
+        />
       )}
     </div>
   )
