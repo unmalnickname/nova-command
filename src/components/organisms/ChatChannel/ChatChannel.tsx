@@ -714,7 +714,7 @@ export const ChatChannel = ({
   const isTyping = typingAgents.length > 0
 
   // Slash command autocomplete
-  const { isCommand, isTyping: isTypingCommand, parsedCommand } = useCommandParser(inputValue)
+  const { isCommand, parsedCommand } = useCommandParser(inputValue)
 
   const handleCommandSelect = useCallback((command: SlashCommand) => {
     const hasRequiredArgs = command.options?.some(o => o.required)

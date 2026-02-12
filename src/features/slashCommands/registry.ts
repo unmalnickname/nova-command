@@ -305,8 +305,9 @@ function createCommandRegistry(): CommandRegistry {
   const search = (filter: string): CommandSuggestion[] => {
     const normalizedFilter = filter.toLowerCase()
     const results: CommandSuggestion[] = []
+    const commandList = Array.from(commands.values())
 
-    for (const command of commands.values()) {
+    for (const command of commandList) {
       let score = 0
       let highlightedName = command.name
 
