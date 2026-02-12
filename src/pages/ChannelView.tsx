@@ -132,7 +132,7 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
     try {
       await pinMessage({
         messageId: messageId as Id<"messages">,
-        pinnedBy: 'Cmdr. Shepard',
+        pinnedBy: 'Luis',
       })
       showSuccess('Message Pinned', 'The message has been pinned successfully.')
     } catch (error) {
@@ -218,15 +218,15 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
         // Use the agent-response action for @mentions
         await sendWithAgentResponse({
           channelId,
-          authorName: 'Cmdr. Shepard',
+          authorName: 'Luis',
           content,
         })
       } else {
         // Regular message send
         await sendMessage({
           channelId,
-          authorName: 'Cmdr. Shepard',
-          authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard',
+          authorName: 'Luis',
+          authorAvatar: 'https://api.dicebear.com/9.x/personas/svg?seed=luis-commander&backgroundColor=b6e3f4',
           authorRole: 'Commander',
           authorColor: '#5865F2',
           isAgent: false,
@@ -256,7 +256,7 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
             author: {
               id: m.author.id || 'unknown',
               name: m.author.name,
-              avatar: m.author.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=default',
+              avatar: m.author.avatar || 'https://api.dicebear.com/9.x/personas/svg?seed=default',
               isAgent: m.author.isAgent,
               status: m.author.status as 'online' | 'offline' | 'busy' | 'idle' | undefined,
               color: m.author.color,
@@ -300,7 +300,7 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
           const offlineMembers = memberData.filter(m => m.status === 'offline')
           // Add commander as a static online member
           const allOnline = [
-            { name: 'Cmdr. Shepard', role: 'Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=shepard', status: 'online' as const, isAgent: false },
+            { name: 'Luis', role: 'Admin', avatar: 'https://api.dicebear.com/9.x/personas/svg?seed=luis-commander&backgroundColor=b6e3f4', status: 'online' as const, isAgent: false },
             ...onlineMembers
           ]
           return (
@@ -315,13 +315,13 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
                     onClick={() => handleMemberClick({
                       ...member,
                       role: member.role || 'Agent',
-                      avatar: member.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${member.name.toLowerCase()}`
+                      avatar: member.avatar || `https://api.dicebear.com/9.x/personas/svg?seed=${member.name.toLowerCase()}`
                     })}
                     className="flex items-center gap-3 py-2 px-2 rounded hover:bg-nova-input cursor-pointer group"
                   >
                     <div className="relative">
                       <Avatar
-                        src={member.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${member.name.toLowerCase()}`}
+                        src={member.avatar || `https://api.dicebear.com/9.x/personas/svg?seed=${member.name.toLowerCase()}`}
                         alt={member.name}
                         size="sm"
                       />
@@ -353,12 +353,12 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
                       onClick={() => handleMemberClick({
                         ...member,
                         role: member.role || 'Agent',
-                        avatar: member.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${member.name.toLowerCase()}`
+                        avatar: member.avatar || `https://api.dicebear.com/9.x/personas/svg?seed=${member.name.toLowerCase()}`
                       })}
                       className="flex items-center gap-3 py-2 px-2 rounded hover:bg-nova-input cursor-pointer group opacity-50"
                     >
                       <Avatar
-                        src={member.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${member.name.toLowerCase()}`}
+                        src={member.avatar || `https://api.dicebear.com/9.x/personas/svg?seed=${member.name.toLowerCase()}`}
                         alt={member.name}
                         size="sm"
                       />

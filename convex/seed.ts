@@ -256,8 +256,8 @@ export const run = mutation({
       channelId: missionControl,
       authorId: friday,
       authorName: "Friday",
-      authorAvatar: "https://api.dicebear.com/7.x/bottts/svg?seed=friday",
-      authorRole: "Developer",
+      authorAvatar: "https://api.dicebear.com/9.x/personas/svg?seed=friday&backgroundColor=c0aede",
+      authorRole: "Senior Developer",
       authorColor: "#00e5ff",
       isAgent: true,
       content: "I've analyzed the codebase. Found 3 areas that need optimization.",
@@ -275,17 +275,18 @@ const processData = async (items: Item[]) => {
 
     await ctx.db.insert("messages", {
       channelId: missionControl,
-      authorName: "Cmdr. Shepard",
-      authorAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=shepard",
+      authorName: "Luis",
+      authorAvatar: "https://api.dicebear.com/9.x/personas/svg?seed=luis-commander&backgroundColor=b6e3f4",
+      authorRole: "Commander",
       isAgent: false,
-      content: "<span class='text-accent-primary'>@Friday</span> Can you create a PR with the fix?",
+      content: "@Friday Can you create a PR with the fix?",
     });
 
     await ctx.db.insert("messages", {
       channelId: missionControl,
       authorId: friday,
       authorName: "Friday",
-      authorAvatar: "https://api.dicebear.com/7.x/bottts/svg?seed=friday",
+      authorAvatar: "https://api.dicebear.com/9.x/personas/svg?seed=friday&backgroundColor=c0aede",
       authorColor: "#00e5ff",
       isAgent: true,
       content: "Creating the pull request now...",
@@ -339,7 +340,7 @@ const processData = async (items: Item[]) => {
     console.log("Database seeded successfully!");
     return {
       success: true,
-      agents: [friday, nova, shuri, jarvis, loki],
+      agents: [friday, nova, shuri, jarvis, loki, alex, maya],
       categories: [generalCategory, operationsCategory, developmentCategory, agentSwarmsCategory, voiceCategory],
       channels: [missionControl, alertsLog, announcements, general, devTasks, codeReview, researchTeam, codeGenerators, generalVoice, warRoom],
     };
