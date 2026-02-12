@@ -187,12 +187,10 @@ const MentionDropdown = ({
   members,
   filter,
   onSelect,
-  onClose,
 }: {
   members: MentionableMember[]
   filter: string
   onSelect: (member: MentionableMember) => void
-  onClose: () => void
 }) => {
   const filteredMembers = members.filter(m =>
     m.name.toLowerCase().includes(filter.toLowerCase())
@@ -854,7 +852,6 @@ export const ChatChannel = ({
                 members={members}
                 filter={mentionFilter}
                 onSelect={handleMentionSelect}
-                onClose={() => setShowMentionDropdown(false)}
               />
             )}
 

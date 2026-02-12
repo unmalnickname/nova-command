@@ -582,7 +582,7 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
           onClose={() => setShowMemberModal(false)}
           onMessage={() => {
             setShowMemberModal(false)
-            navigate('direct-messages')
+            navigate('dm')
           }}
         />
       )}
