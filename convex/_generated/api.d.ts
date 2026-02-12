@@ -13,6 +13,7 @@ import type * as categories from "../categories.js";
 import type * as channels from "../channels.js";
 import type * as crons from "../crons.js";
 import type * as debug from "../debug.js";
+import type * as dm from "../dm.js";
 import type * as documents from "../documents.js";
 import type * as http from "../http.js";
 import type * as init from "../init.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   channels: typeof channels;
   crons: typeof crons;
   debug: typeof debug;
+  dm: typeof dm;
   documents: typeof documents;
   http: typeof http;
   init: typeof init;

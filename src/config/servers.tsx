@@ -15,6 +15,7 @@ import {
   Volume2,
   Gamepad2,
   Activity,
+  Mail,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -26,6 +27,7 @@ export type ServerId =
   | 'settings'
   | 'arcade'
   | 'status'
+  | 'dm'
 
 export interface Channel {
   id: string
@@ -127,6 +129,15 @@ export const servers: Server[] = [
     icon: Activity,
     color: '#5865F2',
     description: '5D Architecture Health',
+    hasChannels: false, // Full page view
+    categories: [],
+  },
+  {
+    id: 'dm',
+    name: 'Direct Messages',
+    icon: Mail,
+    color: '#ED4245',
+    description: 'Private conversations with agents',
     hasChannels: false, // Full page view
     categories: [],
   },

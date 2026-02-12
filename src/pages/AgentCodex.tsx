@@ -3,7 +3,7 @@ import { cn } from '@/utils/cn'
 import {
   Bot, FileText, Bell, Plus, Pause, ArrowDown,
   Download, Settings, StopCircle, Cpu, Clock, DollarSign,
-  ChevronRight, Play, RefreshCw, Zap, CheckCircle, X, Send
+  ChevronRight, Play, RefreshCw, Zap, CheckCircle, X, Send, Mail
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
@@ -64,7 +64,7 @@ function formatLastSeen(timestamp?: number): string {
 }
 
 export const AgentCodex = () => {
-  const { navigate } = useNavigation()
+  const { navigate, navigateToDM } = useNavigation()
   const toast = useToast()
   const agents = useCodexAgents()
   const { delegate } = useDelegateTask()
@@ -354,61 +354,74 @@ export const AgentCodex = () => {
             )}
 
             {filteredAgents?.map((agent) => (
-              <Button
-                key={agent.id}
-                variant="ghost"
-                onClick={() => setSelectedAgentId(agent.id)}
-                className={cn(
-                  'w-full h-auto justify-start p-3',
-                  selectedAgentId === agent.id
-                    ? 'bg-accent-primary/10 border border-accent-primary/20'
-                    : ''
-                )}
-              >
-                <div className="relative">
-                  <div className={cn(
-                    'size-10 rounded-lg flex items-center justify-center transition-colors',
+              <div key={agent.id} className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  onClick={() => setSelectedAgentId(agent.id)}
+                  className={cn(
+                    'flex-1 h-auto justify-start p-3',
                     selectedAgentId === agent.id
-                      ? 'bg-accent-primary/20 text-accent-primary'
-                      : 'bg-nova-input text-text-muted group-hover:text-white'
-                  )}>
-                    {agent.avatar ? (
-                      <Avatar src={agent.avatar} alt={agent.name} size="sm" />
-                    ) : (
-                      <Bot className="h-5 w-5" />
-                    )}
-                  </div>
-                  <span className={cn(
-                    'absolute -bottom-1 -right-1 size-3 rounded-full border-2 border-nova-secondary',
-                    agent.status === 'active' && 'bg-accent-success',
-                    agent.status === 'idle' && 'bg-accent-warning',
-                    agent.status === 'offline' && 'bg-text-muted'
-                  )} />
-                  {agent.hasActiveStream && (
-                    <span className="absolute -top-1 -right-1 size-3 rounded-full bg-accent-primary animate-pulse" />
+                      ? 'bg-accent-primary/10 border border-accent-primary/20'
+                      : ''
                   )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                >
+                  <div className="relative">
                     <div className={cn(
-                      'text-sm font-medium truncate',
-                      selectedAgentId === agent.id ? 'text-white' : 'text-text-muted'
-                    )}>{agent.name}</div>
+                      'size-10 rounded-lg flex items-center justify-center transition-colors',
+                      selectedAgentId === agent.id
+                        ? 'bg-accent-primary/20 text-accent-primary'
+                        : 'bg-nova-input text-text-muted group-hover:text-white'
+                    )}>
+                      {agent.avatar ? (
+                        <Avatar src={agent.avatar} alt={agent.name} size="sm" />
+                      ) : (
+                        <Bot className="h-5 w-5" />
+                      )}
+                    </div>
+                    <span className={cn(
+                      'absolute -bottom-1 -right-1 size-3 rounded-full border-2 border-nova-secondary',
+                      agent.status === 'active' && 'bg-accent-success',
+                      agent.status === 'idle' && 'bg-accent-warning',
+                      agent.status === 'offline' && 'bg-text-muted'
+                    )} />
                     {agent.hasActiveStream && (
-                      <Zap className="h-3 w-3 text-accent-primary" />
+                      <span className="absolute -top-1 -right-1 size-3 rounded-full bg-accent-primary animate-pulse" />
                     )}
                   </div>
-                  <div className={cn(
-                    'text-xs truncate',
-                    agent.status === 'active' ? 'text-accent-primary' : 'text-text-muted/60'
-                  )}>{agent.statusText}</div>
-                </div>
-                {agent.currentStreamProgress !== undefined && (
-                  <div className="text-xs font-mono text-accent-primary">
-                    {agent.currentStreamProgress}%
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <div className={cn(
+                        'text-sm font-medium truncate',
+                        selectedAgentId === agent.id ? 'text-white' : 'text-text-muted'
+                      )}>{agent.name}</div>
+                      {agent.hasActiveStream && (
+                        <Zap className="h-3 w-3 text-accent-primary" />
+                      )}
+                    </div>
+                    <div className={cn(
+                      'text-xs truncate',
+                      agent.status === 'active' ? 'text-accent-primary' : 'text-text-muted/60'
+                    )}>{agent.statusText}</div>
                   </div>
-                )}
-              </Button>
+                  {agent.currentStreamProgress !== undefined && (
+                    <div className="text-xs font-mono text-accent-primary">
+                      {agent.currentStreamProgress}%
+                    </div>
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    navigateToDM(agent.id)
+                  }}
+                  className="shrink-0 text-text-muted hover:text-accent-primary"
+                  title={`Message ${agent.name}`}
+                >
+                  <Mail className="h-4 w-4" />
+                </Button>
+              </div>
             ))}
 
             {filteredAgents?.length === 0 && agents && (

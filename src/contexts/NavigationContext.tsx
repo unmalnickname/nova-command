@@ -16,20 +16,25 @@ interface NavigationContextValue {
   // Current navigation state
   currentServer: ServerId
   currentChannel: string
-  
+
   // Legacy: for backward compatibility with old page-based navigation
   currentPage: Page
-  
+
+  // DM navigation state
+  dmAgentId: string | null
+
   // Navigation actions
   navigateToServer: (serverId: ServerId) => void
   navigateToChannel: (serverId: ServerId, channelId: string) => void
   navigate: ((route: Route) => void) & ((page: Page) => void)
-  
+  navigateToDM: (agentId: string) => void
+  clearDMAgentId: () => void
+
   // Command palette
   openCommandPalette: () => void
   closeCommandPalette: () => void
   isCommandPaletteOpen: boolean
-  
+
   // Helpers
   getCurrentServer: () => ReturnType<typeof getServer>
 }
@@ -41,6 +46,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const [currentServer, setCurrentServer] = useState<ServerId>('mission')
   const [currentChannel, setCurrentChannel] = useState<string>('dashboard')
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
+  const [dmAgentId, setDMAgentId] = useState<string | null>(null)
 
   // Navigate to a server (switches to its default channel if applicable)
   const navigateToServer = useCallback((serverId: ServerId) => {
@@ -75,6 +81,18 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     setIsCommandPaletteOpen(false)
   }, [])
 
+  // Navigate to DM with a specific agent
+  const navigateToDM = useCallback((agentId: string) => {
+    setDMAgentId(agentId)
+    setCurrentServer('dm')
+    setCurrentChannel('')
+  }, [])
+
+  // Clear DM agent ID (used after navigation completes)
+  const clearDMAgentId = useCallback(() => {
+    setDMAgentId(null)
+  }, [])
+
   const getCurrentServer = useCallback(() => {
     return getServer(currentServer)
   }, [currentServer])
@@ -99,9 +117,12 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
         currentServer,
         currentChannel,
         currentPage: currentServer, // Legacy compatibility
+        dmAgentId,
         navigateToServer,
         navigateToChannel,
         navigate: navigate as ((route: Route) => void) & ((page: Page) => void),
+        navigateToDM,
+        clearDMAgentId,
         openCommandPalette,
         closeCommandPalette,
         isCommandPaletteOpen,

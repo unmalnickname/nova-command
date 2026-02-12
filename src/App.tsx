@@ -9,6 +9,7 @@ import { Sidebar } from '@/components/organisms/Sidebar'
 import { CommandPalette } from '@/components/organisms/CommandPalette'
 import { Button } from '@/components/atoms/Button'
 import { servers, type ServerId, hasChannelsSidebar } from '@/config/servers'
+import type { Id } from '../convex/_generated/dataModel'
 import { Menu, Hash } from 'lucide-react'
 
 // Page imports
@@ -19,17 +20,20 @@ import { Settings } from '@/pages/Settings'
 import { ChannelView } from '@/pages/ChannelView'
 import TetrisPage from '@/pages/TetrisPage'
 import SystemStatus from '@/pages/SystemStatus'
+import DirectMessages from '@/pages/DirectMessages'
 
 function AppContent() {
-  const { 
-    currentServer, 
-    currentChannel, 
-    navigateToServer, 
+  const {
+    currentServer,
+    currentChannel,
+    navigateToServer,
     navigateToChannel,
     getCurrentServer,
-    isCommandPaletteOpen, 
-    openCommandPalette, 
-    closeCommandPalette 
+    isCommandPaletteOpen,
+    openCommandPalette,
+    closeCommandPalette,
+    dmAgentId,
+    clearDMAgentId,
   } = useNavigation()
 
   // Drawer states for mobile
@@ -95,6 +99,8 @@ function AppContent() {
         return <TetrisPage />
       case 'status':
         return <SystemStatus />
+      case 'dm':
+        return <DirectMessages initialAgentId={dmAgentId as Id<"agents"> | undefined} onAgentIdConsumed={clearDMAgentId} />
       default:
         return <MissionControl />
     }

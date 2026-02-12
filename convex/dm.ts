@@ -177,11 +177,11 @@ export const sendAndGetResponse = action({
     content: v.string(),
     senderName: v.string(),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ success: boolean; messageId?: string }> => {
     // Get conversation to find the agent
     const conversation = await ctx.runQuery(api.dm.getConversation, {
       conversationId: args.conversationId,
-    });
+    }) as { recipientId: string } | null;
 
     if (!conversation) {
       throw new Error("Conversation not found");
@@ -196,7 +196,7 @@ export const sendAndGetResponse = action({
 
     // Get agent details for system prompt
     const agents = await ctx.runQuery(api.agents.list, {});
-    const agent = agents.find((a: { _id: string }) => a._id === conversation.recipientId);
+    const agent = (agents as Array<{ _id: string }>).find((a) => a._id === conversation.recipientId);
 
     if (!agent) {
       throw new Error("Agent not found");
@@ -207,7 +207,7 @@ export const sendAndGetResponse = action({
       agentId: conversation.recipientId,
       userMessage: args.content,
       channelContext: `Direct message conversation with ${args.senderName}`,
-    });
+    }) as { success: boolean; messageId?: string };
 
     return response;
   },
