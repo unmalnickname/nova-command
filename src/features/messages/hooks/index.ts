@@ -19,8 +19,9 @@ export {
   useClearTyping,
   useTypingIndicators,
   useDMTypingIndicators,
-  // Search
+  // Search (with Discord-style filter support)
   useSearchMessages,
+  useSearchMessagesSimple,
   // Pagination
   usePaginatedMessages,
   // File uploads
@@ -44,6 +45,9 @@ export {
   useSetStatusText,
   useClearStatusText,
 } from './useMessages'
+
+// Re-export search filter types
+export type { SearchFilters } from './useMessages'
 
 // Bookmarks
 export {

@@ -229,10 +229,37 @@ export function useDMTypingIndicators(conversationId: Id<'conversations'> | unde
 // SEARCH HOOKS
 // ============================================
 
-// Search messages
-export function useSearchMessages(query: string, channelId?: Id<'channels'>) {
+// Search filter types for advanced Discord-style search
+export interface SearchFilters {
+  from?: string           // Author username
+  hasLink?: boolean       // Contains URL
+  hasImage?: boolean      // Contains image
+  hasFile?: boolean       // Has file attachment
+  before?: number         // Before timestamp
+  after?: number          // After timestamp
+  inChannel?: string      // Channel name filter
+}
+
+// Search messages with optional advanced filters
+export function useSearchMessages(
+  query: string,
+  channelId?: Id<'channels'>,
+  filters?: SearchFilters
+) {
+  // Search if we have text (>=2 chars) OR if we have filters
+  const hasFilters = filters && Object.keys(filters).length > 0
+  const shouldSearch = query.length >= 2 || hasFilters
+
   return useQuery(
     api.messages.search,
+    shouldSearch ? { query, channelId, filters, limit: 50 } : 'skip'
+  )
+}
+
+// Simple search (backward compatible, no filters)
+export function useSearchMessagesSimple(query: string, channelId?: Id<'channels'>) {
+  return useQuery(
+    api.messages.searchSimple,
     query.length >= 2 ? { query, channelId, limit: 50 } : 'skip'
   )
 }

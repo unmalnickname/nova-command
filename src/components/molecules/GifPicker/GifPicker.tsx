@@ -45,7 +45,7 @@ export const GifPicker = ({ onSelect, onClose, className }: GifPickerProps) => {
         ])
         setGifs(trendingGifs)
         setCategories(categoryList.length > 0 ? categoryList : DEFAULT_CATEGORIES as Category[])
-      } catch (err) {
+      } catch {
         setError('Failed to load GIFs')
         setCategories(DEFAULT_CATEGORIES as Category[])
       } finally {
@@ -76,7 +76,7 @@ export const GifPicker = ({ onSelect, onClose, className }: GifPickerProps) => {
       try {
         const results = await searchGifs(value, 20)
         setGifs(results)
-      } catch (err) {
+      } catch {
         setError('Search failed')
       } finally {
         setLoading(false)
@@ -93,7 +93,7 @@ export const GifPicker = ({ onSelect, onClose, className }: GifPickerProps) => {
     try {
       const results = await searchGifs(category, 20)
       setGifs(results)
-    } catch (err) {
+    } catch {
       setError('Failed to load category')
     } finally {
       setLoading(false)
