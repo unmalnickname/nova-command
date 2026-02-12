@@ -204,4 +204,26 @@ export default defineSchema({
     })),
     generatedAt: v.number(),
   }).index("by_date", ["date"]),
+
+  // Direct Message Conversations - like Discord DMs
+  conversations: defineTable({
+    recipientId: v.id("agents"), // The agent this DM is with
+    recipientName: v.string(),
+    recipientAvatar: v.optional(v.string()),
+    lastMessageAt: v.number(),
+    lastMessagePreview: v.optional(v.string()),
+    unreadCount: v.optional(v.number()),
+  })
+    .index("by_recipient", ["recipientId"])
+    .index("by_last_message", ["lastMessageAt"]),
+
+  // Direct Messages - messages in DM conversations
+  directMessages: defineTable({
+    conversationId: v.id("conversations"),
+    agentId: v.optional(v.id("agents")), // null if from user
+    senderName: v.string(),
+    senderAvatar: v.optional(v.string()),
+    isFromAgent: v.boolean(),
+    content: v.string(),
+  }).index("by_conversation", ["conversationId"]),
 });
