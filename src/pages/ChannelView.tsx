@@ -406,6 +406,44 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
     <div className="h-screen flex bg-nova-bg overflow-hidden">
       {/* Chat Area */}
       <div className="flex-1 flex flex-col">
+        {/* Channel Header Actions */}
+        <div className="absolute top-3 right-4 z-10 flex items-center gap-2">
+          <button
+            onClick={() => setShowSearchModal(true)}
+            className="p-2 hover:bg-nova-input rounded-lg transition-colors text-text-muted hover:text-text-primary"
+            title="Search (Ctrl+K)"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+          <button
+            onClick={() => setShowPinnedPanel(!showPinnedPanel)}
+            className={cn(
+              'p-2 rounded-lg transition-colors',
+              showPinnedPanel
+                ? 'bg-brand-primary text-white'
+                : 'hover:bg-nova-input text-text-muted hover:text-text-primary'
+            )}
+            title="Pinned Messages"
+          >
+            <Pin className="h-5 w-5" />
+          </button>
+          <button
+            onClick={handleToggleMute}
+            className={cn(
+              'p-2 hover:bg-nova-input rounded-lg transition-colors',
+              isMuted ? 'text-accent-danger' : 'text-text-muted hover:text-text-primary'
+            )}
+            title={isMuted ? 'Unmute Channel' : 'Mute Channel'}
+          >
+            {isMuted ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
+          </button>
+          {unreadCount !== undefined && unreadCount > 0 && (
+            <span className="px-2 py-0.5 bg-accent-danger text-white text-xs font-bold rounded-full">
+              {unreadCount} new
+            </span>
+          )}
+        </div>
+
         <ChatChannel
           channelName={currentChannel?.name || 'mission-control'}
           channelDescription="Primary command interface for fleet operations"
@@ -435,6 +473,7 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
           onEdit={handleEdit}
           onDelete={handleDelete}
           onMemberClick={handleMemberClickFromChat}
+          onThreadClick={handleThreadClick}
           typingAgents={isProcessing && processingAgentName ? [processingAgentName] : []}
           isProcessing={isProcessing}
         />
@@ -666,6 +705,45 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
           onMessage={() => {
             setShowMemberModal(false)
             navigate('dm')
+          }}
+        />
+      )}
+
+      {/* Search Modal */}
+      {showSearchModal && (
+        <SearchModal
+          channelId={channelId}
+          channelName={currentChannel?.name}
+          onClose={() => setShowSearchModal(false)}
+          onResultClick={(result) => {
+            // Could navigate to specific message
+            console.log('Jump to message:', result._id)
+          }}
+        />
+      )}
+
+      {/* Pinned Messages Panel */}
+      {showPinnedPanel && channelId && (
+        <PinnedMessagesPanel
+          channelId={channelId}
+          channelName={currentChannel?.name}
+          onClose={() => setShowPinnedPanel(false)}
+          onMessageClick={(messageId) => {
+            // Could scroll to specific message
+            console.log('Jump to message:', messageId)
+          }}
+        />
+      )}
+
+      {/* Thread Panel */}
+      {showThreadPanel && channelId && activeThread && (
+        <ThreadPanel
+          channelId={channelId}
+          threadId={activeThread.id as Id<'messages'>}
+          parentMessage={activeThread}
+          onClose={() => {
+            setShowThreadPanel(false)
+            setActiveThread(null)
           }}
         />
       )}

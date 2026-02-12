@@ -107,7 +107,12 @@ const ReplyItem = ({
           >
             <Smile className="h-3.5 w-3.5" />
           </button>
-          <button className="p-1 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors">
+          <button
+            onClick={() => onReact?.(reply.id, '👍')}
+            className="p-1 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
+            aria-label="More options"
+            title="More options"
+          >
             <MoreHorizontal className="h-3.5 w-3.5" />
           </button>
         </div>

@@ -75,6 +75,7 @@ export interface ChatChannelProps {
   onEdit?: (messageId: string, newContent: string) => void
   onDelete?: (messageId: string) => void
   onMemberClick?: (member: MentionableMember) => void
+  onThreadClick?: (message: { id: string; authorName: string; authorAvatar?: string; content: string; timestamp: string }) => void
   typingAgents?: string[]
   isProcessing?: boolean
   onNotifications?: () => void
@@ -255,25 +256,42 @@ const MentionDropdown = ({
 }
 
 // Message embed components (A2UI-inspired)
-const CodeEmbed = ({ embed }: { embed: MessageEmbed }) => (
-  <div className="mt-3 rounded-lg border border-border-subtle overflow-hidden">
-    <div className="flex items-center justify-between px-3 py-2 bg-nova-input border-b border-border-subtle">
-      <div className="flex items-center gap-2">
-        <Code className="h-4 w-4 text-accent-cyan" />
-        <span className="text-xs font-medium text-white">{embed.title}</span>
-        {embed.language && (
-          <Badge variant="ghost" size="sm">{embed.language}</Badge>
-        )}
+const CodeEmbed = ({ embed }: { embed: MessageEmbed }) => {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = async () => {
+    if (embed.code) {
+      await navigator.clipboard.writeText(embed.code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-lg border border-border-subtle overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2 bg-nova-input border-b border-border-subtle">
+        <div className="flex items-center gap-2">
+          <Code className="h-4 w-4 text-accent-cyan" />
+          <span className="text-xs font-medium text-white">{embed.title}</span>
+          {embed.language && (
+            <Badge variant="ghost" size="sm">{embed.language}</Badge>
+          )}
+        </div>
+        <button
+          onClick={handleCopy}
+          className="p-1 text-text-muted hover:text-white rounded transition-colors"
+          aria-label={copied ? 'Copied!' : 'Copy code'}
+          title={copied ? 'Copied!' : 'Copy code'}
+        >
+          {copied ? <Check className="h-4 w-4 text-accent-success" /> : <Copy className="h-4 w-4" />}
+        </button>
       </div>
-      <button className="p-1 text-text-muted hover:text-white rounded">
-        <Copy className="h-4 w-4" />
-      </button>
+      <pre className="p-4 bg-[#0d1117] text-sm font-mono text-text-muted overflow-x-auto">
+        <code>{embed.code}</code>
+      </pre>
     </div>
-    <pre className="p-4 bg-[#0d1117] text-sm font-mono text-text-muted overflow-x-auto">
-      <code>{embed.code}</code>
-    </pre>
-  </div>
-)
+  )
+}
 
 const CardEmbed = ({ embed }: { embed: MessageEmbed }) => (
   <div className="mt-3 p-4 rounded-lg border border-border-subtle bg-nova-secondary/50">
@@ -611,7 +629,12 @@ const MessageItem = ({
             </>
           )}
 
-          <button className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors">
+          <button
+            onClick={() => onReply?.(message.id)}
+            className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
+            aria-label="More options"
+            title="More options"
+          >
             <MoreHorizontal className="h-4 w-4" />
           </button>
         </div>
@@ -635,6 +658,7 @@ export const ChatChannel = ({
   onEdit,
   onDelete,
   onMemberClick,
+  onThreadClick,
   typingAgents = [],
   isProcessing = false,
   onNotifications,

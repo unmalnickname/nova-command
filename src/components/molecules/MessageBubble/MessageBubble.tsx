@@ -72,6 +72,8 @@ export interface MessageBubbleProps
   onReply?: () => void
   /** On reaction click */
   onReact?: () => void
+  /** On more options click */
+  onMore?: () => void
 }
 
 const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
@@ -92,6 +94,7 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
       showActions = true,
       onReply,
       onReact,
+      onMore,
       ...props
     },
     ref
