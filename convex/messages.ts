@@ -175,3 +175,108 @@ export const getPinned = query({
     return messages.filter(Boolean);
   },
 });
+
+// Send a message and trigger agent responses if mentioned
+export const sendAndTriggerAgents = action({
+  args: {
+    channelId: v.id("channels"),
+    authorName: v.string(),
+    content: v.string(),
+  },
+  handler: async (ctx, args): Promise<{ messageId: string; agentResponses: string[] }> => {
+    // Send the user's message first
+    const messageId = await ctx.runMutation(api.messages.send, {
+      channelId: args.channelId,
+      authorName: args.authorName,
+      isAgent: false,
+      content: args.content,
+    });
+
+    // Check for @mentions in the message
+    const mentionRegex = /@(\w+)/g;
+    const mentions = args.content.match(mentionRegex) || [];
+    const agentResponses: string[] = [];
+
+    if (mentions.length > 0) {
+      // Get all agents to find mentioned ones
+      const agents = await ctx.runQuery(api.agents.list, {});
+
+      // Get recent messages for context
+      const recentMessages = await ctx.runQuery(api.messages.listByChannel, {
+        channelId: args.channelId,
+      });
+
+      const recentContext = recentMessages.slice(-10).map(m => ({
+        authorName: m.authorName,
+        content: m.content,
+        isAgent: m.isAgent,
+      }));
+
+      for (const mention of mentions) {
+        const agentName = mention.substring(1).toLowerCase(); // Remove @ and lowercase
+
+        // Find agent by name (case-insensitive)
+        const agent = agents.find(a =>
+          a.name.toLowerCase() === agentName ||
+          a.name.toLowerCase().includes(agentName)
+        );
+
+        if (agent) {
+          // Trigger agent response
+          const result = await ctx.runAction(api.worker.generateChatResponse, {
+            agentId: agent._id,
+            channelId: args.channelId,
+            userMessage: args.content,
+            userName: args.authorName,
+            recentMessages: recentContext,
+          });
+
+          if (result.success && result.response) {
+            agentResponses.push(`${agent.name}: ${result.response}`);
+          }
+        }
+      }
+    }
+
+    return { messageId, agentResponses };
+  },
+});
+
+// Quick chat with any agent (no @mention needed)
+export const chatWithAgent = action({
+  args: {
+    agentId: v.id("agents"),
+    channelId: v.id("channels"),
+    userName: v.string(),
+    message: v.string(),
+  },
+  handler: async (ctx, args): Promise<{ success: boolean; response?: string; error?: string }> => {
+    // Send user message first
+    await ctx.runMutation(api.messages.send, {
+      channelId: args.channelId,
+      authorName: args.userName,
+      isAgent: false,
+      content: args.message,
+    });
+
+    // Get recent messages for context
+    const recentMessages = await ctx.runQuery(api.messages.listByChannel, {
+      channelId: args.channelId,
+    });
+
+    const recentContext = recentMessages.slice(-10).map(m => ({
+      authorName: m.authorName,
+      content: m.content,
+      isAgent: m.isAgent,
+    }));
+
+    // Generate agent response
+    return await ctx.runAction(api.worker.generateChatResponse, {
+      agentId: args.agentId,
+      channelId: args.channelId,
+      userMessage: args.message,
+      userName: args.userName,
+      recentMessages: recentContext,
+    });
+  },
+});
