@@ -134,8 +134,6 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
   const muteChannel = useMuteChannel()
   const unmuteChannel = useUnmuteChannel()
   const isMuted = useIsChannelMuted(channelId, 'Luis')
-  const sendWithAttachment = useSendWithAttachment()
-  const generateUploadUrl = useGenerateUploadUrl()
 
   // Transform members for mention autocomplete
   const mentionableMembers: MentionableMember[] = [
@@ -249,7 +247,7 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
         await muteChannel({ channelId, userName: 'Luis' })
         showSuccess('Channel Muted', 'You will no longer receive notifications from this channel.')
       }
-    } catch (error) {
+    } catch {
       showError('Error', 'Failed to update mute settings.')
     }
   }
