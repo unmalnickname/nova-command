@@ -167,3 +167,60 @@ export function useSendWithAgentResponse() {
 export function useChatWithAgent() {
   return useAction(api.messages.chatWithAgent)
 }
+
+// ============================================
+// EDIT / DELETE / REPLY HOOKS
+// ============================================
+
+// Edit message
+export function useEditMessage() {
+  return useMutation(api.messages.edit)
+}
+
+// Delete message
+export function useDeleteMessage() {
+  return useMutation(api.messages.remove)
+}
+
+// Send message with reply
+export function useSendWithReply() {
+  return useMutation(api.messages.sendWithReply)
+}
+
+// Get single message (for reply preview)
+export function useMessage(messageId: Id<'messages'> | undefined) {
+  return useQuery(
+    api.messages.get,
+    messageId ? { messageId } : 'skip'
+  )
+}
+
+// ============================================
+// TYPING INDICATOR HOOKS
+// ============================================
+
+// Set typing indicator
+export function useSetTyping() {
+  return useMutation(api.messages.setTyping)
+}
+
+// Clear typing indicator
+export function useClearTyping() {
+  return useMutation(api.messages.clearTyping)
+}
+
+// Get typing indicators for a channel
+export function useTypingIndicators(channelId: Id<'channels'> | undefined) {
+  return useQuery(
+    api.messages.getTyping,
+    channelId ? { channelId } : 'skip'
+  )
+}
+
+// Get typing indicators for a conversation (DM)
+export function useDMTypingIndicators(conversationId: Id<'conversations'> | undefined) {
+  return useQuery(
+    api.messages.getTyping,
+    conversationId ? { conversationId } : 'skip'
+  )
+}

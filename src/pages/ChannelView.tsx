@@ -1,13 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { cn } from '@/utils/cn'
 import {
-  Hash, Volume2, MessageCircle, Bot, Crown, X
+  Hash, Volume2, MessageCircle, Bot, Crown, X, Loader2
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
 import { Skeleton, AvatarSkeleton } from '@/components/atoms/Skeleton'
 import { ChatChannel } from '@/components/organisms/ChatChannel'
+import { EmojiPicker } from '@/components/molecules/EmojiPicker'
+import { ProfileModal } from '@/components/molecules/ProfileModal'
 import { useNavigation } from '@/contexts/NavigationContext'
 import { useToast } from '@/contexts/ToastContext'
 import {
@@ -21,6 +23,14 @@ import {
 } from '@/hooks/useMissionControl'
 import { useSendWithAgentResponse } from '@/hooks'
 import { useCreateChannel } from '@/hooks/useConvex'
+import {
+  useEditMessage,
+  useDeleteMessage,
+  useSendWithReply,
+  useSetTyping,
+  useClearTyping,
+  useTypingIndicators,
+} from '@/features/messages/hooks'
 import type { Id } from '../../convex/_generated/dataModel'
 
 interface Channel {
@@ -82,6 +92,10 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
   const [newChannelType, setNewChannelType] = useState<'text' | 'voice'>('text')
   const [selectedMember, setSelectedMember] = useState<MemberInfo | null>(null)
   const [showMemberModal, setShowMemberModal] = useState(false)
+
+  // Processing feedback state
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [processingAgentName, setProcessingAgentName] = useState<string | null>(null)
 
   // Convex data
   const convexCategories = useCategoriesWithChannels()
