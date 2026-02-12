@@ -7,4 +7,6 @@ export {
   useThreadRepliesHook,
   useMissionControlChannel,
   useSendMissionControlMessage,
+  useSendWithAgentResponse,
+  useChatWithAgent,
 } from './useMessages'

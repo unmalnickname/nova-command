@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from 'convex/react'
+import { useQuery, useMutation, useAction } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
 import type { Doc, Id } from '../../../../convex/_generated/dataModel'
 import type { ActivityMessage } from '@/components/organisms/ActivityFeed'
@@ -156,4 +156,14 @@ export function useSendMissionControlMessage() {
       content,
     })
   }
+}
+
+// Hook to send message and trigger agent responses (for @mentions)
+export function useSendWithAgentResponse() {
+  return useAction(api.messages.sendAndTriggerAgents)
+}
+
+// Hook to chat directly with a specific agent
+export function useChatWithAgent() {
+  return useAction(api.messages.chatWithAgent)
 }

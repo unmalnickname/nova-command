@@ -19,6 +19,7 @@ import {
   useAgentsAsMembers,
   useCategoriesWithChannels,
 } from '@/hooks/useMissionControl'
+import { useSendWithAgentResponse } from '@/hooks'
 import { useCreateChannel } from '@/hooks/useConvex'
 import type { Id } from '../../convex/_generated/dataModel'
 
@@ -93,6 +94,7 @@ export const ChannelView = ({ selectedChannel = 'general' }: ChannelViewProps) =
   const channelId = channel?._id as Id<"channels"> | undefined
   const messages = useChannelMessages(channelId)
   const sendMessage = useSendChannelMessage()
+  const sendWithAgentResponse = useSendWithAgentResponse()
   const addReaction = useAddMessageReaction()
   const pinMessage = usePinMessageMutation()
   const members = useAgentsAsMembers()

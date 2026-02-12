@@ -69,6 +69,8 @@ export {
   useThreadRepliesHook,
   useMissionControlChannel,
   useSendMissionControlMessage,
+  useSendWithAgentResponse,
+  useChatWithAgent,
 } from '@/features/messages/hooks'
 
 export {
