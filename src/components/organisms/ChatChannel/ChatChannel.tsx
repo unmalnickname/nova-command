@@ -11,6 +11,7 @@ import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { EmojiPicker } from '@/components/molecules/EmojiPicker'
+import { MessageFormatter } from '@/components/molecules/MessageFormatter'
 
 // A2UI-inspired message types
 interface MessageEmbed {
@@ -501,7 +502,10 @@ const MessageItem = ({
               'text-sm text-text-primary leading-relaxed',
               message.isStreaming && 'animate-pulse'
             )}>
-              {message.content}
+              <MessageFormatter
+                content={message.content}
+                showLinkPreviews={!message.embeds?.length}
+              />
               {message.isStreaming && (
                 <span className="inline-flex items-center gap-1 ml-2">
                   <Loader2 className="h-3 w-3 animate-spin text-accent-primary" />
