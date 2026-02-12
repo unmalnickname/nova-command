@@ -1,15 +1,16 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { cn } from '@/utils/cn'
 import { formatDateDivider } from '@/utils/date'
 import {
   Hash, Search, Bell, Pin, Users, PlusCircle, Smile,
   Send, Mic, Bot, Sparkles, MoreHorizontal,
-  Reply, Copy, Loader2,
+  Reply, Copy, Loader2, Edit3, Trash2, X, Check,
   Code, FileText, Image as ImageIcon, Link, ExternalLink
 } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Badge } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
+import { EmojiPicker } from '@/components/molecules/EmojiPicker'
 
 // A2UI-inspired message types
 interface MessageEmbed {
@@ -48,6 +49,15 @@ interface Message {
   replyTo?: { author: string; content: string }
   isRead?: boolean
   isPinned?: boolean
+  isEdited?: boolean
+}
+
+export interface MentionableMember {
+  id: string
+  name: string
+  avatar?: string
+  isAgent?: boolean
+  status?: 'online' | 'idle' | 'busy' | 'offline'
 }
 
 export interface ChatChannelProps {
@@ -56,10 +66,15 @@ export interface ChatChannelProps {
   memberCount?: number
   pinnedCount?: number
   messages?: Message[]
-  onSendMessage?: (content: string) => void
+  members?: MentionableMember[]
+  currentUserId?: string
+  onSendMessage?: (content: string, replyToId?: string) => void
   onReact?: (messageId: string, emoji: string) => void
   onPin?: (messageId: string) => void
   onReply?: (messageId: string) => void
+  onEdit?: (messageId: string, newContent: string) => void
+  onDelete?: (messageId: string) => void
+  onMemberClick?: (member: MentionableMember) => void
   typingAgents?: string[]
   isProcessing?: boolean
   className?: string
@@ -167,6 +182,71 @@ const TypingIndicator = ({ agents, isProcessing }: { agents: string[]; isProcess
   </div>
 )
 
+// Mention autocomplete dropdown
+const MentionDropdown = ({
+  members,
+  filter,
+  onSelect,
+  onClose,
+}: {
+  members: MentionableMember[]
+  filter: string
+  onSelect: (member: MentionableMember) => void
+  onClose: () => void
+}) => {
+  const filteredMembers = members.filter(m =>
+    m.name.toLowerCase().includes(filter.toLowerCase())
+  ).slice(0, 6)
+
+  if (filteredMembers.length === 0) return null
+
+  return (
+    <div className="absolute bottom-full left-0 right-0 mb-2 bg-nova-secondary border border-border-subtle rounded-lg shadow-xl overflow-hidden z-30">
+      <div className="px-3 py-2 border-b border-border-subtle">
+        <p className="text-xs font-semibold text-text-muted uppercase">Members matching @{filter}</p>
+      </div>
+      <div className="max-h-60 overflow-y-auto">
+        {filteredMembers.map((member) => (
+          <button
+            key={member.id}
+            onClick={() => onSelect(member)}
+            className="w-full flex items-center gap-3 px-3 py-2 hover:bg-accent-primary/10 transition-colors text-left"
+          >
+            <div className="relative">
+              <Avatar src={member.avatar} alt={member.name} size="sm" />
+              {member.isAgent && (
+                <div className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-accent-primary flex items-center justify-center border border-nova-secondary">
+                  <Bot className="h-2 w-2 text-white" />
+                </div>
+              )}
+              {member.status && !member.isAgent && (
+                <div className={cn(
+                  'absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-nova-secondary',
+                  member.status === 'online' && 'bg-accent-success',
+                  member.status === 'idle' && 'bg-accent-warning',
+                  member.status === 'busy' && 'bg-accent-danger',
+                  member.status === 'offline' && 'bg-text-muted'
+                )} />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={cn(
+                'text-sm font-medium truncate',
+                member.isAgent ? 'text-accent-cyan' : 'text-white'
+              )}>
+                {member.name}
+              </p>
+            </div>
+            {member.isAgent && (
+              <Badge variant="primary" size="sm">AI</Badge>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // Message embed components (A2UI-inspired)
 const CodeEmbed = ({ embed }: { embed: MessageEmbed }) => (
   <div className="mt-3 rounded-lg border border-border-subtle overflow-hidden">
@@ -257,17 +337,46 @@ const ChartEmbed = ({ embed }: { embed: MessageEmbed }) => (
 const MessageItem = ({
   message,
   isGrouped,
+  isOwnMessage,
   onReact,
   onPin,
   onReply,
+  onEdit,
+  onDelete,
+  onAuthorClick,
 }: {
   message: Message
   isGrouped: boolean
+  isOwnMessage?: boolean
   onReact?: (messageId: string, emoji: string) => void
   onPin?: (messageId: string) => void
   onReply?: (messageId: string) => void
+  onEdit?: (messageId: string, newContent: string) => void
+  onDelete?: (messageId: string) => void
+  onAuthorClick?: () => void
 }) => {
   const [showActions, setShowActions] = useState(false)
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editContent, setEditContent] = useState(message.content)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+
+  const handleSaveEdit = () => {
+    if (editContent.trim() && editContent !== message.content) {
+      onEdit?.(message.id, editContent.trim())
+    }
+    setIsEditing(false)
+  }
+
+  const handleCancelEdit = () => {
+    setEditContent(message.content)
+    setIsEditing(false)
+  }
+
+  const handleDelete = () => {
+    onDelete?.(message.id)
+    setShowDeleteConfirm(false)
+  }
 
   return (
     <div
@@ -276,7 +385,10 @@ const MessageItem = ({
         isGrouped ? 'pt-0.5' : 'pt-4'
       )}
       onMouseEnter={() => setShowActions(true)}
-      onMouseLeave={() => setShowActions(false)}
+      onMouseLeave={() => {
+        setShowActions(false)
+        setShowEmojiPicker(false)
+      }}
     >
       {/* Reply context */}
       {message.replyTo && (
@@ -291,7 +403,7 @@ const MessageItem = ({
         {/* Avatar or timestamp gutter */}
         <div className="w-10 shrink-0">
           {!isGrouped ? (
-            <div className="relative">
+            <div className="relative cursor-pointer" onClick={onAuthorClick}>
               <Avatar src={message.author.avatar} alt={message.author.name} size="md" />
               {message.author.isAgent && (
                 <div className="absolute -bottom-1 -right-1 size-5 rounded-full bg-accent-primary flex items-center justify-center border-2 border-nova-bg">
@@ -322,6 +434,7 @@ const MessageItem = ({
               <span
                 className="font-semibold text-sm hover:underline cursor-pointer"
                 style={{ color: message.author.color || '#ffffff' }}
+                onClick={onAuthorClick}
               >
                 {message.author.name}
               </span>
@@ -330,20 +443,45 @@ const MessageItem = ({
               )}
               <span className="text-xs text-text-muted font-mono">{message.timestamp}</span>
               {message.isPinned && <Pin className="h-3 w-3 text-accent-warning" />}
+              {message.isEdited && (
+                <span className="text-[10px] text-text-muted">(edited)</span>
+              )}
             </div>
           )}
 
-          <div className={cn(
-            'text-sm text-text-primary leading-relaxed',
-            message.isStreaming && 'animate-pulse'
-          )}>
-            {message.content}
-            {message.isStreaming && (
-              <span className="inline-flex items-center gap-1 ml-2">
-                <Loader2 className="h-3 w-3 animate-spin text-accent-primary" />
-              </span>
-            )}
-          </div>
+          {/* Message content or edit mode */}
+          {isEditing ? (
+            <div className="bg-nova-input rounded-lg p-2 border border-accent-primary">
+              <textarea
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                className="w-full bg-transparent text-sm text-white resize-none focus:outline-none"
+                rows={2}
+                autoFocus
+              />
+              <div className="flex items-center justify-end gap-2 mt-2">
+                <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
+                  Cancel
+                </Button>
+                <Button size="sm" onClick={handleSaveEdit}>
+                  <Check className="h-3 w-3 mr-1" />
+                  Save
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className={cn(
+              'text-sm text-text-primary leading-relaxed',
+              message.isStreaming && 'animate-pulse'
+            )}>
+              {message.content}
+              {message.isStreaming && (
+                <span className="inline-flex items-center gap-1 ml-2">
+                  <Loader2 className="h-3 w-3 animate-spin text-accent-primary" />
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Embeds */}
           {message.embeds?.map((embed, i) => (
@@ -357,10 +495,11 @@ const MessageItem = ({
 
           {/* Reactions */}
           {message.reactions && message.reactions.length > 0 && (
-            <div className="flex items-center gap-1 mt-2">
+            <div className="flex items-center gap-1 mt-2 relative">
               {message.reactions.map((reaction, i) => (
                 <button
                   key={i}
+                  onClick={() => onReact?.(message.id, reaction.emoji)}
                   className={cn(
                     'flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors',
                     reaction.reacted
@@ -372,23 +511,53 @@ const MessageItem = ({
                   <span>{reaction.count}</span>
                 </button>
               ))}
-              <button className="size-6 rounded-full bg-nova-input border border-border-subtle text-text-muted hover:text-white hover:border-accent-primary/30 flex items-center justify-center">
-                <Smile className="h-3 w-3" />
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                  className="size-6 rounded-full bg-nova-input border border-border-subtle text-text-muted hover:text-white hover:border-accent-primary/30 flex items-center justify-center"
+                >
+                  <Smile className="h-3 w-3" />
+                </button>
+                {showEmojiPicker && (
+                  <div className="absolute bottom-full left-0 mb-2 z-50">
+                    <EmojiPicker
+                      onSelect={(emoji) => {
+                        onReact?.(message.id, emoji)
+                        setShowEmojiPicker(false)
+                      }}
+                      onClose={() => setShowEmojiPicker(false)}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
       </div>
 
       {/* Hover actions */}
-      {showActions && (
-        <div className="absolute right-4 -top-3 flex items-center gap-0.5 p-1 bg-nova-secondary border border-border-subtle rounded-lg shadow-lg">
-          <button
-            onClick={() => onReact?.(message.id, '👍')}
-            className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
-          >
-            <Smile className="h-4 w-4" />
-          </button>
+      {showActions && !isEditing && (
+        <div className="absolute right-4 -top-3 flex items-center gap-0.5 p-1 bg-nova-secondary border border-border-subtle rounded-lg shadow-lg z-20">
+          {/* Emoji reaction picker */}
+          <div className="relative">
+            <button
+              onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+              className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
+            >
+              <Smile className="h-4 w-4" />
+            </button>
+            {showEmojiPicker && (
+              <div className="absolute top-full right-0 mt-1 z-50">
+                <EmojiPicker
+                  onSelect={(emoji) => {
+                    onReact?.(message.id, emoji)
+                    setShowEmojiPicker(false)
+                  }}
+                  onClose={() => setShowEmojiPicker(false)}
+                />
+              </div>
+            )}
+          </div>
           <button
             onClick={() => onReply?.(message.id)}
             className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
@@ -401,6 +570,40 @@ const MessageItem = ({
           >
             <Pin className="h-4 w-4" />
           </button>
+
+          {/* Edit/Delete for own messages (non-agent) */}
+          {isOwnMessage && !message.author.isAgent && (
+            <>
+              <button
+                onClick={() => setIsEditing(true)}
+                className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors"
+              >
+                <Edit3 className="h-4 w-4" />
+              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setShowDeleteConfirm(!showDeleteConfirm)}
+                  className="p-1.5 text-text-muted hover:text-accent-danger hover:bg-nova-input rounded transition-colors"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+                {showDeleteConfirm && (
+                  <div className="absolute top-full right-0 mt-1 p-3 bg-nova-secondary border border-border-subtle rounded-lg shadow-xl z-50 w-48">
+                    <p className="text-xs text-text-muted mb-2">Delete this message?</p>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="ghost" onClick={() => setShowDeleteConfirm(false)} className="flex-1">
+                        Cancel
+                      </Button>
+                      <Button size="sm" variant="danger" onClick={handleDelete} className="flex-1">
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
           <button className="p-1.5 text-text-muted hover:text-white hover:bg-nova-input rounded transition-colors">
             <MoreHorizontal className="h-4 w-4" />
           </button>
@@ -416,16 +619,25 @@ export const ChatChannel = ({
   memberCount = 12,
   pinnedCount = 3,
   messages,
+  members = [],
+  currentUserId = 'user',
   onSendMessage,
   onReact,
   onPin,
   onReply,
+  onEdit,
+  onDelete,
+  onMemberClick,
   typingAgents = [],
   isProcessing = false,
   className,
 }: ChatChannelProps) => {
   const [inputValue, setInputValue] = useState('')
   const [isInputFocused, setIsInputFocused] = useState(false)
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [showMentionDropdown, setShowMentionDropdown] = useState(false)
+  const [mentionFilter, setMentionFilter] = useState('')
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -433,10 +645,67 @@ export const ChatChannel = ({
   const displayMessages = messages || mockMessages
   const isTyping = typingAgents.length > 0
 
+  // Handle @ mention detection
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value
+    setInputValue(value)
+
+    // Check for @ mention
+    const cursorPos = e.target.selectionStart || 0
+    const textBeforeCursor = value.slice(0, cursorPos)
+    const mentionMatch = textBeforeCursor.match(/@(\w*)$/)
+
+    if (mentionMatch) {
+      setMentionFilter(mentionMatch[1])
+      setShowMentionDropdown(true)
+    } else {
+      setShowMentionDropdown(false)
+      setMentionFilter('')
+    }
+  }, [])
+
+  // Handle mention selection
+  const handleMentionSelect = useCallback((member: MentionableMember) => {
+    const cursorPos = inputRef.current?.selectionStart || 0
+    const textBeforeCursor = inputValue.slice(0, cursorPos)
+    const textAfterCursor = inputValue.slice(cursorPos)
+
+    // Find the @ symbol position
+    const atPos = textBeforeCursor.lastIndexOf('@')
+    const newText = textBeforeCursor.slice(0, atPos) + `@${member.name} ` + textAfterCursor
+
+    setInputValue(newText)
+    setShowMentionDropdown(false)
+    setMentionFilter('')
+
+    // Focus back to input
+    setTimeout(() => {
+      inputRef.current?.focus()
+      const newCursorPos = atPos + member.name.length + 2
+      inputRef.current?.setSelectionRange(newCursorPos, newCursorPos)
+    }, 0)
+  }, [inputValue])
+
+  // Handle reply
+  const handleReply = useCallback((messageId: string) => {
+    const message = displayMessages.find(m => m.id === messageId)
+    if (message) {
+      setReplyingTo(message)
+      setIsInputFocused(true)
+      setTimeout(() => inputRef.current?.focus(), 50)
+    }
+    onReply?.(messageId)
+  }, [displayMessages, onReply])
+
+  const handleCancelReply = useCallback(() => {
+    setReplyingTo(null)
+  }, [])
+
   const handleSend = () => {
     if (inputValue.trim() && onSendMessage) {
-      onSendMessage(inputValue.trim())
+      onSendMessage(inputValue.trim(), replyingTo?.id)
       setInputValue('')
+      setReplyingTo(null)
     }
   }
 
@@ -445,7 +714,16 @@ export const ChatChannel = ({
       e.preventDefault()
       handleSend()
     }
+    if (e.key === 'Escape') {
+      setShowMentionDropdown(false)
+      setReplyingTo(null)
+    }
   }
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [displayMessages.length])
 
   return (
     <div className={cn('flex flex-col h-full bg-nova-bg relative', className)}>
@@ -496,14 +774,29 @@ export const ChatChannel = ({
           const isGrouped = prevMessage?.author.id === message.author.id &&
             !message.replyTo &&
             index > 0
+          const isOwnMessage = message.author.id === currentUserId || message.author.name === 'Luis'
+
           return (
             <MessageItem
               key={message.id}
               message={message}
               isGrouped={isGrouped}
+              isOwnMessage={isOwnMessage}
               onReact={onReact}
               onPin={onPin}
-              onReply={onReply}
+              onReply={handleReply}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onAuthorClick={() => {
+                const member: MentionableMember = {
+                  id: message.author.id,
+                  name: message.author.name,
+                  avatar: message.author.avatar,
+                  isAgent: message.author.isAgent,
+                  status: message.author.status,
+                }
+                onMemberClick?.(member)
+              }}
             />
           )
         })}
@@ -520,7 +813,7 @@ export const ChatChannel = ({
         isInputFocused ? "pt-0 px-4 pb-4" : "pt-0 px-3 pb-3"
       )}>
         {/* Minimized input (when not focused) */}
-        {!isInputFocused && !inputValue && (
+        {!isInputFocused && !inputValue && !replyingTo && (
           <button
             onClick={() => {
               setIsInputFocused(true)
@@ -537,8 +830,34 @@ export const ChatChannel = ({
         )}
 
         {/* Expanded input (when focused or has value) */}
-        {(isInputFocused || inputValue) && (
-          <div className="bg-nova-secondary/90 backdrop-blur-md rounded-xl border border-white/10 shadow-lg focus-within:ring-2 focus-within:ring-accent-primary/50 focus-within:border-accent-primary transition-all">
+        {(isInputFocused || inputValue || replyingTo) && (
+          <div className="bg-nova-secondary/90 backdrop-blur-md rounded-xl border border-white/10 shadow-lg focus-within:ring-2 focus-within:ring-accent-primary/50 focus-within:border-accent-primary transition-all relative">
+            {/* Reply preview */}
+            {replyingTo && (
+              <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10 bg-accent-primary/5">
+                <Reply className="h-4 w-4 text-accent-primary" />
+                <span className="text-xs text-text-muted">Replying to</span>
+                <span className="text-xs font-medium text-accent-primary">{replyingTo.author.name}</span>
+                <span className="text-xs text-text-muted truncate flex-1">{replyingTo.content.slice(0, 50)}...</span>
+                <button
+                  onClick={handleCancelReply}
+                  className="p-1 text-text-muted hover:text-white rounded transition-colors"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+
+            {/* Mention dropdown */}
+            {showMentionDropdown && members.length > 0 && (
+              <MentionDropdown
+                members={members}
+                filter={mentionFilter}
+                onSelect={handleMentionSelect}
+                onClose={() => setShowMentionDropdown(false)}
+              />
+            )}
+
             {/* Attachment toolbar */}
             <div className="flex items-center gap-2 px-3 py-2 border-b border-white/5">
               <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
@@ -557,10 +876,10 @@ export const ChatChannel = ({
             <textarea
               ref={inputRef}
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
+              onChange={handleInputChange}
               onFocus={() => setIsInputFocused(true)}
               onBlur={() => {
-                if (!inputValue) {
+                if (!inputValue && !replyingTo) {
                   setIsInputFocused(false)
                 }
               }}
@@ -570,10 +889,28 @@ export const ChatChannel = ({
               className="w-full bg-transparent border-none text-white px-4 py-3 focus:ring-0 focus:outline-none placeholder-text-muted resize-none"
             />
             <div className="flex items-center justify-between px-3 py-2 border-t border-white/5">
-              <div className="flex items-center gap-2">
-                <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
+              <div className="flex items-center gap-2 relative">
+                <button
+                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                  className={cn(
+                    "p-1 rounded transition-colors",
+                    showEmojiPicker ? "text-accent-primary bg-accent-primary/10" : "text-text-muted hover:text-white"
+                  )}
+                >
                   <Smile className="h-5 w-5" />
                 </button>
+                {showEmojiPicker && (
+                  <div className="absolute bottom-full left-0 mb-2 z-50">
+                    <EmojiPicker
+                      onSelect={(emoji) => {
+                        setInputValue(prev => prev + emoji)
+                        setShowEmojiPicker(false)
+                        inputRef.current?.focus()
+                      }}
+                      onClose={() => setShowEmojiPicker(false)}
+                    />
+                  </div>
+                )}
                 <button className="p-1 text-text-muted hover:text-white rounded transition-colors">
                   <Mic className="h-5 w-5" />
                 </button>

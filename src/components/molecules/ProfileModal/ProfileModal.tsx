@@ -1,5 +1,5 @@
 import { cn } from '@/utils/cn'
-import { X, Mail, MessageSquare, Clock, Briefcase } from 'lucide-react'
+import { X, Mail, Briefcase } from 'lucide-react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { Button } from '@/components/atoms/Button'
 import { Badge } from '@/components/atoms/Badge'
