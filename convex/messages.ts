@@ -280,3 +280,217 @@ export const chatWithAgent = action({
     });
   },
 });
+
+// ============================================
+// EDIT / DELETE / REPLY
+// ============================================
+
+// Edit a message
+export const edit = mutation({
+  args: {
+    messageId: v.id("messages"),
+    content: v.string(),
+    editorName: v.string(), // To verify ownership
+  },
+  handler: async (ctx, args) => {
+    const message = await ctx.db.get(args.messageId);
+    if (!message) throw new Error("Message not found");
+
+    // Only allow editing your own messages (non-agent messages)
+    if (message.isAgent) {
+      throw new Error("Cannot edit agent messages");
+    }
+    if (message.authorName !== args.editorName) {
+      throw new Error("Cannot edit another user's message");
+    }
+
+    await ctx.db.patch(args.messageId, {
+      content: args.content,
+      editedAt: Date.now(),
+    });
+
+    return args.messageId;
+  },
+});
+
+// Delete a message (soft delete)
+export const remove = mutation({
+  args: {
+    messageId: v.id("messages"),
+    deleterName: v.string(), // To verify ownership
+  },
+  handler: async (ctx, args) => {
+    const message = await ctx.db.get(args.messageId);
+    if (!message) throw new Error("Message not found");
+
+    // Only allow deleting your own messages
+    if (message.isAgent) {
+      throw new Error("Cannot delete agent messages");
+    }
+    if (message.authorName !== args.deleterName) {
+      throw new Error("Cannot delete another user's message");
+    }
+
+    // Soft delete - keep the record but mark as deleted
+    await ctx.db.patch(args.messageId, {
+      isDeleted: true,
+      content: "[Message deleted]",
+    });
+
+    return args.messageId;
+  },
+});
+
+// Send a message with reply
+export const sendWithReply = mutation({
+  args: {
+    channelId: v.id("channels"),
+    authorName: v.string(),
+    authorAvatar: v.optional(v.string()),
+    content: v.string(),
+    replyToId: v.id("messages"),
+  },
+  handler: async (ctx, args) => {
+    // Get the message being replied to
+    const replyTo = await ctx.db.get(args.replyToId);
+    if (!replyTo) throw new Error("Original message not found");
+
+    // Create preview of replied message
+    const replyToPreview = `${replyTo.authorName}: ${replyTo.content.substring(0, 50)}${replyTo.content.length > 50 ? '...' : ''}`;
+
+    const messageId = await ctx.db.insert("messages", {
+      channelId: args.channelId,
+      authorName: args.authorName,
+      authorAvatar: args.authorAvatar,
+      isAgent: false,
+      content: args.content,
+      replyToId: args.replyToId,
+      replyToPreview,
+    });
+
+    return messageId;
+  },
+});
+
+// Get a single message (for reply preview)
+export const get = query({
+  args: { messageId: v.id("messages") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.messageId);
+  },
+});
+
+// ============================================
+// TYPING INDICATORS
+// ============================================
+
+// Set typing indicator
+export const setTyping = mutation({
+  args: {
+    channelId: v.optional(v.id("channels")),
+    conversationId: v.optional(v.id("conversations")),
+    typerName: v.string(),
+    typerAvatar: v.optional(v.string()),
+    isAgent: v.boolean(),
+    agentId: v.optional(v.id("agents")),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const expiresAt = now + 5000; // Expire in 5 seconds
+
+    // Remove any existing typing indicator for this user in this channel/conversation
+    if (args.channelId) {
+      const existing = await ctx.db
+        .query("typingIndicators")
+        .withIndex("by_channel", (q) => q.eq("channelId", args.channelId))
+        .filter((q) => q.eq(q.field("typerName"), args.typerName))
+        .collect();
+      for (const e of existing) {
+        await ctx.db.delete(e._id);
+      }
+    }
+    if (args.conversationId) {
+      const existing = await ctx.db
+        .query("typingIndicators")
+        .withIndex("by_conversation", (q) => q.eq("conversationId", args.conversationId))
+        .filter((q) => q.eq(q.field("typerName"), args.typerName))
+        .collect();
+      for (const e of existing) {
+        await ctx.db.delete(e._id);
+      }
+    }
+
+    // Create new typing indicator
+    return await ctx.db.insert("typingIndicators", {
+      channelId: args.channelId,
+      conversationId: args.conversationId,
+      typerName: args.typerName,
+      typerAvatar: args.typerAvatar,
+      isAgent: args.isAgent,
+      startedAt: now,
+      expiresAt,
+    });
+  },
+});
+
+// Clear typing indicator
+export const clearTyping = mutation({
+  args: {
+    channelId: v.optional(v.id("channels")),
+    conversationId: v.optional(v.id("conversations")),
+    typerName: v.string(),
+  },
+  handler: async (ctx, args) => {
+    if (args.channelId) {
+      const existing = await ctx.db
+        .query("typingIndicators")
+        .withIndex("by_channel", (q) => q.eq("channelId", args.channelId))
+        .filter((q) => q.eq(q.field("typerName"), args.typerName))
+        .collect();
+      for (const e of existing) {
+        await ctx.db.delete(e._id);
+      }
+    }
+    if (args.conversationId) {
+      const existing = await ctx.db
+        .query("typingIndicators")
+        .withIndex("by_conversation", (q) => q.eq("conversationId", args.conversationId))
+        .filter((q) => q.eq(q.field("typerName"), args.typerName))
+        .collect();
+      for (const e of existing) {
+        await ctx.db.delete(e._id);
+      }
+    }
+  },
+});
+
+// Get typing indicators for a channel
+export const getTyping = query({
+  args: {
+    channelId: v.optional(v.id("channels")),
+    conversationId: v.optional(v.id("conversations")),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+
+    if (args.channelId) {
+      const indicators = await ctx.db
+        .query("typingIndicators")
+        .withIndex("by_channel", (q) => q.eq("channelId", args.channelId))
+        .filter((q) => q.gt(q.field("expiresAt"), now))
+        .collect();
+      return indicators;
+    }
+
+    if (args.conversationId) {
+      const indicators = await ctx.db
+        .query("typingIndicators")
+        .withIndex("by_conversation", (q) => q.eq("conversationId", args.conversationId))
+        .filter((q) => q.gt(q.field("expiresAt"), now))
+        .collect();
+      return indicators;
+    }
+
+    return [];
+  },
+});
